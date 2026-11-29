@@ -92,6 +92,9 @@ const FIX_INSTRUCTION =
 // JSON strings are YAML double-quoted strings, escapes and all.
 const yamlString = (value) => JSON.stringify(value);
 
+// Third-party actions are pinned to a commit, with its version in a comment:
+// a tag can be moved to other code, and these jobs hold write tokens and
+// secrets. GitHub's own (actions/*) keep their tags.
 const headOf = (
   name,
   cron,
@@ -121,7 +124,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7${checkout}
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
 
@@ -166,7 +169,7 @@ const fixesWorkflowOf = (name, { cron, prompt, model, fixes }) =>
             > "$RUNNER_TEMP/pull-request-body.md"
 
       - name: Open a pull request with the fix
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: \${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           branch: ai/${name}/\${{ github.run_id }}
@@ -208,7 +211,7 @@ const pullRequestWorkflowOf = (name, { cron, prompt, model }) =>
           } > "$RUNNER_TEMP/pull-request-body.md"
 
       - name: Open a pull request with the changes
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
           token: \${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           branch: ai/${name}
