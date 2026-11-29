@@ -1,0 +1,31 @@
+---
+import Field from "@ev-maps/ui/Field.astro";
+import { translations } from "../../i18n/index.js";
+import { CURRENCIES } from "../../lib/currency.js";
+import "./CurrencyPicker.css";
+
+const lang = Astro.currentLocale ?? "en";
+const { page } = translations(lang);
+// The currency's name in the page's language, e.g. "Euro (EUR)".
+const names = new Intl.DisplayNames([lang], { type: "currency" });
+const options = CURRENCIES.map((code) => ({ code, label: `${names.of(code)} (${code})` })).sort(
+  (a, b) => a.label.localeCompare(b.label, lang)
+);
+---
+
+<!-- The currency prices are shown in: by default each source's own
+     (src/lib/currency.js's null, the "" option). A dropdown, as there are
+     many. -->
+<ev-currency-picker class="currency-picker">
+  <Field label={page.currency}>
+    <select class="field-control">
+      <option value="" selected>
+        {page.currencyAuto}
+      </option>
+      {options.map(({ code, label }) => (
+        <option value={code}>{label}</option>
+      ))}
+    </select>
+  </Field>
+  <script src="./CurrencyPicker.js"></script>
+</ev-currency-picker>

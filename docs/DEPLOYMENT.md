@@ -81,6 +81,9 @@ bunx wrangler secret put GOOGLE_CLIENT_SECRET
 # Optional: Sign in with GitHub (see GitHub below)
 bunx wrangler secret put GITHUB_CLIENT_ID
 bunx wrangler secret put GITHUB_CLIENT_SECRET
+# Optional: exchange rates for showing prices in the user's currency, an
+# app ID from https://openexchangerates.org (docs/features/price-history.md)
+bunx wrangler secret put OPEN_EXCHANGE_RATES_APP_ID
 # Optional: record sponsorships (see docs/features/support.md)
 bunx wrangler secret put GITHUB_SPONSORS_WEBHOOK_SECRET
 bunx wrangler secret put KOFI_VERIFICATION_TOKEN

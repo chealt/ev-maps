@@ -68,6 +68,8 @@ const account = {
       metric: "Chilometri",
       imperial: "Miglia",
     },
+    currency: "Valuta",
+    currencyAuto: "Quella di ogni colonnina",
     suggestCharger: "Suggerisci una colonnina",
     signInToSuggestCharger: "Acceda per suggerire una nuova posizione di ricarica.",
     closeSuggestCharger: "Chiudi suggerisci una colonnina",
