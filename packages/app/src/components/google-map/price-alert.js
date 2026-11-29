@@ -44,6 +44,12 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
     return;
   }
   setPressed(button, on);
+  // At the limit, another can't be set: say so up front.
+  const atLimit = !on && data.alerts.length >= data.limit;
+  button.disabled = atLimit;
+  if (atLimit) {
+    status.textContent = limitText(data.limit);
+  }
   button.onclick = async () => {
     const on = button.getAttribute("aria-pressed") !== "true";
     button.disabled = true;
@@ -58,6 +64,7 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       });
       if (response.status === 409) {
         status.textContent = limitText((await response.json()).limit ?? data.limit);
+        button.dataset.atLimit = "";
         return;
       }
       if (!response.ok) {
@@ -72,7 +79,8 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       console.error("Could not save the price alert:", error);
       status.textContent = message("priceAlertFailed");
     } finally {
-      button.disabled = false;
+      button.disabled = "atLimit" in button.dataset;
+      delete button.dataset.atLimit;
     }
   };
   container.hidden = false;

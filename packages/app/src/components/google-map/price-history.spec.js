@@ -242,7 +242,7 @@ test.describe("map", () => {
     await page.goto("/");
     const prices = await priceSection(page);
     const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
-    await toggle.click();
+    await expect(toggle).toBeDisabled();
     await expect(prices.getByRole("status")).toHaveText(
       "You can have 1 price alert. Monthly sponsors can have up to 10."
     );
@@ -266,7 +266,9 @@ test.describe("map", () => {
       });
       await page.goto("/");
       const prices = await priceSection(page);
-      await prices.getByRole("button", { name: "Notify me when it's cheap" }).click();
+      await expect(
+        prices.getByRole("button", { name: "Notify me when it's cheap" })
+      ).toBeDisabled();
       await expect(prices.getByRole("status")).toHaveText("You can have up to 10 price alerts.");
       await captureUi(page, testInfo, "the cheap price alert sponsor limit");
     }
