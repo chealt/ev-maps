@@ -70,6 +70,11 @@ adress hos dess push-tjänst, till exempel Googles, Mozillas eller Apples, och
 nycklarna för att kryptera) och skickar notisen krypterad via den tjänsten. Vi
 raderar prenumerationen när du stänger av din sista push-avisering.
 
+Om du väljer sms sparar vi ditt telefonnummer när du har bekräftat det med en
+kod vi skickar till dig på sms, och skickar aviseringarna till det. Twilio
+skickar koden och meddelandena. Vi sparar numret tills du ber oss radera det
+eller raderar ditt konto; raderar du det stängs dina sms-aviseringar av.
+
 ### När du stöttar EV Maps
 
 När du stöttar EV Maps via GitHub Sponsors eller Ko-fi berättar plattformen det
@@ -110,6 +115,7 @@ språket du valt. Vi använder inga reklam- eller analyskakor.
 - **GitHub, Microsoft och Apple** behandlar dina uppgifter när du loggar in med
   dem, enligt sina egna integritetspolicyer.
 - **Resend, Inc.** skickar inloggningsmejlen, för vår räkning.
+- **Twilio Inc.** skickar koderna och prisaviseringarna på sms, för vår räkning.
 
 Några av dessa företag finns i USA. Överföringar bygger på ramverket för
 dataskydd mellan EU och USA (Data Privacy Framework) eller

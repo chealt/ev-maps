@@ -307,3 +307,18 @@ with a VAPID key pair. Make one with `bun scripts/vapid-keys.js` (in
 the push services see, is `https://ev.chealt.com` unless set. Without the
 keys, push isn't offered. Changing the keys invalidates every device's
 subscription, so keep them.
+
+## SMS
+
+Cheap price alerts can be texted (`src/sms.js`) through
+[Twilio](https://www.twilio.com):
+
+1. In the Twilio console, create a **Verify** service (it texts the codes that
+   confirm a phone number), and buy a number that can send SMS, or create a
+   Messaging Service.
+2. Set the Worker's secrets: `bunx wrangler secret put TWILIO_ACCOUNT_SID`,
+   `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` (`VA…`) and
+   `TWILIO_SMS_FROM`, the number in E.164 (`+1…`) or the Messaging Service SID
+   (`MG…`).
+
+Without all four, SMS isn't offered and nothing is texted.

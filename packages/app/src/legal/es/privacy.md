@@ -75,6 +75,11 @@ Si eliges notificaciones push, guardamos la suscripción push de tu navegador
 claves para cifrar) y enviamos la notificación, cifrada, a través de ese
 servicio. Borramos la suscripción cuando desactivas tu último aviso push.
 
+Si eliges SMS, guardamos tu número de teléfono cuando lo confirmas con un código
+que te enviamos por SMS, y te enviamos los avisos a él. Twilio envía el código y
+los mensajes. Guardamos el número hasta que nos pidas borrarlo o borres tu
+cuenta; borrarlo desactiva tus avisos por SMS.
+
 ### Cuando apoyas EV Maps
 
 Cuando apoyas EV Maps a través de GitHub Sponsors o Ko-fi, la plataforma nos lo
@@ -116,6 +121,8 @@ publicidad ni de analítica.
 - **GitHub, Microsoft y Apple** tratan tus datos cuando inicias sesión con
   ellos, según sus propias políticas de privacidad.
 - **Resend, Inc.** envía los correos de inicio de sesión, en nuestro nombre.
+- **Twilio Inc.** envía los códigos y los avisos de precio por SMS, en nuestro
+  nombre.
 
 Algunas de estas empresas están en Estados Unidos. Las transferencias se basan
 en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales

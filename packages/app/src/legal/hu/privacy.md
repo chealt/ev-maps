@@ -76,6 +76,11 @@ Apple-nél, és a titkosítás kulcsait), és ezen a szolgáltatáson keresztül
 titkosítva küldjük az értesítést. A feliratkozást töröljük, amikor kikapcsolod
 az utolsó push értesítésedet.
 
+Ha SMS-t választasz, tároljuk a telefonszámodat, miután megerősítetted egy
+SMS-ben küldött kóddal, és erre küldjük az értesítéseket. A kódot és az
+üzeneteket a Twilio küldi. A számot addig tároljuk, amíg nem kéred a törlését,
+vagy nem törlöd a fiókodat; a törlése kikapcsolja az SMS-értesítéseidet.
+
 ### Amikor támogatod az EV Maps-et
 
 Ha a GitHub Sponsorson vagy a Ko-fin támogatod az EV Maps-et, a platform
@@ -116,6 +121,7 @@ sütit a választott nyelvhez. Nem használunk hirdetési vagy elemzési sütike
 - **A GitHub, a Microsoft és az Apple** a saját adatvédelmi szabályzatuk szerint
   kezelik az adataidat, ha velük jelentkezel be.
 - **A Resend, Inc.** a nevünkben küldi a bejelentkezési e-maileket.
+- **A Twilio Inc.** a nevünkben küldi a kódokat és az SMS-es árértesítéseket.
 
 E cégek egy része az Egyesült Államokban működik. Az adattovábbítás az EU–USA
 adatvédelmi keretrendszeren (Data Privacy Framework) vagy az Európai Bizottság

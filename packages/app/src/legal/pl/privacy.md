@@ -74,6 +74,11 @@ Twojej przeglądarki (adres w jej usłudze push, np. Google, Mozilli lub Apple, 
 klucze do szyfrowania) i wysyłamy powiadomienie, zaszyfrowane, przez tę usługę.
 Usuwamy subskrypcję, gdy wyłączysz ostatnie powiadomienie push.
 
+Jeśli wybierzesz SMS, zapisujemy Twój numer telefonu, gdy potwierdzisz go kodem
+wysłanym SMS-em, i wysyłamy na niego powiadomienia. Kod i wiadomości wysyła
+Twilio. Numer przechowujemy, dopóki nie poprosisz o jego usunięcie lub nie
+usuniesz konta; jego usunięcie wyłącza powiadomienia SMS.
+
 ### Gdy wspierasz EV Maps
 
 Gdy wspierasz EV Maps przez GitHub Sponsors lub Ko-fi, platforma informuje nas o
@@ -115,6 +120,7 @@ analitycznych.
 - **GitHub, Microsoft i Apple** przetwarzają Twoje dane, gdy logujesz się za ich
   pośrednictwem, zgodnie z własnymi politykami prywatności.
 - **Resend, Inc.** wysyła w naszym imieniu e-maile z linkiem do logowania.
+- **Twilio Inc.** wysyła w naszym imieniu kody i powiadomienia SMS o cenach.
 
 Część tych firm ma siedzibę w Stanach Zjednoczonych. Przekazywanie danych opiera
 się na ramach ochrony danych UE–USA (Data Privacy Framework) lub standardowych

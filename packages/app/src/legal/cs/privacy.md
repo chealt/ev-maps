@@ -70,6 +70,11 @@ Pokud místo toho zvolíte push oznámení, uložíme push odběr vašeho prohl�
 šifrování) a oznámení pošleme šifrovaně přes tuto službu. Odběr smažeme, když
 vypnete poslední push upozornění.
 
+Pokud zvolíte SMS, uložíme vaše telefonní číslo, jakmile ho potvrdíte kódem,
+který vám pošleme v SMS, a upozornění posíláme na něj. Kód a zprávy posílá
+Twilio. Číslo uchováváme, dokud nás nepožádáte o jeho smazání nebo nesmažete
+účet; jeho smazání vypne vaše SMS upozornění.
+
 ### Když podpoříte EV Maps
 
 Když podpoříte EV Maps přes GitHub Sponsors nebo Ko-fi, platforma nám to sdělí:
@@ -108,6 +113,7 @@ zvolený jazyk. Nepoužíváme žádné reklamní ani analytické cookies.
 - **GitHub, Microsoft a Apple** zpracovávají vaše údaje, když se přes ně
   přihlásíte, podle svých vlastních zásad ochrany soukromí.
 - **Resend, Inc.** posílá přihlašovací e-maily, naším jménem.
+- **Twilio Inc.** posílá kódy a cenová upozornění v SMS, naším jménem.
 
 Některé z těchto společností sídlí ve Spojených státech. Předávání údajů se
 opírá o rámec EU–USA pro ochranu osobních údajů nebo o standardní smluvní
