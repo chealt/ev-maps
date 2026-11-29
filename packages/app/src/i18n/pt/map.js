@@ -6,6 +6,9 @@ const map = {
     priceHistory: "Histórico de preços",
     priceNotEnough: "Um padrão aparece após alguns dias de preços.",
     priceByHour: "Preço médio por hora do dia",
+    priceNowLabel: "Agora",
+    priceUsualLabel: "Habitual",
+    priceByWeekday: "Preço por dia da semana",
     signInToReportChange: "Inicie sessão para comunicar uma alteração a este carregador.",
     signInToReportUnavailable:
       "Inicie sessão para comunicar que este carregador está indisponível.",

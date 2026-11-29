@@ -20,10 +20,13 @@ to one price per hour and works out the pattern: the usual (average) price,
 the lowest and highest, and, after at least 72 hours with a price, the
 average of each hour of the day and day of the week in the source's time
 zone (Europe/Warsaw). An hour or day 10% or more from the usual is much
-cheaper or pricier. The **Price history** section says the usual price, how
-the price now compares, the cheaper and pricier hours and days, and shows a
-bar per hour of the day, green where it's much cheaper and red where it's
-much pricier. Chargers without a history (other sources, or none yet) don't
+cheaper or pricier. The **Price history** section shows it mostly as
+pictures, green where it's much cheaper and red where it's much pricier:
+the price now, big, with a pill of how far it is from the usual; the 30
+days' lowest-to-highest range as a gauge with the usual price and the price
+now on it; the cheaper and pricier hours as chips; a dot per day of the
+week; and a bar per hour of the day, the hour now marked. Screen readers
+get the same as sentences. Chargers without a history (other sources, or none yet) don't
 show it.
 
 ## Admin

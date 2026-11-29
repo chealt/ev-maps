@@ -869,25 +869,147 @@ ev-google-map {
     }
   }
 
-  /* The price history: green where the price is much lower than usual,
-     red where it's much higher, and a bar per hour of the day. */
+  /* The price history: the price now big, with a trend pill; the 30 days'
+     range as a gauge; the cheap and pricey hours as chips; a dot per
+     weekday; and a bar per hour of the day. Green where the price is much
+     lower than usual, red where it's much higher. */
   .price-history {
-    --price-chart-height: 4rem;
+    --price-chart-height: 4.5rem;
+    --price-lower: var(--color-primary);
+    --price-higher: var(--color-danger);
 
-    [data-level="lower"] {
-      color: var(--color-primary-light-text);
-    }
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
 
-    [data-level="higher"] {
-      color: var(--color-danger-light-text);
-    }
-
-    .price-usual,
     .price-now {
-      font-weight: var(--font-weight-semibold);
+      padding: var(--spacing-sm) var(--spacing-md);
+      border-radius: var(--border-radius-lg);
+      background: var(--color-surface-muted);
+
+      &[data-level="lower"] {
+        background: var(--color-primary-light);
+      }
+
+      &[data-level="higher"] {
+        background: var(--color-danger-light);
+      }
     }
 
-    .price-range,
+    .price-now-label {
+      font-size: var(--font-size-2xs);
+      font-weight: var(--font-weight-semibold);
+      letter-spacing: var(--letter-spacing-wide);
+      text-transform: uppercase;
+      color: var(--color-text-muted);
+    }
+
+    .price-now-figure {
+      display: flex;
+      align-items: baseline;
+      gap: var(--spacing-xs);
+    }
+
+    .price-now-value {
+      font-size: var(--font-size-3xl);
+      font-weight: var(--font-weight-bold);
+      letter-spacing: var(--letter-spacing-tight);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-now-unit {
+      font-size: var(--font-size-sm);
+      color: var(--color-text-muted);
+    }
+
+    .price-trend {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-2xs);
+      margin-left: auto;
+      align-self: center;
+      padding: var(--spacing-2xs) var(--spacing-sm);
+      border-radius: var(--border-radius-full);
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-semibold);
+      background: var(--color-surface);
+      color: var(--color-text-muted);
+
+      [data-level="lower"] & {
+        background: var(--color-primary-dark);
+        color: var(--color-primary-contrast);
+      }
+
+      [data-level="higher"] & {
+        background: var(--color-danger-dark);
+        color: var(--color-primary-contrast);
+      }
+    }
+
+    .price-trend-icon {
+      display: inline-flex;
+    }
+
+    .price-gauge-track {
+      position: relative;
+      height: 0.5rem;
+      margin: var(--spacing-sm) 0.5625rem var(--spacing-xs);
+      border-radius: var(--border-radius-full);
+      background: linear-gradient(
+        to right,
+        var(--price-lower),
+        var(--color-warning),
+        var(--price-higher)
+      );
+    }
+
+    .price-gauge-usual,
+    .price-gauge-now {
+      position: absolute;
+      left: var(--at, 50%);
+      top: 50%;
+      translate: -50% -50%;
+    }
+
+    .price-gauge-usual {
+      width: 0.1875rem;
+      height: 1rem;
+      border-radius: var(--border-radius-full);
+      background: var(--color-text);
+    }
+
+    .price-gauge-now {
+      width: 1.125rem;
+      height: 1.125rem;
+      border: 0.1875rem solid var(--color-surface);
+      border-radius: var(--border-radius-full);
+      background: var(--color-text);
+      box-shadow: 0 0.0625rem 0.25rem var(--shadow-color);
+
+      &[data-level="lower"] {
+        background: var(--price-lower);
+      }
+
+      &[data-level="higher"] {
+        background: var(--price-higher);
+      }
+    }
+
+    .price-gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--spacing-xs);
+      font-size: var(--font-size-2xs);
+      color: var(--color-text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .price-gauge-usual-label strong {
+      color: var(--color-text);
+    }
+
+    .price-steady,
     .price-not-enough,
     figcaption,
     .price-chart-axis {
@@ -897,41 +1019,110 @@ ev-google-map {
 
     .price-highlights {
       list-style: none;
-      margin-top: var(--spacing-xs);
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--spacing-xs);
+
+      .price-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-2xs);
+        padding: var(--spacing-2xs) var(--spacing-sm);
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+        font-variant-numeric: tabular-nums;
+      }
+
+      [data-level="lower"] {
+        background: var(--color-primary-light);
+        color: var(--color-primary-light-text);
+      }
+
+      [data-level="higher"] {
+        background: var(--color-danger-light);
+        color: var(--color-danger-light-text);
+      }
     }
 
-    .price-chart {
-      margin-top: var(--spacing-sm);
+    .price-week {
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--spacing-2xs);
+
+      .price-day {
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        aspect-ratio: 1;
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-2xs);
+        font-weight: var(--font-weight-semibold);
+        background: var(--color-surface-muted);
+        color: var(--color-text-muted);
+      }
+
+      [data-level="lower"] {
+        background: var(--color-primary-dark);
+        color: var(--color-primary-contrast);
+      }
+
+      [data-level="higher"] {
+        background: var(--color-danger-dark);
+        color: var(--color-primary-contrast);
+      }
     }
 
     .price-bars {
       list-style: none;
       display: flex;
       align-items: flex-end;
-      gap: var(--border-width);
+      gap: 0.125rem;
       height: var(--price-chart-height);
-      border-bottom: var(--border-width) solid var(--color-border-strong);
     }
 
     .price-bar {
+      position: relative;
       flex: 1;
       height: calc(var(--share, 0) * 100%);
-      min-height: var(--border-width);
-      border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
+      min-height: 0.125rem;
+      border-radius: var(--border-radius-full);
       background: var(--color-border-strong);
+      opacity: 0.85;
 
       &[data-level="lower"] {
-        background: var(--color-primary);
+        background: linear-gradient(to top, var(--color-primary-dark), var(--price-lower));
       }
 
       &[data-level="higher"] {
-        background: var(--color-danger);
+        background: linear-gradient(to top, var(--color-danger-dark), var(--price-higher));
+      }
+
+      /* The hour now: full colour, with a dot above. */
+      &[data-now] {
+        opacity: 1;
+        outline: 0.125rem solid var(--color-text);
+        outline-offset: 0.0625rem;
+
+        &::after {
+          content: "";
+          position: absolute;
+          bottom: calc(100% + 0.25rem);
+          left: 50%;
+          width: 0.3125rem;
+          height: 0.3125rem;
+          translate: -50% 0;
+          border-radius: var(--border-radius-full);
+          background: var(--color-text);
+        }
       }
     }
 
     .price-chart-axis {
       display: flex;
       justify-content: space-between;
+      margin-top: var(--spacing-2xs);
     }
   }
 

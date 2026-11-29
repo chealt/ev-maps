@@ -6,6 +6,9 @@ const map = {
     priceHistory: "Prishistorik",
     priceNotEnough: "Ett mönster syns efter några dagar med priser.",
     priceByHour: "Genomsnittspris per timme",
+    priceNowLabel: "Nu",
+    priceUsualLabel: "Vanligt",
+    priceByWeekday: "Pris per veckodag",
     signInToReportChange: "Logga in för att rapportera en ändring av den här laddstationen.",
     signInToReportUnavailable:
       "Logga in för att rapportera att den här laddstationen är otillgänglig.",

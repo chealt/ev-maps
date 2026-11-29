@@ -6,6 +6,9 @@ const map = {
     priceHistory: "Preisverlauf",
     priceNotEnough: "Ein Muster zeigt sich nach einigen Tagen mit Preisen.",
     priceByHour: "Durchschnittspreis nach Tageszeit",
+    priceNowLabel: "Jetzt",
+    priceUsualLabel: "Üblich",
+    priceByWeekday: "Preis nach Wochentag",
     signInToReportChange: "Melde dich an, um eine Änderung an dieser Ladestation zu melden.",
     signInToReportUnavailable:
       "Melde dich an, um zu melden, dass diese Ladestation nicht verfügbar ist.",

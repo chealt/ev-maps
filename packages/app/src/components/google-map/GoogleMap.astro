@@ -20,6 +20,9 @@ import {
   Flag,
   Ban,
   ChartColumn,
+  TrendingDown,
+  TrendingUp,
+  Equal,
   Info,
   List,
   ZoomIn,
@@ -557,13 +560,52 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           <Icon icon={ChartColumn} size="sm" />
           {page.priceHistory}
         </h3>
-        <p class="price-usual"></p>
-        <p class="price-range"></p>
-        <p class="price-now" hidden></p>
+        <!-- The price now, big, with how far it is from the usual one. -->
+        <div class="price-now" hidden>
+          <p class="price-now-label" aria-hidden="true">
+            {page.priceNowLabel}
+          </p>
+          <p class="price-now-figure" aria-hidden="true">
+            <span class="price-now-value"></span>
+            <span class="price-now-unit"></span>
+            <span class="price-trend">
+              <span class="price-trend-icon"></span>
+              <span class="price-trend-percent"></span>
+            </span>
+          </p>
+          <p class="price-now-text visually-hidden"></p>
+        </div>
+        <!-- The 30 days' range, from the lowest to the highest price, with
+             the usual price and the price now on it. -->
+        <div class="price-gauge" hidden>
+          <p class="price-gauge-text visually-hidden"></p>
+          <div class="price-gauge-track" aria-hidden="true">
+            <span class="price-gauge-usual"></span>
+            <span class="price-gauge-now" hidden></span>
+          </div>
+          <p class="price-gauge-labels" aria-hidden="true">
+            <span class="price-gauge-min"></span>
+            <span class="price-gauge-usual-label">
+              {page.priceUsualLabel} <strong class="price-gauge-usual-value"></strong>
+            </span>
+            <span class="price-gauge-max"></span>
+          </p>
+        </div>
+        <p class="price-steady" hidden></p>
         <ul class="price-highlights" hidden></ul>
+        <template class="price-icon-lower">
+          <Icon icon={TrendingDown} size="sm" />
+        </template>
+        <template class="price-icon-higher">
+          <Icon icon={TrendingUp} size="sm" />
+        </template>
+        <template class="price-icon-usual">
+          <Icon icon={Equal} size="sm" />
+        </template>
         <p class="price-not-enough" hidden>
           {page.priceNotEnough}
         </p>
+        <ol class="price-week" aria-label={page.priceByWeekday} hidden></ol>
         <figure class="price-chart" hidden>
           <ol class="price-bars" aria-labelledby="price-chart-caption"></ol>
           <p class="price-chart-axis" aria-hidden="true">

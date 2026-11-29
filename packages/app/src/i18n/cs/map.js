@@ -6,6 +6,9 @@ const map = {
     priceHistory: "Historie cen",
     priceNotEnough: "Vzorec se ukáže po několika dnech cen.",
     priceByHour: "Průměrná cena podle hodiny",
+    priceNowLabel: "Nyní",
+    priceUsualLabel: "Obvykle",
+    priceByWeekday: "Cena podle dne v týdnu",
     signInToReportChange: "Přihlaste se, abyste mohli nahlásit změnu této nabíječky.",
     signInToReportUnavailable:
       "Přihlaste se, abyste mohli nahlásit, že tato nabíječka je nedostupná.",

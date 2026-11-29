@@ -86,11 +86,17 @@ test.describe("map", () => {
       await expect(prices).toContainText("Usually 2.50 PLN/kWh over the last 30 days");
       await expect(prices).toContainText("Between 2.00 PLN/kWh and 3.00 PLN/kWh");
       await expect(prices).toContainText("Now 3.00 PLN/kWh, 20% pricier than usual");
+      // The price now, big, with a trend pill.
+      await expect(prices.locator(".price-now-value")).toHaveText("3.00");
+      await expect(prices.locator(".price-trend")).toHaveText("20%");
       await expect(prices.getByRole("listitem").filter({ hasText: "Cheaper at" })).toHaveText(
-        "Cheaper at 22:00–06:00"
+        "22:00–06:00Cheaper at 22:00–06:00"
       );
       await expect(prices).toContainText("Pricier at 17:00–19:00");
-      await expect(prices).toContainText("Pricier on Sunday");
+      const week = prices.getByRole("list", { name: "Price by day of the week" });
+      await expect(week.getByRole("listitem")).toHaveCount(7);
+      await expect(week.getByRole("listitem").last()).toHaveAttribute("data-level", "higher");
+      await expect(week.getByRole("listitem").last()).toContainText("Sunday: 3.00 PLN/kWh");
       const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
       await expect(bars.getByRole("listitem")).toHaveCount(24);
       await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 2.00 PLN/kWh");
