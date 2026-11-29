@@ -4,8 +4,10 @@
 // Worker's hourly history (packages/worker/src/charger-prices.js), for
 // signed-in users, as live availability.
 
+import { chosenCurrency, fetchExchangeRates, onCurrencyChange } from "../../lib/currency.js";
 import { message } from "../../lib/messages.js";
 import {
+  convertHistory,
   formatHour,
   formatHourRanges,
   formatPrice,
@@ -224,10 +226,34 @@ const renderChart = (section, lang, history) => {
   }
 };
 
+// Fills in the section with `history` in the chosen currency (the source's
+// own without one, or without the rates to convert).
+const renderHistory = async (section, history) => {
+  const currency = chosenCurrency();
+  const rates = currency ? await fetchExchangeRates() : null;
+  const shown = convertHistory(history, currency, rates);
+  const lang = document.documentElement.lang || "en";
+  renderNow(section, lang, shown);
+  renderGauge(section, lang, shown);
+  renderHighlights(section, lang, shown);
+  renderWeek(section, lang, shown);
+  section.querySelector(".price-not-enough").hidden = Boolean(shown.byHour);
+  renderChart(section, lang, shown);
+};
+
+// The section and history shown, re-rendered when the currency changes.
+let shownHistory = null;
+onCurrencyChange(() => {
+  if (shownHistory && !shownHistory.section.hidden) {
+    renderHistory(shownHistory.section, shownHistory.history);
+  }
+});
+
 // Fills in the section, hidden while there's no history; `isCurrent()` says
 // the same charger is still open once the history loads.
 const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   section.hidden = true;
+  shownHistory = null;
   const ids = priceHistoryIds(charger);
   if (!signedIn || !ids.length) {
     return;
@@ -242,13 +268,11 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   if (!history || !isCurrent()) {
     return;
   }
-  const lang = document.documentElement.lang || "en";
-  renderNow(section, lang, history);
-  renderGauge(section, lang, history);
-  renderHighlights(section, lang, history);
-  renderWeek(section, lang, history);
-  section.querySelector(".price-not-enough").hidden = Boolean(history.byHour);
-  renderChart(section, lang, history);
+  await renderHistory(section, history);
+  if (!isCurrent()) {
+    return;
+  }
+  shownHistory = { section, history };
   section.hidden = false;
 };
 

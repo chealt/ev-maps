@@ -171,6 +171,20 @@ describe("distanceUnit", () => {
   });
 });
 
+describe("currency", () => {
+  test("takes a currency code, or null for each source's own", () => {
+    for (const code of ["EUR", "PLN", null]) {
+      expect(validSection("currency", { code, updatedAt: 1 })).toBe(true);
+    }
+  });
+
+  test("turns down other values", () => {
+    for (const code of ["eur", "EURO", "", 1, undefined]) {
+      expect(validSection("currency", { code, updatedAt: 1 })).toBe(false);
+    }
+  });
+});
+
 describe("savedPlacesOnMap", () => {
   test("takes shown or hidden, or null for the default", () => {
     for (const shown of [true, false, null]) {

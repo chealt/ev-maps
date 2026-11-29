@@ -68,6 +68,8 @@ const account = {
       metric: "Kilometry",
       imperial: "Mile",
     },
+    currency: "Waluta",
+    currencyAuto: "Własna waluta ładowarki",
     suggestCharger: "Zgłoś stację",
     signInToSuggestCharger: "Zaloguj się, aby zgłosić nową stację ładowania.",
     closeSuggestCharger: "Zamknij zgłaszanie stacji",

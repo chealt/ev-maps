@@ -69,6 +69,8 @@ const account = {
       metric: "Kilometre",
       imperial: "Míle",
     },
+    currency: "Mena",
+    currencyAuto: "Vlastná mena nabíjačky",
     suggestCharger: "Navrhnúť nabíjačku",
     signInToSuggestCharger: "Prihláste sa, aby ste mohli navrhnúť nové miesto s nabíjačkou.",
     closeSuggestCharger: "Zavrieť návrh nabíjačky",

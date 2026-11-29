@@ -70,6 +70,8 @@ const account = {
       metric: "Kilómetros",
       imperial: "Millas",
     },
+    currency: "Moneda",
+    currencyAuto: "La de cada cargador",
     suggestCharger: "Sugerir un cargador",
     signInToSuggestCharger: "Inicia sesión para sugerir la ubicación de un nuevo cargador.",
     closeSuggestCharger: "Cerrar sugerir un cargador",

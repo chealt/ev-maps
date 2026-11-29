@@ -67,6 +67,8 @@ const account = {
       metric: "Kilometres",
       imperial: "Miles",
     },
+    currency: "Currency",
+    currencyAuto: "Each charger's own",
     suggestCharger: "Suggest a charger",
     signInToSuggestCharger: "Sign in to suggest a new charger location.",
     closeSuggestCharger: "Close suggest a charger",

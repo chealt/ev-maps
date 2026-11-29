@@ -41,6 +41,8 @@
         "packages/app/src/lib/priciness.test.js",
         "packages/app/src/lib/price-history.js",
         "packages/app/src/lib/price-history.test.js",
+        "packages/app/src/lib/currency.js",
+        "packages/app/src/components/currency-picker/**",
         "packages/app/src/lib/maps-app.js",
         "packages/app/src/components/maps-app-picker/**",
         "packages/app/src/i18n/*/map.js",

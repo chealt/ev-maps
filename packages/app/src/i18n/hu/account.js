@@ -70,6 +70,8 @@ const account = {
       metric: "Kilométer",
       imperial: "Mérföld",
     },
+    currency: "Pénznem",
+    currencyAuto: "A töltő saját pénzneme",
     suggestCharger: "Töltő javaslása",
     signInToSuggestCharger: "Jelentkezz be új töltőállomás javaslásához.",
     closeSuggestCharger: "Töltő javaslásának bezárása",

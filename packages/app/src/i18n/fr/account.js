@@ -70,6 +70,8 @@ const account = {
       metric: "Kilomètres",
       imperial: "Miles",
     },
+    currency: "Devise",
+    currencyAuto: "Celle de chaque borne",
     suggestCharger: "Suggérer une borne",
     signInToSuggestCharger: "Connecte-toi pour suggérer l'emplacement d'une nouvelle borne.",
     closeSuggestCharger: "Fermer la suggestion de borne",
