@@ -29,6 +29,20 @@ week; and a bar per hour of the day, the hour now marked. Screen readers
 get the same as sentences. Chargers without a history (other sources, or
 none yet) don't show it.
 
+## Currency
+
+The account menu's **Currency** (`components/currency-picker`,
+`lib/currency.js`, #466) shows prices in the user's currency: each charger's
+own by default, or one of a few European currencies and the US dollar, kept
+on the device and, signed in, in the account (the `currency` settings
+section). The price history is converted with
+`GET /api/exchange-rates`: as many of each currency as one US dollar buys,
+from [Open Exchange Rates](https://openexchangerates.org), refreshed daily at
+04:00 UTC, and at once while none are stored
+(`packages/worker/src/exchange-rates.js`, the `OPEN_EXCHANGE_RATES_APP_ID`
+secret; without it nothing is fetched and prices stay in their own
+currency). Changing the currency re-renders an open charger's history.
+
 ## Admin
 
 `/{lang}/admin/prices/` (Insights), rendered on the server with

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  convertHistory,
   formatDays,
   formatHourRanges,
   formatPrice,
@@ -31,5 +32,38 @@ describe("price history formatting", () => {
   test("says how far the price is from the usual", () => {
     expect(percentFromUsual({ current: 3, usual: 2.5 })).toBe(20);
     expect(percentFromUsual({ current: 2, usual: 2.5 })).toBe(20);
+  });
+});
+
+describe("convertHistory", () => {
+  const history = {
+    unit: "PLN/kWh",
+    current: 2,
+    usual: 4,
+    min: 1,
+    max: 8,
+    byHour: [2, null],
+    byWeekday: null,
+    timeZone: "Europe/Warsaw",
+  };
+  const rates = { PLN: 4, EUR: 1 };
+
+  test("converts every price into the currency", () => {
+    expect(convertHistory(history, "EUR", rates)).toEqual({
+      ...history,
+      unit: "EUR/kWh",
+      current: 0.5,
+      usual: 1,
+      min: 0.25,
+      max: 2,
+      byHour: [0.5, null],
+    });
+  });
+
+  test("keeps the source's currency without a choice or the rates", () => {
+    expect(convertHistory(history, null, rates)).toBe(history);
+    expect(convertHistory(history, "EUR", null)).toBe(history);
+    expect(convertHistory(history, "GBP", rates)).toBe(history);
+    expect(convertHistory(history, "PLN", rates)).toBe(history);
   });
 });

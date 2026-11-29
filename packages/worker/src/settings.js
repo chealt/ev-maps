@@ -52,6 +52,11 @@ const SECTIONS = {
   distanceUnit: {
     unit: (value) => value === null || DISTANCE_UNITS.includes(value),
   },
+  // The currency prices are shown in, e.g. "EUR"; null is each source's own
+  // (the app's src/lib/currency.js).
+  currency: {
+    code: (value) => value === null || (typeof value === "string" && /^[A-Z]{3}$/.test(value)),
+  },
   // Whether the saved places show on the map, from the account menu; null
   // is the default, shown (the app's src/lib/saved-places-on-map.js).
   savedPlacesOnMap: {

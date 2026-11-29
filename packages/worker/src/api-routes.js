@@ -19,6 +19,7 @@ import { routes as chargerPrices } from "./charger-prices.js";
 import { routes as chargerReports } from "./charger-reports.js";
 import { routes as chargerUnavailability } from "./charger-unavailability.js";
 import { routes as chargerSuggestions } from "./charger-suggestions.js";
+import { routes as exchangeRates } from "./exchange-rates.js";
 import { routes as errors } from "@ev-maps/admin/errors.js";
 import { routes as favorites } from "./favorites.js";
 import { routes as preferenceStats } from "./preference-stats.js";
@@ -42,6 +43,7 @@ const API_ROUTES = [
   ...chargerUnavailability,
   ...chargerSuggestions,
   ...errors,
+  ...exchangeRates,
   ...favorites,
   ...preferenceStats,
   ...liveStatus,

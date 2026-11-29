@@ -38,4 +38,34 @@ const formatDays = (lang, days) =>
 const percentFromUsual = ({ current, usual }) =>
   usual ? Math.round((Math.abs(current - usual) / usual) * 100) : 0;
 
-export { formatDays, formatHour, formatHourRanges, formatPrice, percentFromUsual, weekdayName };
+// The history's prices in `currency` ({ EUR: 0.92, … } per US dollar), its
+// unit e.g. "EUR/kWh"; as it is without a currency, or the rates to convert.
+const convertHistory = (history, currency, rates) => {
+  const [from, per] = history.unit.split("/");
+  const factor =
+    currency && rates?.[from] > 0 && rates?.[currency] > 0 ? rates[currency] / rates[from] : null;
+  if (!factor || from === currency) {
+    return history;
+  }
+  const value = (price) => (price === null || price === undefined ? price : price * factor);
+  return {
+    ...history,
+    unit: per ? `${currency}/${per}` : currency,
+    current: value(history.current),
+    usual: value(history.usual),
+    min: value(history.min),
+    max: value(history.max),
+    byHour: history.byHour?.map(value) ?? history.byHour,
+    byWeekday: history.byWeekday?.map(value) ?? history.byWeekday,
+  };
+};
+
+export {
+  convertHistory,
+  formatDays,
+  formatHour,
+  formatHourRanges,
+  formatPrice,
+  percentFromUsual,
+  weekdayName,
+};
