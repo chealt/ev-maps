@@ -1,12 +1,16 @@
 // Cheap price alerts (#474): a signed-in user asks, in a charger's details,
 // to be told when its price is close to its own lowest of the last 30 days.
-// Email first (#478); Web Push, SMS, WhatsApp and Signal follow (#479-#482).
+// By email (#478) or Web Push (#479, src/web-push.js); SMS, WhatsApp and
+// Signal follow (#480-#482).
 //
 // - GET /api/price-alerts: { alerts: [{ chargerId, chargerName, channel,
-//   createdAt }], limit } (signed in)
-// - PUT /api/price-alerts/{id}: sets one, with { chargerName, lang }; 409
-//   at the limit
-// - DELETE /api/price-alerts/{id}: removes one
+//   createdAt }], limit, pushKey } (signed in); pushKey is the VAPID public
+//   key to subscribe with, or null without push
+// - PUT /api/price-alerts/{id}: sets one, with { chargerName, lang, channel
+//   ("email" by default, or "push") }, replacing the charger's alert on
+//   another channel; 409 at the limit
+// - DELETE /api/price-alerts/{id}: removes the charger's alert; with no push
+//   alerts left, the user's push subscriptions go too
 //
 // The limit is both how many alerts a user may have and how many
 // notifications they get a day: 1, or MONTHLY_SPONSOR_LIMIT with an active
@@ -18,6 +22,7 @@ import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
 import { sendPriceAlertEmail } from "./email.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { isMonthlySponsor } from "./sponsor-status.js";
+import { canPush, sendPriceAlertPush } from "./web-push.js";
 
 const ALERTS_PATH = "/api/price-alerts";
 const ALERT_PATH = /^\/api\/price-alerts\/([^/]+)$/;
@@ -30,6 +35,7 @@ const MONTHLY_SPONSOR_LIMIT = 10;
 // "Close to the lowest": within this share of the 30 days' range above it.
 const CLOSE_TO_MIN = 0.1;
 const SITE_URL = "https://ev.chealt.com";
+const CHANNELS = ["email", "push"];
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -80,10 +86,14 @@ const saveAlert = async (request, env, userId, id, now) => {
     return json({ error: "Invalid alert" }, 400);
   }
   const lang = LANG_PATTERN.test(alert.lang ?? "") ? alert.lang : "en";
+  const channel = alert.channel ?? "email";
+  if (!CHANNELS.includes(channel) || (channel === "push" && !canPush(env))) {
+    return json({ error: "Invalid channel" }, 400);
+  }
   const [limit, { count }] = await Promise.all([
     limitOf(env, userId, now),
     env.DB.prepare(
-      "SELECT COUNT(*) AS count FROM price_alerts WHERE user_id = ? AND charger_id != ?"
+      "SELECT COUNT(DISTINCT charger_id) AS count FROM price_alerts WHERE user_id = ? AND charger_id != ?"
     )
       .bind(userId, id)
       .first(),
@@ -91,14 +101,17 @@ const saveAlert = async (request, env, userId, id, now) => {
   if (count >= limit) {
     return json({ error: `At most ${limit} price alerts`, limit }, 409);
   }
-  await env.DB.prepare(
-    `INSERT INTO price_alerts (user_id, charger_id, channel, charger_name, lang, created_at)
-     VALUES (?, ?, 'email', ?, ?, ?)
-     ON CONFLICT (user_id, charger_id, channel) DO UPDATE SET
-       charger_name = excluded.charger_name, lang = excluded.lang`
-  )
-    .bind(userId, id, name, lang, now)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      "DELETE FROM price_alerts WHERE user_id = ? AND charger_id = ? AND channel != ?"
+    ).bind(userId, id, channel),
+    env.DB.prepare(
+      `INSERT INTO price_alerts (user_id, charger_id, channel, charger_name, lang, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (user_id, charger_id, channel) DO UPDATE SET
+         charger_name = excluded.charger_name, lang = excluded.lang`
+    ).bind(userId, id, channel, name, lang, now),
+  ]);
   return json({ saved: id, limit });
 };
 
@@ -112,7 +125,7 @@ const priceAlertsResponse = async (request, env, userId, now = Date.now()) => {
       listAlerts(env.DB, userId),
       limitOf(env, userId, now),
     ]);
-    return json({ alerts, limit });
+    return json({ alerts, limit, pushKey: canPush(env) ? env.VAPID_PUBLIC_KEY : null });
   }
   const id = decodeURIComponent(pathname.match(ALERT_PATH)[1]);
   if (!ID_PATTERN.test(id) || !PRICE_SOURCES[id.split(":")[0]]) {
@@ -125,6 +138,12 @@ const priceAlertsResponse = async (request, env, userId, now = Date.now()) => {
     await env.DB.prepare("DELETE FROM price_alerts WHERE user_id = ? AND charger_id = ?")
       .bind(userId, id)
       .run();
+    await env.DB.prepare(
+      `DELETE FROM push_subscriptions WHERE user_id = ?1 AND NOT EXISTS
+         (SELECT 1 FROM price_alerts WHERE user_id = ?1 AND channel = 'push')`
+    )
+      .bind(userId)
+      .run();
     return json({ removed: id });
   }
   return json({ error: "Method not allowed" }, 405);
@@ -135,15 +154,18 @@ const formatPrice = (lang, value, unit) =>
 
 const startOfDay = (time) => Math.floor(time / DAY_MS) * DAY_MS;
 
+const SENDERS = { email: sendPriceAlertEmail, push: sendPriceAlertPush };
+
 // Sends the alerts of chargers that are cheap at `hour`: each at most once a
 // UTC day, and each user at most their limit a day. Returns how many were
-// sent.
-const notifyCheapPrices = async (env, hour, send = sendPriceAlertEmail) => {
+// sent. A push alert none of the user's devices got isn't counted, and is
+// tried again the next hour.
+const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
   const today = startOfDay(hour);
   const { results: alerts } = await env.DB.prepare(
-    `SELECT a.user_id, a.charger_id, a.charger_name, a.lang, u.email
+    `SELECT a.user_id, a.charger_id, a.channel, a.charger_name, a.lang, u.email
      FROM price_alerts a JOIN "user" u ON u.id = a.user_id
-     WHERE a.channel = 'email' AND u.emailVerified = 1
+     WHERE u.emailVerified = 1
        AND (a.notified_at IS NULL OR a.notified_at < ?)
      ORDER BY a.created_at`
   )
@@ -176,18 +198,26 @@ const notifyCheapPrices = async (env, hour, send = sendPriceAlertEmail) => {
       if (quota.count >= quota.limit) {
         continue;
       }
-      await send(env, {
+      const send = senders[alert.channel];
+      if (!send) {
+        continue;
+      }
+      const delivered = await send(env, {
         email: alert.email,
+        userId: alert.user_id,
         lang: alert.lang,
         charger: alert.charger_name || alert.charger_id,
         price: formatPrice(alert.lang, history.current, history.unit),
         min: formatPrice(alert.lang, history.min, history.unit),
         url: `${env.BETTER_AUTH_URL || SITE_URL}/${alert.lang}/`,
       });
+      if (delivered === false) {
+        continue;
+      }
       await env.DB.prepare(
-        "UPDATE price_alerts SET notified_at = ? WHERE user_id = ? AND charger_id = ? AND channel = 'email'"
+        "UPDATE price_alerts SET notified_at = ? WHERE user_id = ? AND charger_id = ? AND channel = ?"
       )
-        .bind(hour, alert.user_id, alert.charger_id)
+        .bind(hour, alert.user_id, alert.charger_id, alert.channel)
         .run();
       quota.count++;
       sent++;

@@ -65,6 +65,11 @@ Om du ställer in en avisering om lågt pris för en laddare sparar vi laddaren,
 dess namn och ditt språk, och mejlar dig via vår e-postleverantör när priset är
 nära det lägsta. Stäng av aviseringen i laddarens detaljer för att stoppa den.
 
+Om du väljer pushnotiser i stället sparar vi webbläsarens push-prenumeration (en
+adress hos dess push-tjänst, till exempel Googles, Mozillas eller Apples, och
+nycklarna för att kryptera) och skickar notisen krypterad via den tjänsten. Vi
+raderar prenumerationen när du stänger av din sista push-avisering.
+
 ### När du stöttar EV Maps
 
 När du stöttar EV Maps via GitHub Sponsors eller Ko-fi berättar plattformen det

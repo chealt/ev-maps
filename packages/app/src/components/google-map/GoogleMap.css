@@ -1020,6 +1020,10 @@ ev-google-map {
         display: none;
       }
 
+      .price-alert-channel[hidden] {
+        display: none;
+      }
+
       .price-alert-status {
         font-size: var(--font-size-xs);
         color: var(--color-text-muted);

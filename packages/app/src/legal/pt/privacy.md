@@ -70,6 +70,11 @@ seu nome e o seu idioma, e enviamos-lhe um e-mail, através do nosso fornecedor
 de e-mail, quando o preço estiver perto do mais baixo. Desative o alerta nos
 detalhes do carregador para o parar.
 
+Se escolher notificações push, guardamos a subscrição push do seu navegador (um
+endereço no serviço push dele, como o da Google, da Mozilla ou da Apple, e as
+chaves para cifrar) e enviamos a notificação, cifrada, através desse serviço.
+Apagamos a subscrição quando desativar o seu último alerta push.
+
 ### Quando apoia o EV Maps
 
 Quando apoia o EV Maps através do GitHub Sponsors ou do Ko-fi, a plataforma

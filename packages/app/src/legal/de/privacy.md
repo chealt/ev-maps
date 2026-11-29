@@ -73,6 +73,12 @@ schicken dir über unseren E-Mail-Anbieter eine E-Mail, wenn ihr Preis nahe am
 niedrigsten ist. Schalte die Benachrichtigung in den Details der Ladestation
 aus, um sie zu beenden.
 
+Wenn du stattdessen Push-Benachrichtigungen wählst, speichern wir das
+Push-Abonnement deines Browsers (eine Adresse bei seinem Push-Dienst, etwa dem
+von Google, Mozilla oder Apple, und die Schlüssel zum Verschlüsseln) und
+schicken die Benachrichtigung verschlüsselt über diesen Dienst. Wir löschen das
+Abonnement, wenn du deine letzte Push-Benachrichtigung ausschaltest.
+
 ### Wenn du EV Maps unterstützt
 
 Wenn du EV Maps über GitHub Sponsors oder Ko-fi unterstützt, teilt uns die

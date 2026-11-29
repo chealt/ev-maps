@@ -69,6 +69,11 @@ jej nazwę i Twój język, a gdy cena będzie blisko najniższej, wysyłamy Ci e
 przez naszego dostawcę poczty. Aby to zatrzymać, wyłącz powiadomienie w
 szczegółach ładowarki.
 
+Jeśli zamiast tego wybierzesz powiadomienia push, zapisujemy subskrypcję push
+Twojej przeglądarki (adres w jej usłudze push, np. Google, Mozilli lub Apple, i
+klucze do szyfrowania) i wysyłamy powiadomienie, zaszyfrowane, przez tę usługę.
+Usuwamy subskrypcję, gdy wyłączysz ostatnie powiadomienie push.
+
 ### Gdy wspierasz EV Maps
 
 Gdy wspierasz EV Maps przez GitHub Sponsors lub Ko-fi, platforma informuje nas o

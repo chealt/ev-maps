@@ -68,6 +68,11 @@ suo nome e la Sua lingua, e Le inviamo un'email, tramite il nostro fornitore di
 email, quando il prezzo è vicino al minimo. Disattivi l'avviso nei dettagli
 della colonnina per interromperlo.
 
+Se sceglie invece le notifiche push, salviamo l'iscrizione push del Suo browser
+(un indirizzo presso il suo servizio push, come quello di Google, Mozilla o
+Apple, e le chiavi per cifrare) e inviamo la notifica, cifrata, tramite quel
+servizio. Cancelliamo l'iscrizione quando disattiva il Suo ultimo avviso push.
+
 ### Quando sostiene EV Maps
 
 Quando sostiene EV Maps tramite GitHub Sponsors o Ko-fi, la piattaforma ce lo

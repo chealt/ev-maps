@@ -179,6 +179,7 @@ export {
   MESSAGES_LANGUAGES,
   PRICE_ALERT_MESSAGES,
   canSendEmail,
+  fill,
   languageOf,
   sendPriceAlertEmail,
   sendSignInLink,

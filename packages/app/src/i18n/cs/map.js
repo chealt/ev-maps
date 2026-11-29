@@ -10,6 +10,8 @@ const map = {
     priceUsualLabel: "Obvykle",
     priceByWeekday: "Cena podle dne v týdnu",
     priceAlert: "Upozorni mě, až bude levno",
+    priceAlertChannel: "Upozornit přes",
+    priceAlertChannels: { email: "E-mail", push: "Push oznámení" },
     signInToReportChange: "Přihlaste se, abyste mohli nahlásit změnu této nabíječky.",
     signInToReportUnavailable:
       "Přihlaste se, abyste mohli nahlásit, že tato nabíječka je nedostupná.",
@@ -150,6 +152,7 @@ const map = {
     priceAlertLimit: "Můžete mít {count} cenové upozornění. Měsíční sponzoři až 10.",
     priceAlertSponsorLimit: "Můžete mít až {count} cenových upozornění.",
     priceAlertFailed: "Cenové upozornění se nepodařilo uložit.",
+    priceAlertPushBlocked: "Oznámení jsou pro tento web v prohlížeči zablokovaná.",
     priceNowHigher: "Nyní {price}, o {percent} % dráž než obvykle",
     priceNowLower: "Nyní {price}, o {percent} % levněji než obvykle",
     priceNowUsual: "Nyní {price}, jako obvykle",

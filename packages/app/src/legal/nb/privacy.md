@@ -65,6 +65,11 @@ Hvis du setter et varsel om lav pris på en lader, lagrer vi laderen, navnet og
 språket ditt, og sender deg en e-post via e-postleverandøren vår når prisen er
 nær den laveste. Slå av varselet i laderens detaljer for å stoppe det.
 
+Hvis du velger push-varsler i stedet, lagrer vi nettleserens push-abonnement (en
+adresse hos push-tjenesten dens, for eksempel Googles, Mozillas eller Apples, og
+nøklene for å kryptere) og sender varselet kryptert via den tjenesten. Vi
+sletter abonnementet når du slår av det siste push-varselet ditt.
+
 ### Når du støtter EV Maps
 
 Når du støtter EV Maps via GitHub Sponsors eller Ko-fi, forteller plattformen oss

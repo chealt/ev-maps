@@ -70,6 +70,12 @@ a nyelvedet, és e-mail-szolgáltatónkon keresztül írunk, amikor az ára köz
 a legalacsonyabbhoz. A töltő adatainál kapcsold ki az értesítést, ha nem kéred
 tovább.
 
+Ha inkább push értesítést választasz, tároljuk a böngésződ push-feliratkozását
+(egy címet a push-szolgáltatásánál, például a Google-nél, a Mozillánál vagy az
+Apple-nél, és a titkosítás kulcsait), és ezen a szolgáltatáson keresztül,
+titkosítva küldjük az értesítést. A feliratkozást töröljük, amikor kikapcsolod
+az utolsó push értesítésedet.
+
 ### Amikor támogatod az EV Maps-et
 
 Ha a GitHub Sponsorson vagy a Ko-fin támogatod az EV Maps-et, a platform

@@ -65,6 +65,12 @@ If you set a cheap price alert on a charger, we store the charger, its name and
 your language, and email you, through our email provider, when its price is
 close to its lowest. Turn the alert off in the charger's details to stop it.
 
+If you choose push notifications instead, we store your browser's push
+subscription (an address at its push service, such as Google's, Mozilla's or
+Apple's, and the keys to encrypt to it) and send the notification, encrypted,
+through that service. We delete the subscription when you turn your last push
+alert off.
+
 ### When you sponsor EV Maps
 
 When you sponsor EV Maps through GitHub Sponsors or Ko-fi, the platform tells

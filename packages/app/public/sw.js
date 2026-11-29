@@ -17,6 +17,10 @@
 //   fresh for a minute. Only the IDs that aren't fresh are fetched, and IDs
 //   another tab is already fetching are waited for, so two tabs make one
 //   request per batch. Kept in memory only, and dropped on sign-out.
+// - Cheap price alerts by Web Push (#479): the page subscribes this
+//   worker's registration (components/google-map/price-alert.js); a push
+//   shows its notification, a click opens its page, and a renewed
+//   subscription is sent to the Worker (packages/worker's src/web-push.js).
 
 const CACHE_NAME = "ev-maps-chargers-v1";
 // Caches of earlier versions, removed on activation.
@@ -530,6 +534,63 @@ self.addEventListener("message", (event) => {
     statuses.clear();
     event.waitUntil(forgetFavorites());
   }
+});
+
+// A push is { title, body, url } (packages/worker's sendPriceAlertPush).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data?.json() ?? {};
+  } catch {
+    data = { body: event.data?.text() };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title ?? "EV Maps", {
+      body: data.body,
+      icon: "/icon-192.png",
+      data: { url: data.url ?? "/" },
+    })
+  );
+});
+
+// Focuses an open page of the app, or opens the notification's.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? "/", self.location.origin);
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((pages) => {
+      const page = pages.find((client) => new URL(client.url).pathname === url.pathname);
+      return page ? page.focus() : self.clients.openWindow(url.href);
+    })
+  );
+});
+
+// The push service renewed the subscription: the Worker gets the new one.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const renew = async () => {
+    const subscription =
+      event.newSubscription ??
+      (event.oldSubscription &&
+        (await self.registration.pushManager.subscribe(event.oldSubscription.options)));
+    if (event.oldSubscription) {
+      await fetch("/api/push-subscriptions", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ endpoint: event.oldSubscription.endpoint }),
+      });
+    }
+    if (subscription) {
+      await fetch("/api/push-subscriptions", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(subscription.toJSON()),
+      });
+    }
+  };
+  event.waitUntil(renew().catch(() => {}));
 });
 
 self.addEventListener("install", (event) => {

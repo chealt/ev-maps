@@ -10,14 +10,15 @@ const environment = () => {
     "../migrations/0002_auth.sql",
     "../migrations/0013_sponsorships.sql",
     "../migrations/0014_charger_prices.sql",
-    "../migrations/0016_price_alerts.sql"
+    "../migrations/0016_price_alerts.sql",
+    "../migrations/0017_push_subscriptions.sql"
   );
   db.sqlite.exec(`
     INSERT INTO "user" VALUES ('u-ada', 'Ada', 'ada@example.com', 1, NULL, 0, 0);
     INSERT INTO "user" VALUES ('u-bob', 'Bob', 'bob@example.com', 1, NULL, 0, 0);
     INSERT INTO charger_price_runs VALUES ('eipa', ${HOUR});
   `);
-  return { DB: db };
+  return { DB: db, VAPID_PUBLIC_KEY: "public-key", VAPID_PRIVATE_KEY: "private-key" };
 };
 
 const monthlySponsor = (env, userId) =>
@@ -67,6 +68,7 @@ describe("price alerts API", () => {
     expect(await (await call(env, "GET", "/api/price-alerts")).json()).toEqual({
       alerts: [{ chargerId: "eipa:1", chargerName: "Rondo", channel: "email", createdAt: HOUR }],
       limit: 1,
+      pushKey: "public-key",
     });
     await call(env, "DELETE", "/api/price-alerts/eipa:1");
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).alerts).toEqual([]);
@@ -81,6 +83,34 @@ describe("price alerts API", () => {
     monthlySponsor(env, "u-ada");
     expect((await call(env, "PUT", "/api/price-alerts/eipa:2", {})).status).toBe(200);
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).limit).toBe(10);
+  });
+
+  test("keeps one channel a charger, and push only with VAPID keys", async () => {
+    const env = environment();
+    await call(env, "PUT", "/api/price-alerts/eipa:1", {});
+    expect((await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "push" })).status).toBe(
+      200
+    );
+    const { alerts } = await (await call(env, "GET", "/api/price-alerts")).json();
+    expect(alerts.map((alert) => alert.channel)).toEqual(["push"]);
+    expect((await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "sms" })).status).toBe(
+      400
+    );
+    delete env.VAPID_PRIVATE_KEY;
+    expect((await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "push" })).status).toBe(
+      400
+    );
+    expect((await (await call(env, "GET", "/api/price-alerts")).json()).pushKey).toBeNull();
+  });
+
+  test("drops the push subscriptions with the last push alert", async () => {
+    const env = environment();
+    env.DB.sqlite.exec(
+      "INSERT INTO push_subscriptions VALUES ('https://push.example/1', 'u-ada', 'k', 'a', 1)"
+    );
+    await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "push" });
+    await call(env, "DELETE", "/api/price-alerts/eipa:1");
+    expect(env.DB.sqlite.query("SELECT * FROM push_subscriptions").all()).toEqual([]);
   });
 
   test("refuses chargers without live prices", async () => {
@@ -102,7 +132,10 @@ describe("isCheap", () => {
 describe("notifyCheapPrices", () => {
   const sender = () => {
     const sent = [];
-    return { sent, send: async (env, email) => sent.push(email) };
+    const send = async (env, email) => {
+      sent.push(email);
+    };
+    return { sent, send: { email: send, push: send } };
   };
 
   test("emails the alerts of cheap chargers, once a day", async () => {
@@ -116,6 +149,7 @@ describe("notifyCheapPrices", () => {
     expect(sent).toEqual([
       {
         email: "ada@example.com",
+        userId: "u-ada",
         lang: "en",
         charger: "Rondo",
         price: "2.00 PLN/kWh",
@@ -139,5 +173,21 @@ describe("notifyCheapPrices", () => {
     env.DB.sqlite.exec("DELETE FROM sponsorships");
     env.DB.sqlite.exec(`UPDATE charger_price_runs SET recorded_at = ${HOUR + 24 * HOUR_MS}`);
     expect(await notifyCheapPrices(env, HOUR + 24 * HOUR_MS, send)).toBe(1);
+  });
+
+  test("pushes push alerts, and tries again when no device got it", async () => {
+    const env = environment();
+    prices(env, "eipa:1", 2);
+    await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "push" });
+    const pushed = [];
+    let delivered = false;
+    const push = async (env, alert) => {
+      pushed.push(alert.userId);
+      return delivered;
+    };
+    expect(await notifyCheapPrices(env, HOUR, { push })).toBe(0);
+    delivered = true;
+    expect(await notifyCheapPrices(env, HOUR, { push })).toBe(1);
+    expect(pushed).toEqual(["u-ada", "u-ada"]);
   });
 });
