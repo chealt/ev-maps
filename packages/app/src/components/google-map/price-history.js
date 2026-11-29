@@ -6,6 +6,7 @@
 
 import { chosenCurrency, fetchExchangeRates, onCurrencyChange } from "../../lib/currency.js";
 import { message } from "../../lib/messages.js";
+import { showPriceAlert } from "./price-alert.js";
 import {
   convertHistory,
   formatHour,
@@ -274,6 +275,7 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   }
   shownHistory = { section, history };
   section.hidden = false;
+  showPriceAlert(section, { id: history.id, name: charger.name }, { isCurrent });
 };
 
 export { priceHistoryIds, showPriceHistory };

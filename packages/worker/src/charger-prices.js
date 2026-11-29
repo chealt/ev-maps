@@ -139,10 +139,10 @@ const isHourStart = (scheduledTime) =>
   scheduledTime !== undefined && new Date(scheduledTime).getUTCMinutes() < 5;
 
 // Gathers EIPA's prices at the start of each hour, from the live statuses'
-// download.
+// download; the hour gathered, or null when it isn't one's start.
 const gatherEipaPrices = async (env, data, pointPools, scheduledTime) => {
   if (!isHourStart(scheduledTime)) {
-    return;
+    return null;
   }
   const hour = hourOf(scheduledTime);
   const changes = await recordPrices(env.DB, "eipa", eipaPrices(data, pointPools), hour);
@@ -150,6 +150,7 @@ const gatherEipaPrices = async (env, data, pointPools, scheduledTime) => {
   if (new Date(hour).getUTCHours() === CLEANUP_HOUR) {
     await cleanUpPrices(env.DB, hour);
   }
+  return hour;
 };
 
 // One price (or null) per hour from `from` to `to`, both included: the
@@ -428,6 +429,7 @@ const routes = [
 
 export {
   PRICES_PATH,
+  PRICE_SOURCES,
   chargerParam,
   cleanUpPrices,
   eipaPrices,

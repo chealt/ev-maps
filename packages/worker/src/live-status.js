@@ -9,6 +9,7 @@ import { POINT_POOLS_KEY, downloadEipa } from "./import/eipa.js";
 import { PASSES, POINT_STATIONS_KEY, downloadCsv } from "./import/irve.js";
 import { EVERY_5_MINUTES } from "@ev-maps/admin/crons.js";
 import { gatherEipaPrices } from "./charger-prices.js";
+import { notifyCheapPrices } from "./price-alerts.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { partOf, splitByPart } from "./partitions.js";
 import { loadSourceMetadata } from "./source-metadata.js";
@@ -92,7 +93,8 @@ const irveStatuses = async (env) => {
   return countIrveStatuses(await downloadCsv(IRVE_DYNAMIC_URL), pointStations);
 };
 
-// The same download gives the hourly prices (src/charger-prices.js).
+// The same download gives the hourly prices (src/charger-prices.js), and
+// then the cheap price alerts are sent (src/price-alerts.js).
 const eipaStatuses = async (env, scheduledTime) => {
   const pointPools = await loadSourceMetadata(env.DB, "eipa", POINT_POOLS_KEY);
   if (!pointPools) {
@@ -100,7 +102,10 @@ const eipaStatuses = async (env, scheduledTime) => {
   }
   const { data } = await downloadEipa(env, "dynamic");
   try {
-    await gatherEipaPrices(env, data, pointPools, scheduledTime);
+    const hour = await gatherEipaPrices(env, data, pointPools, scheduledTime);
+    if (hour !== null) {
+      await notifyCheapPrices(env, hour);
+    }
   } catch (error) {
     console.error("Prices: eipa failed:", error.message);
     await recordWorkerError(env, error, { context: "prices eipa" });

@@ -1,0 +1,220 @@
+// Cheap price alerts (#474): a signed-in user asks, in a charger's details,
+// to be told when its price is close to its own lowest of the last 30 days.
+// Email first (#478); Web Push, SMS, WhatsApp and Signal follow (#479-#482).
+//
+// - GET /api/price-alerts: { alerts: [{ chargerId, chargerName, channel,
+//   createdAt }], limit } (signed in)
+// - PUT /api/price-alerts/{id}: sets one, with { chargerName, lang }; 409
+//   at the limit
+// - DELETE /api/price-alerts/{id}: removes one
+//
+// The limit is both how many alerts a user may have and how many
+// notifications they get a day: 1, or MONTHLY_SPONSOR_LIMIT with an active
+// monthly sponsorship (src/sponsor-status.js). Each alert notifies at most
+// once a UTC day. Alerts are checked hourly, once the prices are gathered
+// (notifyCheapPrices, called from src/live-status.js).
+
+import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
+import { sendPriceAlertEmail } from "./email.js";
+import { recordWorkerError } from "@ev-maps/admin/errors.js";
+import { isMonthlySponsor } from "./sponsor-status.js";
+
+const ALERTS_PATH = "/api/price-alerts";
+const ALERT_PATH = /^\/api\/price-alerts\/([^/]+)$/;
+const ID_PATTERN = /^[a-z]+:[\w.:-]{1,120}$/i;
+const MAX_BODY_BYTES = 2 * 1024;
+const LANG_PATTERN = /^[a-z]{2}$/;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FREE_LIMIT = 1;
+const MONTHLY_SPONSOR_LIMIT = 10;
+// "Close to the lowest": within this share of the 30 days' range above it.
+const CLOSE_TO_MIN = 0.1;
+const SITE_URL = "https://ev.chealt.com";
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+const limitOf = async (env, userId, now = Date.now()) =>
+  (await isMonthlySponsor(env, userId, now)) ? MONTHLY_SPONSOR_LIMIT : FREE_LIMIT;
+
+// Whether the history's price now is close to its lowest: a steady price
+// never is.
+const isCheap = (history) =>
+  history !== null &&
+  history.current !== null &&
+  history.max > history.min &&
+  history.current <= history.min + (history.max - history.min) * CLOSE_TO_MIN;
+
+const listAlerts = async (db, userId) => {
+  const { results } = await db
+    .prepare(
+      `SELECT charger_id, charger_name, channel, created_at FROM price_alerts
+       WHERE user_id = ? ORDER BY created_at DESC`
+    )
+    .bind(userId)
+    .all();
+  return results.map((row) => ({
+    chargerId: row.charger_id,
+    chargerName: row.charger_name,
+    channel: row.channel,
+    createdAt: row.created_at,
+  }));
+};
+
+const saveAlert = async (request, env, userId, id, now) => {
+  const body = await request.text();
+  if (body.length > MAX_BODY_BYTES) {
+    return json({ error: "Too large" }, 413);
+  }
+  let alert;
+  try {
+    alert = JSON.parse(body || "{}");
+  } catch {
+    return json({ error: "Not JSON" }, 400);
+  }
+  const name = alert?.chargerName ?? null;
+  if ((name !== null && (typeof name !== "string" || name.length > 300)) || alert === null) {
+    return json({ error: "Invalid alert" }, 400);
+  }
+  const lang = LANG_PATTERN.test(alert.lang ?? "") ? alert.lang : "en";
+  const [limit, { count }] = await Promise.all([
+    limitOf(env, userId, now),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM price_alerts WHERE user_id = ? AND charger_id != ?"
+    )
+      .bind(userId, id)
+      .first(),
+  ]);
+  if (count >= limit) {
+    return json({ error: `At most ${limit} price alerts`, limit }, 409);
+  }
+  await env.DB.prepare(
+    `INSERT INTO price_alerts (user_id, charger_id, channel, charger_name, lang, created_at)
+     VALUES (?, ?, 'email', ?, ?, ?)
+     ON CONFLICT (user_id, charger_id, channel) DO UPDATE SET
+       charger_name = excluded.charger_name, lang = excluded.lang`
+  )
+    .bind(userId, id, name, lang, now)
+    .run();
+  return json({ saved: id, limit });
+};
+
+const priceAlertsResponse = async (request, env, userId, now = Date.now()) => {
+  const { pathname } = new URL(request.url);
+  if (pathname === ALERTS_PATH) {
+    if (request.method !== "GET") {
+      return json({ error: "Method not allowed" }, 405);
+    }
+    const [alerts, limit] = await Promise.all([
+      listAlerts(env.DB, userId),
+      limitOf(env, userId, now),
+    ]);
+    return json({ alerts, limit });
+  }
+  const id = decodeURIComponent(pathname.match(ALERT_PATH)[1]);
+  if (!ID_PATTERN.test(id) || !PRICE_SOURCES[id.split(":")[0]]) {
+    return json({ error: "Invalid charger ID" }, 400);
+  }
+  if (request.method === "PUT") {
+    return saveAlert(request, env, userId, id, now);
+  }
+  if (request.method === "DELETE") {
+    await env.DB.prepare("DELETE FROM price_alerts WHERE user_id = ? AND charger_id = ?")
+      .bind(userId, id)
+      .run();
+    return json({ removed: id });
+  }
+  return json({ error: "Method not allowed" }, 405);
+};
+
+const formatPrice = (lang, value, unit) =>
+  `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} ${unit}`;
+
+const startOfDay = (time) => Math.floor(time / DAY_MS) * DAY_MS;
+
+// Sends the alerts of chargers that are cheap at `hour`: each at most once a
+// UTC day, and each user at most their limit a day. Returns how many were
+// sent.
+const notifyCheapPrices = async (env, hour, send = sendPriceAlertEmail) => {
+  const today = startOfDay(hour);
+  const { results: alerts } = await env.DB.prepare(
+    `SELECT a.user_id, a.charger_id, a.charger_name, a.lang, u.email
+     FROM price_alerts a JOIN "user" u ON u.id = a.user_id
+     WHERE a.channel = 'email' AND u.emailVerified = 1
+       AND (a.notified_at IS NULL OR a.notified_at < ?)
+     ORDER BY a.created_at`
+  )
+    .bind(today)
+    .all();
+  const histories = new Map();
+  const sentToday = new Map();
+  let sent = 0;
+  for (const alert of alerts) {
+    try {
+      if (!histories.has(alert.charger_id)) {
+        histories.set(alert.charger_id, await priceHistory(env.DB, alert.charger_id, hour));
+      }
+      const history = histories.get(alert.charger_id);
+      if (!isCheap(history)) {
+        continue;
+      }
+      if (!sentToday.has(alert.user_id)) {
+        const [limit, { count }] = await Promise.all([
+          limitOf(env, alert.user_id, hour),
+          env.DB.prepare(
+            "SELECT COUNT(*) AS count FROM price_alerts WHERE user_id = ? AND notified_at >= ?"
+          )
+            .bind(alert.user_id, today)
+            .first(),
+        ]);
+        sentToday.set(alert.user_id, { limit, count });
+      }
+      const quota = sentToday.get(alert.user_id);
+      if (quota.count >= quota.limit) {
+        continue;
+      }
+      await send(env, {
+        email: alert.email,
+        lang: alert.lang,
+        charger: alert.charger_name || alert.charger_id,
+        price: formatPrice(alert.lang, history.current, history.unit),
+        min: formatPrice(alert.lang, history.min, history.unit),
+        url: `${env.BETTER_AUTH_URL || SITE_URL}/${alert.lang}/`,
+      });
+      await env.DB.prepare(
+        "UPDATE price_alerts SET notified_at = ? WHERE user_id = ? AND charger_id = ? AND channel = 'email'"
+      )
+        .bind(hour, alert.user_id, alert.charger_id)
+        .run();
+      quota.count++;
+      sent++;
+    } catch (error) {
+      console.error("Price alert failed:", error.message);
+      await recordWorkerError(env, error, { context: "price alert" });
+    }
+  }
+  console.log(`Price alerts: ${sent} sent`);
+  return sent;
+};
+
+const routes = [
+  {
+    name: "price alerts",
+    limiter: "FAVORITES_LIMITER",
+    signedIn: true,
+    matches: (request, url) => url.pathname === ALERTS_PATH || ALERT_PATH.test(url.pathname),
+    handle: ({ request, env, userId }) => priceAlertsResponse(request, env, userId),
+  },
+];
+
+export {
+  FREE_LIMIT,
+  MONTHLY_SPONSOR_LIMIT,
+  isCheap,
+  notifyCheapPrices,
+  priceAlertsResponse,
+  routes,
+};

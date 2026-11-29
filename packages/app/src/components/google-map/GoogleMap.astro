@@ -24,6 +24,7 @@ import {
   TrendingUp,
   Equal,
   Info,
+  Bell,
   List,
   ZoomIn,
   MapPin,
@@ -617,6 +618,15 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           </p>
           <figcaption id="price-chart-caption">{page.priceByHour}</figcaption>
         </figure>
+        <!-- The cheap price alert (#474, price-alert.js): emailed when the
+             price is close to its lowest of the 30 days. -->
+        <div class="price-alert" hidden>
+          <Button variant="secondary" class="price-alert-button" aria-pressed="false">
+            <Icon icon={Bell} size="sm" />
+            {page.priceAlert}
+          </Button>
+          <p class="price-alert-status" role="status"></p>
+        </div>
       </section>
       <section class="section">
         <h3 class="title">

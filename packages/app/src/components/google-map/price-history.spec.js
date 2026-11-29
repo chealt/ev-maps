@@ -60,6 +60,32 @@ const fakePricesApi = async (page) => {
   return requests;
 };
 
+// The Worker's price alerts (packages/worker/src/price-alerts.js), in
+// memory: `limit` alerts at most.
+const fakePriceAlertsApi = async (page, { limit = 1, alerts = [] } = {}) => {
+  const saved = [...alerts];
+  await page.route("**/api/price-alerts**", async (route) => {
+    const request = route.request();
+    const id = decodeURIComponent(new URL(request.url()).pathname.split("/")[3] ?? "");
+    if (request.method() === "GET") {
+      return route.fulfill({ json: { alerts: saved, limit } });
+    }
+    if (request.method() === "DELETE") {
+      saved.splice(
+        saved.findIndex((alert) => alert.chargerId === id),
+        1
+      );
+      return route.fulfill({ json: { removed: id } });
+    }
+    if (saved.length >= limit) {
+      return route.fulfill({ status: 409, json: { error: "Limit", limit } });
+    }
+    saved.push({ chargerId: id, ...request.postDataJSON(), channel: "email" });
+    return route.fulfill({ json: { saved: id, limit } });
+  });
+  return saved;
+};
+
 test.describe("map", () => {
   test.beforeEach(async ({ page }) => {
     await fakeGoogleMaps(page);
@@ -138,6 +164,51 @@ test.describe("map", () => {
       await expect(prices).toContainText("Now 3.00 PLN/kWh, 20% pricier than usual");
     }
   );
+
+  test(
+    "sets an alert for when the charger is cheap",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      const saved = await fakePriceAlertsApi(page);
+      await page.goto("/");
+      const details = await openCharger(page, "Rondo station");
+      const prices = details.getByRole("region", { name: "Price history" });
+      const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      await expect(prices.getByRole("status")).toHaveText(
+        "We'll email you when it's close to its lowest price."
+      );
+      expect(saved).toEqual([
+        { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "email" },
+      ]);
+      await captureUi(page, testInfo, "the cheap price alert on");
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      expect(saved).toEqual([]);
+    }
+  );
+
+  test("says the limit when it's reached", async ({ page }) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    await fakePriceAlertsApi(page, {
+      alerts: [{ chargerId: "eipa:9", chargerName: "Elsewhere", channel: "email" }],
+    });
+    await page.goto("/");
+    const prices = (await openCharger(page, "Rondo station")).getByRole("region", {
+      name: "Price history",
+    });
+    const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
+    await toggle.click();
+    await expect(prices.getByRole("status")).toHaveText(
+      "You can have 1 price alert. Monthly sponsors can have up to 10."
+    );
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
 
   test("shows no price history for chargers without live prices", async ({ page }) => {
     await fakeAuthApi(page, { signedIn: true });

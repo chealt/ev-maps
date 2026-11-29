@@ -27,6 +27,20 @@ const isSponsor = async (env, userId, now = Date.now()) => {
   return Boolean(row);
 };
 
+// Whether the user has an active monthly sponsorship, for the higher cheap
+// price alert limits (src/price-alerts.js).
+const isMonthlySponsor = async (env, userId, now = Date.now()) => {
+  const row = await env.DB.prepare(
+    `SELECT 1 FROM sponsorships
+     WHERE user_id = ? AND status = 'active' AND monthly = 1
+       AND (platform = 'github-sponsors' OR created_at >= ?)
+     LIMIT 1`
+  )
+    .bind(userId, new Date(now - MONTHLY_GRACE_DAYS * DAY_MS).toISOString())
+    .first();
+  return Boolean(row);
+};
+
 const routes = [
   {
     name: "sponsor status",
@@ -37,4 +51,4 @@ const routes = [
   },
 ];
 
-export { isSponsor, routes };
+export { isMonthlySponsor, isSponsor, routes };

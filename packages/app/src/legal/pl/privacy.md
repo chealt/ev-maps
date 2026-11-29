@@ -1,6 +1,6 @@
 ---
 title: Polityka prywatności
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, „my”) to mapa stacji ładowania samochodów elektrycznych.
@@ -63,6 +63,11 @@ link do logowania przez naszego dostawcę poczty; otwarcie linku potwierdza
 adres i za pierwszym razem tworzy konto. Jeśli dodasz klucz dostępu,
 przechowujemy jego klucz publiczny, identyfikator i typ (nigdy odcisk palca,
 twarz ani blokadę ekranu, które pozostają na Twoim urządzeniu).
+
+Jeśli ustawisz powiadomienie o niskiej cenie ładowarki, zapisujemy ładowarkę,
+jej nazwę i Twój język, a gdy cena będzie blisko najniższej, wysyłamy Ci e-mail
+przez naszego dostawcę poczty. Aby to zatrzymać, wyłącz powiadomienie w
+szczegółach ładowarki.
 
 ### Gdy wspierasz EV Maps
 

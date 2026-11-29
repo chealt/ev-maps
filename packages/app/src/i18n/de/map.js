@@ -9,6 +9,7 @@ const map = {
     priceNowLabel: "Jetzt",
     priceUsualLabel: "Üblich",
     priceByWeekday: "Preis nach Wochentag",
+    priceAlert: "Benachrichtige mich, wenn es günstig ist",
     signInToReportChange: "Melde dich an, um eine Änderung an dieser Ladestation zu melden.",
     signInToReportUnavailable:
       "Melde dich an, um zu melden, dass diese Ladestation nicht verfügbar ist.",
@@ -146,6 +147,12 @@ const map = {
     priceUsual: "Meist {price} in den letzten 30 Tagen",
     priceRange: "Zwischen {min} und {max}",
     priceSteady: "Durchgehend derselbe Preis",
+    priceAlertOn: "Wir schicken dir eine E-Mail, wenn der Preis nahe am niedrigsten ist.",
+    priceAlertOff: "Preisbenachrichtigung aus.",
+    priceAlertLimit:
+      "Du kannst {count} Preisbenachrichtigung haben. Monatliche Sponsoren bis zu 10.",
+    priceAlertSponsorLimit: "Du kannst bis zu {count} Preisbenachrichtigungen haben.",
+    priceAlertFailed: "Die Preisbenachrichtigung konnte nicht gespeichert werden.",
     priceNowHigher: "Jetzt {price}, {percent} % teurer als üblich",
     priceNowLower: "Jetzt {price}, {percent} % günstiger als üblich",
     priceNowUsual: "Jetzt {price}, wie üblich",

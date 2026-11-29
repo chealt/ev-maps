@@ -1,6 +1,6 @@
 ---
 title: Informativa sulla privacy
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, "noi") è una mappa delle stazioni di ricarica per veicoli
@@ -62,6 +62,11 @@ link di accesso tramite il nostro fornitore di email; aprire il link conferma
 l'indirizzo e crea il Suo account la prima volta. Se aggiunge una passkey, ne
 conserviamo la chiave pubblica, l'identificativo e il tipo (mai la Sua impronta,
 il volto o il blocco schermo, che restano sul Suo dispositivo).
+
+Se imposta un avviso di prezzo basso su una colonnina, salviamo la colonnina, il
+suo nome e la Sua lingua, e Le inviamo un'email, tramite il nostro fornitore di
+email, quando il prezzo è vicino al minimo. Disattivi l'avviso nei dettagli
+della colonnina per interromperlo.
 
 ### Quando sostiene EV Maps
 
