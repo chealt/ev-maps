@@ -124,6 +124,7 @@ test.describe("map", () => {
       const prices = details.getByRole("region", { name: "Price history" });
       await expect(prices).toContainText("Now 0.75 EUR/kWh, 20% pricier than usual");
       await expect(prices).toContainText("Between 0.50 EUR/kWh and 0.75 EUR/kWh");
+      await captureUi(page, testInfo, "the price history in euros");
 
       await page.getByRole("button", { name: "Account: Ada Lovelace" }).click();
       const currency = page.getByRole("dialog", { name: "Account" }).getByLabel("Currency");
