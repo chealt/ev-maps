@@ -41,8 +41,22 @@ unless the alert is on. `packages/worker/src/price-alerts.js` keeps the alerts
 `PUT`/`DELETE /api/price-alerts/{id}`, and checks them each hour once the
 prices are gathered. Each alert sends at most once a UTC day. A user may
 have 1 alert and get 1 notification a day, or 10 of each with an active
-monthly sponsorship; at the limit, the switch is disabled and says so. Web
-Push, SMS, WhatsApp and Signal follow (#479-#482).
+monthly sponsorship; at the limit, the switch is disabled and says so.
+
+**Notify by** picks the channel, email or **Push notification** (#479, Web
+Push); it shows only where the browser has push and the Worker has its VAPID
+keys (`GET /api/price-alerts`'s `pushKey`), and the last choice is kept on the
+device. A charger's alert has one channel: changing it while the alert is on
+moves the alert. Choosing push asks for the notification permission (if it's
+blocked, the switch says so), subscribes the service worker's registration and
+sends the subscription to `PUT /api/push-subscriptions`
+(`packages/worker/src/web-push.js`, the `push_subscriptions` table, one row a
+device). The Worker pushes the alert, encrypted (RFC 8291) and signed with VAPID
+(RFC 8292), to every device of the user; `public/sw.js` shows it and opens the
+map on a click. A subscription the push service says is gone is removed, and
+turning the last push alert off removes the user's subscriptions. A push alert
+no device got isn't counted and is tried again the next hour. SMS, WhatsApp and
+Signal follow (#480-#482).
 
 ## Currency
 

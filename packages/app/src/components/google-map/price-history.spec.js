@@ -61,14 +61,14 @@ const fakePricesApi = async (page) => {
 };
 
 // The Worker's price alerts (packages/worker/src/price-alerts.js), in
-// memory: `limit` alerts at most.
-const fakePriceAlertsApi = async (page, { limit = 1, alerts = [] } = {}) => {
+// memory: `limit` alerts at most; `pushKey` offers Web Push.
+const fakePriceAlertsApi = async (page, { limit = 1, alerts = [], pushKey = null } = {}) => {
   const saved = [...alerts];
   await page.route("**/api/price-alerts**", async (route) => {
     const request = route.request();
     const id = decodeURIComponent(new URL(request.url()).pathname.split("/")[3] ?? "");
     if (request.method() === "GET") {
-      return route.fulfill({ json: { alerts: saved, limit } });
+      return route.fulfill({ json: { alerts: saved, limit, pushKey } });
     }
     if (request.method() === "DELETE") {
       saved.splice(
@@ -77,13 +77,42 @@ const fakePriceAlertsApi = async (page, { limit = 1, alerts = [] } = {}) => {
       );
       return route.fulfill({ json: { removed: id } });
     }
-    if (saved.length >= limit) {
+    const index = saved.findIndex((alert) => alert.chargerId === id);
+    if (index === -1 && saved.length >= limit) {
       return route.fulfill({ status: 409, json: { error: "Limit", limit } });
     }
-    saved.push({ chargerId: id, ...request.postDataJSON(), channel: "email" });
+    const alert = { chargerId: id, channel: "email", ...request.postDataJSON() };
+    saved.splice(index === -1 ? saved.length : index, index === -1 ? 0 : 1, alert);
     return route.fulfill({ json: { saved: id, limit } });
   });
   return saved;
+};
+
+// The browser's Web Push, with the notification permission it answers:
+// the service workers are blocked in the tests, so their registration is
+// faked. Returns the subscriptions sent to the Worker.
+const fakePush = async (page, permission = "granted") => {
+  await page.addInitScript((permission) => {
+    const subscription = {
+      endpoint: "https://push.example/device",
+      toJSON: () => ({
+        endpoint: "https://push.example/device",
+        keys: { p256dh: "BFakeP256dhKeyForTheTests", auth: "FakeAuthSecret12" },
+      }),
+    };
+    Notification.requestPermission = async () => permission;
+    Object.defineProperty(navigator.serviceWorker, "ready", {
+      value: Promise.resolve({
+        pushManager: { getSubscription: async () => null, subscribe: async () => subscription },
+      }),
+    });
+  }, permission);
+  const subscriptions = [];
+  await page.route("**/api/push-subscriptions", (route) => {
+    subscriptions.push(route.request().postDataJSON());
+    return route.fulfill({ json: { saved: true } });
+  });
+  return subscriptions;
 };
 
 test.describe("map", () => {
@@ -179,6 +208,8 @@ test.describe("map", () => {
       const prices = await priceSection(page);
       const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
       await expect(toggle).not.toBeChecked();
+      // Without the Worker's VAPID key, email is the only channel.
+      await expect(prices.getByRole("group", { name: "Notify by" })).toBeHidden();
       await captureUi(page, testInfo, "the cheap price alert off");
       await toggle.click();
       await expect(toggle).toBeChecked();
@@ -283,6 +314,56 @@ test.describe("map", () => {
     await expect(prices.getByRole("status")).toHaveText("Could not save the price alert.");
     await expect(toggle).not.toBeChecked();
     await captureUi(page, testInfo, "the cheap price alert failed");
+  });
+
+  test("sets an alert by push notification", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    const subscriptions = await fakePush(page);
+    const saved = await fakePriceAlertsApi(page, { pushKey: "BPushKey" });
+    await page.goto("/");
+    const prices = await priceSection(page);
+    const channels = prices.getByRole("group", { name: "Notify by" });
+    await expect(channels.getByRole("radio", { name: "Email" })).toBeChecked();
+    await captureUi(page, testInfo, "the cheap price alert's channels");
+    await channels.getByText("Push notification").click();
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect
+      .poll(() => saved)
+      .toEqual([
+        { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "push" },
+      ]);
+    expect(subscriptions).toEqual([
+      {
+        endpoint: "https://push.example/device",
+        keys: { p256dh: "BFakeP256dhKeyForTheTests", auth: "FakeAuthSecret12" },
+      },
+    ]);
+    await captureUi(page, testInfo, "the cheap price alert by push");
+    // Back to email, the alert stays on.
+    await channels.getByText("Email").click();
+    await expect.poll(() => saved.map((alert) => alert.channel)).toEqual(["email"]);
+    await expect(toggle).toBeChecked();
+  });
+
+  test("says when notifications are blocked", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    await fakePush(page, "denied");
+    const saved = await fakePriceAlertsApi(page, { pushKey: "BPushKey" });
+    await page.goto("/");
+    const prices = await priceSection(page);
+    await prices.getByRole("group", { name: "Notify by" }).getByText("Push notification").click();
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+    await toggle.click();
+    await expect(prices.getByRole("status")).toHaveText(
+      "Notifications are blocked for this site in your browser."
+    );
+    await expect(toggle).not.toBeChecked();
+    expect(saved).toEqual([]);
+    await captureUi(page, testInfo, "the cheap price alert's push blocked");
   });
 
   test("shows no price history for chargers without live prices", async ({ page }) => {

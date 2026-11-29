@@ -619,13 +619,24 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           </p>
           <figcaption id="price-chart-caption">{page.priceByHour}</figcaption>
         </figure>
-        <!-- The cheap price alert (#474, price-alert.js): emailed when the
-             price is close to its lowest of the 30 days. -->
+        <!-- The cheap price alert (#474, price-alert.js): emailed or pushed
+             when the price is close to its lowest of the 30 days. The
+             channel shows where Web Push works (#479). -->
         <div class="price-alert" hidden>
           <Switch class="price-alert-switch">
             <Icon icon={Bell} size="sm" />
             {page.priceAlert}
           </Switch>
+          <SegmentedControl
+            class="price-alert-channel"
+            legend={page.priceAlertChannel}
+            name="price-alert-channel"
+            options={["email", "push"].map((channel) => ({
+              value: channel,
+              label: page.priceAlertChannels[channel],
+            }))}
+            hidden
+          />
           <p class="price-alert-status" role="status"></p>
         </div>
       </section>

@@ -71,6 +71,12 @@ son nom et ta langue, et t'envoyons un e-mail, par notre prestataire d'e-mails,
 quand son prix est proche de son plus bas. Désactive l'alerte dans les détails
 de la borne pour l'arrêter.
 
+Si tu choisis plutôt les notifications push, nous enregistrons l'abonnement push
+de ton navigateur (une adresse chez son service push, comme celui de Google,
+Mozilla ou Apple, et les clés pour chiffrer) et envoyons la notification,
+chiffrée, par ce service. Nous supprimons l'abonnement quand tu désactives ta
+dernière alerte push.
+
 ### Quand tu soutiens EV Maps
 
 Quand tu soutiens EV Maps via GitHub Sponsors ou Ko-fi, la plateforme nous en

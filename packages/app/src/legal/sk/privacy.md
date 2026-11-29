@@ -66,6 +66,11 @@ Ak si nastavíte upozornenie na nízku cenu nabíjačky, uložíme nabíjačku, 
 názov a váš jazyk a cez nášho poskytovateľa e-mailov vám pošleme e-mail, keď
 bude jej cena blízko najnižšej. Upozornenie vypnete v detailoch nabíjačky.
 
+Ak namiesto toho zvolíte push oznámenia, uložíme push odber vášho prehliadača
+(adresu v jeho push službe, napr. Googlu, Mozilly alebo Applu, a kľúče na
+šifrovanie) a oznámenie pošleme šifrovane cez túto službu. Odber vymažeme, keď
+vypnete posledné push upozornenie.
+
 ### Keď podporíte EV Maps
 
 Keď podporíte EV Maps cez GitHub Sponsors alebo Ko-fi, platforma nám to oznámi:

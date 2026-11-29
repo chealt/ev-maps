@@ -10,6 +10,8 @@ const map = {
     priceUsualLabel: "Vanligt",
     priceByWeekday: "Pris per veckodag",
     priceAlert: "Meddela mig när det är billigt",
+    priceAlertChannel: "Meddela via",
+    priceAlertChannels: { email: "E-post", push: "Pushnotis" },
     signInToReportChange: "Logga in för att rapportera en ändring av den här laddstationen.",
     signInToReportUnavailable:
       "Logga in för att rapportera att den här laddstationen är otillgänglig.",
@@ -150,6 +152,7 @@ const map = {
     priceAlertLimit: "Du kan ha {count} prisavisering. Månatliga sponsorer kan ha upp till 10.",
     priceAlertSponsorLimit: "Du kan ha upp till {count} prisaviseringar.",
     priceAlertFailed: "Det gick inte att spara prisaviseringen.",
+    priceAlertPushBlocked: "Aviseringar är blockerade för den här webbplatsen i din webbläsare.",
     priceNowHigher: "Nu {price}, {percent} % dyrare än vanligt",
     priceNowLower: "Nu {price}, {percent} % billigare än vanligt",
     priceNowUsual: "Nu {price}, som vanligt",

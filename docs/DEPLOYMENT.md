@@ -296,3 +296,14 @@ Without `RESEND_API_KEY` the Worker doesn't offer email sign-in, except
 locally, where it logs the link instead (`bun run dev`'s output). Passkeys need
 nothing to set up; each host (production, the workers.dev address, previews,
 `localhost`) has its own passkeys.
+
+## Web Push
+
+Cheap price alerts can be pushed to the browser (`src/web-push.js`), signed
+with a VAPID key pair. Make one with `bun scripts/vapid-keys.js` (in
+`packages/worker`), and set both as the Worker's secrets:
+`bunx wrangler secret put VAPID_PUBLIC_KEY` and
+`bunx wrangler secret put VAPID_PRIVATE_KEY`. `VAPID_SUBJECT`, the contact
+the push services see, is `https://ev.chealt.com` unless set. Without the
+keys, push isn't offered. Changing the keys invalidates every device's
+subscription, so keep them.

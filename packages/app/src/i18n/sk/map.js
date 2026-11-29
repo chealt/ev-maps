@@ -10,6 +10,8 @@ const map = {
     priceUsualLabel: "Zvyčajne",
     priceByWeekday: "Cena podľa dňa v týždni",
     priceAlert: "Upozorni ma, keď bude lacno",
+    priceAlertChannel: "Upozorniť cez",
+    priceAlertChannels: { email: "E-mail", push: "Push oznámenie" },
     signInToReportChange: "Prihláste sa, aby ste mohli nahlásiť zmenu tejto nabíjačky.",
     signInToReportUnavailable:
       "Prihláste sa, aby ste mohli nahlásiť, že táto nabíjačka je nedostupná.",
@@ -150,6 +152,7 @@ const map = {
     priceAlertLimit: "Môžete mať {count} cenové upozornenie. Mesační sponzori až 10.",
     priceAlertSponsorLimit: "Môžete mať až {count} cenových upozornení.",
     priceAlertFailed: "Cenové upozornenie sa nepodarilo uložiť.",
+    priceAlertPushBlocked: "Oznámenia sú pre túto stránku v prehliadači zablokované.",
     priceNowHigher: "Teraz {price}, o {percent} % drahšie ako zvyčajne",
     priceNowLower: "Teraz {price}, o {percent} % lacnejšie ako zvyčajne",
     priceNowUsual: "Teraz {price}, ako zvyčajne",

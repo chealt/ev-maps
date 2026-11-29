@@ -34,6 +34,7 @@ import { routes as sponsorships } from "./sponsorships.js";
 import { routes as supportClicks } from "./support-clicks.js";
 import { routes as telemetry } from "@ev-maps/admin/telemetry.js";
 import { routes as tiles } from "./tiles.js";
+import { routes as webPush } from "./web-push.js";
 
 const API_ROUTES = [
   ...admin,
@@ -58,6 +59,7 @@ const API_ROUTES = [
   ...supportClicks,
   ...telemetry,
   ...testReports,
+  ...webPush,
   ...usage,
   // Last: everything else under /api/chargers/.
   ...tiles,
