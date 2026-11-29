@@ -192,6 +192,20 @@ test.describe("map", () => {
     }
   );
 
+  test("offers no alert while the price is already cheap", async ({ page }) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await page.route("**/api/chargers/prices?*", (route) =>
+      route.fulfill({ json: { history: { ...history, current: 2, currentLevel: "lower" } } })
+    );
+    await fakePriceAlertsApi(page);
+    await page.goto("/");
+    const prices = (await openCharger(page, "Rondo station")).getByRole("region", {
+      name: "Price history",
+    });
+    await expect(prices).toContainText("Now 2.00 PLN/kWh");
+    await expect(prices.getByRole("button", { name: "Notify me when it's cheap" })).toBeHidden();
+  });
+
   test("says the limit when it's reached", async ({ page }) => {
     await fakeAuthApi(page, { signedIn: true });
     await fakePricesApi(page);

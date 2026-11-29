@@ -35,7 +35,8 @@ Below the history, **Notify me when it's cheap** (`price-alert.js`, #474)
 toggles an alert: the user is emailed (Resend, `sendPriceAlertEmail` in
 `packages/worker/src/email.js`) when the charger's price is close to its
 lowest of the last 30 days, within 10% of the range above it; a steady
-price never alerts. `packages/worker/src/price-alerts.js` keeps the alerts
+price never alerts. While the price is already cheap the toggle is hidden,
+unless the alert is on. `packages/worker/src/price-alerts.js` keeps the alerts
 (`price_alerts`) behind `GET /api/price-alerts` and
 `PUT`/`DELETE /api/price-alerts/{id}`, and checks them each hour once the
 prices are gathered. Each alert sends at most once a UTC day. A user may

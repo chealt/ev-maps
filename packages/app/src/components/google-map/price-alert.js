@@ -16,13 +16,19 @@ const loadAlerts = () => {
   return alertsPromise;
 };
 
+// As the Worker's isCheap (price-alerts.js): the price now within 10% of
+// the 30 days' range above the lowest; a steady price never is.
+const isCheap = ({ current, min, max }) =>
+  current !== null && max > min && current <= min + (max - min) * 0.1;
+
 const setPressed = (button, pressed) => button.setAttribute("aria-pressed", String(pressed));
 
 const limitText = (limit) =>
   message(limit > 1 ? "priceAlertSponsorLimit" : "priceAlertLimit", { count: limit });
 
-// Shows the toggle for the charger whose price history `id` is.
-const showPriceAlert = async (section, { id, name }, { isCurrent }) => {
+// Shows the toggle for the charger of `history`.
+const showPriceAlert = async (section, history, name, { isCurrent }) => {
+  const { id } = history;
   const container = section.querySelector(".price-alert");
   const button = container.querySelector(".price-alert-button");
   const status = container.querySelector(".price-alert-status");
@@ -32,10 +38,12 @@ const showPriceAlert = async (section, { id, name }, { isCurrent }) => {
   if (!data || !isCurrent()) {
     return;
   }
-  setPressed(
-    button,
-    data.alerts.some((alert) => alert.chargerId === id)
-  );
+  const on = data.alerts.some((alert) => alert.chargerId === id);
+  // Already cheap: nothing to be told, unless the alert is on to turn off.
+  if (isCheap(history) && !on) {
+    return;
+  }
+  setPressed(button, on);
   button.onclick = async () => {
     const on = button.getAttribute("aria-pressed") !== "true";
     button.disabled = true;

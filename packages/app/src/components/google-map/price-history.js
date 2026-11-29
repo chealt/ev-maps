@@ -275,7 +275,7 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   }
   shownHistory = { section, history };
   section.hidden = false;
-  showPriceAlert(section, { id: history.id, name: charger.name }, { isCurrent });
+  showPriceAlert(section, history, charger.name, { isCurrent });
 };
 
 export { priceHistoryIds, showPriceHistory };
