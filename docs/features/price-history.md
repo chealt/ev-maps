@@ -26,8 +26,8 @@ the price now, big, with a pill of how far it is from the usual; the 30
 days' lowest-to-highest range as a gauge with the usual price and the price
 now on it; the cheaper and pricier hours as chips; a dot per day of the
 week; and a bar per hour of the day, the hour now marked. Screen readers
-get the same as sentences. Chargers without a history (other sources, or none yet) don't
-show it.
+get the same as sentences. Chargers without a history (other sources, or
+none yet) don't show it.
 
 ## Admin
 
