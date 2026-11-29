@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   FIX_INSTRUCTION,
   REPORT_INSTRUCTION,
@@ -12,6 +13,38 @@ const config = {
   prompt: 'Upgrade the "outdated" packages',
   model: "claude-opus-5-5",
 };
+
+describe("the repository's workflows", () => {
+  const directory = new URL("../../../.github/workflows/", import.meta.url);
+  const uses = readdirSync(directory)
+    .filter((file) => file.endsWith(".yml"))
+    .flatMap((file) =>
+      [
+        ...readFileSync(new URL(file, directory), "utf8").matchAll(
+          /^\s*(?:- )?uses:\s*(\S+)(.*)$/gm
+        ),
+      ].map(([, action, rest]) => ({ file, action, rest }))
+    );
+
+  test("pin every third-party action to a commit, with its version in a comment", () => {
+    const thirdParty = uses.filter(({ action }) => !action.startsWith("actions/"));
+    expect(thirdParty.length).toBeGreaterThan(0);
+    const unpinned = thirdParty.filter(
+      ({ action, rest }) => !/@[0-9a-f]{40}$/.test(action) || !/^ # v\d/.test(rest)
+    );
+    expect(unpinned).toEqual([]);
+  });
+
+  test("generate pinned actions too", () => {
+    const workflow = workflowOf("security-audit", { ...config, fixes: {} });
+    const actions = [...workflow.matchAll(/^\s*(?:- )?uses:\s*(\S+)/gm)].map(
+      ([, action]) => action
+    );
+    expect(
+      actions.filter((action) => !action.startsWith("actions/") && !/@[0-9a-f]{40}$/.test(action))
+    ).toEqual([]);
+  });
+});
 
 describe("cronOf", () => {
   test("names a schedule, at a minute of its own", () => {
@@ -81,7 +114,9 @@ describe("workflowOf with fixes", () => {
   });
 
   test("opens a pull request a run, titled by pi's first line, with the labels", () => {
-    expect(workflow).toContain("uses: peter-evans/create-pull-request@v8");
+    expect(workflow).toContain(
+      "uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3"
+    );
     expect(workflow).toContain("branch: ai/security-audit/${{ github.run_id }}");
     expect(workflow).toContain('title: "Security: ${{ steps.report.outputs.title }}"');
     expect(workflow).toContain('labels: "security"');
@@ -104,7 +139,9 @@ describe("workflowOf", () => {
 
   test("opens a pull request on a branch of its own", () => {
     expect(workflow).toContain("  contents: write\n  pull-requests: write\n");
-    expect(workflow).toContain("uses: peter-evans/create-pull-request@v8");
+    expect(workflow).toContain(
+      "uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3"
+    );
     expect(workflow).toContain("branch: ai/upgrade-packages");
   });
 
