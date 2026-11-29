@@ -41,8 +41,8 @@ unless the alert is on. `packages/worker/src/price-alerts.js` keeps the alerts
 `PUT`/`DELETE /api/price-alerts/{id}`, and checks them each hour once the
 prices are gathered. Each alert sends at most once a UTC day. A user may
 have 1 alert and get 1 notification a day, or 10 of each with an active
-monthly sponsorship; at the limit, the switch is disabled and says so. Web Push, SMS,
-WhatsApp and Signal follow (#479-#482).
+monthly sponsorship; at the limit, the switch is disabled and says so. Web
+Push, SMS, WhatsApp and Signal follow (#479-#482).
 
 ## Currency
 
