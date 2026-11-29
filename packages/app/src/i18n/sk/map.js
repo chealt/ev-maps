@@ -9,6 +9,7 @@ const map = {
     priceNowLabel: "Teraz",
     priceUsualLabel: "Zvyčajne",
     priceByWeekday: "Cena podľa dňa v týždni",
+    priceAlert: "Upozorni ma, keď bude lacno",
     signInToReportChange: "Prihláste sa, aby ste mohli nahlásiť zmenu tejto nabíjačky.",
     signInToReportUnavailable:
       "Prihláste sa, aby ste mohli nahlásiť, že táto nabíjačka je nedostupná.",
@@ -146,6 +147,9 @@ const map = {
     priceUsual: "Zvyčajne {price} za posledných 30 dní",
     priceRange: "Od {min} do {max}",
     priceSteady: "Stále rovnaká cena",
+    priceAlertLimit: "Môžete mať {count} cenové upozornenie. Mesační sponzori až 10.",
+    priceAlertSponsorLimit: "Môžete mať až {count} cenových upozornení.",
+    priceAlertFailed: "Cenové upozornenie sa nepodarilo uložiť.",
     priceNowHigher: "Teraz {price}, o {percent} % drahšie ako zvyčajne",
     priceNowLower: "Teraz {price}, o {percent} % lacnejšie ako zvyčajne",
     priceNowUsual: "Teraz {price}, ako zvyčajne",

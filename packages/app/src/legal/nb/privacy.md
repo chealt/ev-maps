@@ -1,6 +1,6 @@
 ---
 title: Personvernerklæring
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, «vi») er et kart over ladestasjoner for elbiler. Denne
@@ -60,6 +60,10 @@ innloggingslenke via e-postleverandøren vår; når du åpner lenken, bekreftes
 adressen, og første gang opprettes kontoen din. Hvis du legger til en
 passnøkkel, lagrer vi den offentlige nøkkelen, identifikatoren og typen (aldri
 fingeravtrykket, ansiktet eller skjermlåsen din, som blir på enheten din).
+
+Hvis du setter et varsel om lav pris på en lader, lagrer vi laderen, navnet og
+språket ditt, og sender deg en e-post via e-postleverandøren vår når prisen er
+nær den laveste. Slå av varselet i laderens detaljer for å stoppe det.
 
 ### Når du støtter EV Maps
 

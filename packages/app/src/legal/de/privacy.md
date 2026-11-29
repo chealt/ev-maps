@@ -1,6 +1,6 @@
 ---
 title: Datenschutzerklärung
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, „wir“) ist eine Karte der Ladestationen für
@@ -66,6 +66,12 @@ bestätigt die Adresse und erstellt beim ersten Mal dein Konto. Wenn du einen
 Passkey hinzufügst, speichern wir seinen öffentlichen Schlüssel, seine Kennung
 und seinen Typ (niemals deinen Fingerabdruck, dein Gesicht oder deine
 Displaysperre, die auf deinem Gerät bleiben).
+
+Wenn du eine Benachrichtigung für günstige Preise an einer Ladestation
+einstellst, speichern wir die Ladestation, ihren Namen und deine Sprache und
+schicken dir über unseren E-Mail-Anbieter eine E-Mail, wenn ihr Preis nahe am
+niedrigsten ist. Schalte die Benachrichtigung in den Details der Ladestation
+aus, um sie zu beenden.
 
 ### Wenn du EV Maps unterstützt
 

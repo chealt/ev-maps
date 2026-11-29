@@ -1,6 +1,6 @@
 ---
 title: Politique de confidentialité
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, « nous ») est une carte des bornes de recharge pour
@@ -65,6 +65,11 @@ confirme l'adresse et crée ton compte la première fois. Si tu ajoutes une clé
 d'accès, nous enregistrons sa clé publique, son identifiant et son type (jamais
 ton empreinte, ton visage ou le verrouillage de ton écran, qui restent sur ton
 appareil).
+
+Si tu actives une alerte de prix bas sur une borne, nous enregistrons la borne,
+son nom et ta langue, et t'envoyons un e-mail, par notre prestataire d'e-mails,
+quand son prix est proche de son plus bas. Désactive l'alerte dans les détails
+de la borne pour l'arrêter.
 
 ### Quand tu soutiens EV Maps
 

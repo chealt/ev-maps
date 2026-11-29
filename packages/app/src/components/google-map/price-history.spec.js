@@ -60,6 +60,32 @@ const fakePricesApi = async (page) => {
   return requests;
 };
 
+// The Worker's price alerts (packages/worker/src/price-alerts.js), in
+// memory: `limit` alerts at most.
+const fakePriceAlertsApi = async (page, { limit = 1, alerts = [] } = {}) => {
+  const saved = [...alerts];
+  await page.route("**/api/price-alerts**", async (route) => {
+    const request = route.request();
+    const id = decodeURIComponent(new URL(request.url()).pathname.split("/")[3] ?? "");
+    if (request.method() === "GET") {
+      return route.fulfill({ json: { alerts: saved, limit } });
+    }
+    if (request.method() === "DELETE") {
+      saved.splice(
+        saved.findIndex((alert) => alert.chargerId === id),
+        1
+      );
+      return route.fulfill({ json: { removed: id } });
+    }
+    if (saved.length >= limit) {
+      return route.fulfill({ status: 409, json: { error: "Limit", limit } });
+    }
+    saved.push({ chargerId: id, ...request.postDataJSON(), channel: "email" });
+    return route.fulfill({ json: { saved: id, limit } });
+  });
+  return saved;
+};
+
 test.describe("map", () => {
   test.beforeEach(async ({ page }) => {
     await fakeGoogleMaps(page);
@@ -138,6 +164,126 @@ test.describe("map", () => {
       await expect(prices).toContainText("Now 3.00 PLN/kWh, 20% pricier than usual");
     }
   );
+
+  const priceSection = async (page, name = "Rondo station") =>
+    (await openCharger(page, name)).getByRole("region", { name: "Price history" });
+
+  test(
+    "sets an alert for when the charger is cheap",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      const saved = await fakePriceAlertsApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).not.toBeChecked();
+      await captureUi(page, testInfo, "the cheap price alert off");
+      await toggle.click();
+      await expect(toggle).toBeChecked();
+      await expect
+        .poll(() => saved)
+        .toEqual([
+          { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "email" },
+        ]);
+      await captureUi(page, testInfo, "the cheap price alert on");
+      await toggle.click();
+      await expect(toggle).not.toBeChecked();
+      await expect.poll(() => saved).toEqual([]);
+    }
+  );
+
+  test(
+    "offers no alert while the price is already cheap",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await page.route("**/api/chargers/prices?*", (route) =>
+        route.fulfill({ json: { history: { ...history, current: 2, currentLevel: "lower" } } })
+      );
+      await fakePriceAlertsApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      await expect(prices).toContainText("Now 2.00 PLN/kWh");
+      await expect(prices.getByRole("switch", { name: "Notify me when it's cheap" })).toBeHidden();
+      await captureUi(page, testInfo, "no cheap price alert while it's cheap");
+    }
+  );
+
+  test(
+    "keeps an alert that's on to turn off while the price is cheap",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await page.route("**/api/chargers/prices?*", (route) =>
+        route.fulfill({ json: { history: { ...history, current: 2, currentLevel: "lower" } } })
+      );
+      await fakePriceAlertsApi(page, {
+        alerts: [{ chargerId: "eipa:1", chargerName: "Rondo station", channel: "email" }],
+      });
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).toBeChecked();
+      await captureUi(page, testInfo, "the cheap price alert on while it's cheap");
+    }
+  );
+
+  test("says the limit when it's reached", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    await fakePriceAlertsApi(page, {
+      alerts: [{ chargerId: "eipa:9", chargerName: "Elsewhere", channel: "email" }],
+    });
+    await page.goto("/");
+    const prices = await priceSection(page);
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+    await expect(toggle).toBeDisabled();
+    await expect(prices.getByRole("status")).toHaveText(
+      "You can have 1 price alert. Monthly sponsors can have up to 10."
+    );
+    await expect(toggle).not.toBeChecked();
+    await captureUi(page, testInfo, "the cheap price alert limit");
+  });
+
+  test(
+    "says a monthly sponsor's limit when it's reached",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      await fakePriceAlertsApi(page, {
+        limit: 10,
+        alerts: Array.from({ length: 10 }, (_, index) => ({
+          chargerId: `eipa:${index + 10}`,
+          chargerName: `Elsewhere ${index}`,
+          channel: "email",
+        })),
+      });
+      await page.goto("/");
+      const prices = await priceSection(page);
+      await expect(
+        prices.getByRole("switch", { name: "Notify me when it's cheap" })
+      ).toBeDisabled();
+      await expect(prices.getByRole("status")).toHaveText("You can have up to 10 price alerts.");
+      await captureUi(page, testInfo, "the cheap price alert sponsor limit");
+    }
+  );
+
+  test("says when the alert can't be saved", { tag: "@ui" }, async ({ page }, testInfo) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    await fakePriceAlertsApi(page);
+    await page.route("**/api/price-alerts/*", (route) => route.fulfill({ status: 500 }));
+    await page.goto("/");
+    const prices = await priceSection(page);
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+    await toggle.click();
+    await expect(prices.getByRole("status")).toHaveText("Could not save the price alert.");
+    await expect(toggle).not.toBeChecked();
+    await captureUi(page, testInfo, "the cheap price alert failed");
+  });
 
   test("shows no price history for chargers without live prices", async ({ page }) => {
     await fakeAuthApi(page, { signedIn: true });

@@ -1,6 +1,6 @@
 ---
 title: Privacy policy
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, "we") is a map of electric vehicle charging stations.
@@ -60,6 +60,10 @@ sign-in link through our email provider; opening the link confirms the address
 and creates your account the first time. If you add a passkey, we store its
 public key, identifier and type (never your fingerprint, face or screen lock,
 which stay on your device).
+
+If you set a cheap price alert on a charger, we store the charger, its name and
+your language, and email you, through our email provider, when its price is
+close to its lowest. Turn the alert off in the charger's details to stop it.
 
 ### When you sponsor EV Maps
 

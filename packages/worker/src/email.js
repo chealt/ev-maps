@@ -58,6 +58,63 @@ const MESSAGES = {
   },
 };
 
+// The cheap price alert (src/price-alerts.js), in the language the alert
+// was set in.
+const PRICE_ALERT_MESSAGES = {
+  en: {
+    subject: "Cheap charging now at {charger}",
+    text: "{charger} is at {price} now, close to its lowest price of the last 30 days ({min}).\n\n{url}\n\nTo stop these emails, turn the alert off in the charger's details.",
+  },
+  pl: {
+    subject: "Tanie ładowanie teraz w {charger}",
+    text: "{charger} kosztuje teraz {price}, blisko najniższej ceny z ostatnich 30 dni ({min}).\n\n{url}\n\nAby wyłączyć te wiadomości, wyłącz powiadomienie w szczegółach ładowarki.",
+  },
+  hu: {
+    subject: "Most olcsó a töltés itt: {charger}",
+    text: "{charger} most {price}, közel az elmúlt 30 nap legalacsonyabb árához ({min}).\n\n{url}\n\nHa nem kérsz több ilyen levelet, kapcsold ki az értesítést a töltő adatainál.",
+  },
+  es: {
+    subject: "Carga barata ahora en {charger}",
+    text: "{charger} está ahora a {price}, cerca de su precio más bajo de los últimos 30 días ({min}).\n\n{url}\n\nPara dejar de recibir estos correos, desactiva el aviso en los detalles del cargador.",
+  },
+  de: {
+    subject: "Jetzt günstig laden bei {charger}",
+    text: "{charger} kostet jetzt {price}, nahe am niedrigsten Preis der letzten 30 Tage ({min}).\n\n{url}\n\nUm diese E-Mails abzustellen, schalte die Benachrichtigung in den Details der Ladestation aus.",
+  },
+  fr: {
+    subject: "Recharge pas chère maintenant à {charger}",
+    text: "{charger} est à {price} maintenant, proche de son prix le plus bas des 30 derniers jours ({min}).\n\n{url}\n\nPour ne plus recevoir ces e-mails, désactive l'alerte dans les détails de la borne.",
+  },
+  sk: {
+    subject: "Lacné nabíjanie teraz na {charger}",
+    text: "{charger} stojí teraz {price}, blízko najnižšej ceny za posledných 30 dní ({min}).\n\n{url}\n\nAk tieto e-maily nechcete, vypnite upozornenie v detailoch nabíjačky.",
+  },
+  cs: {
+    subject: "Levné nabíjení teď na {charger}",
+    text: "{charger} stojí teď {price}, blízko nejnižší ceny za posledních 30 dní ({min}).\n\n{url}\n\nPokud tyto e-maily nechcete, vypněte upozornění v detailech nabíječky.",
+  },
+  nb: {
+    subject: "Billig lading nå på {charger}",
+    text: "{charger} koster nå {price}, nær den laveste prisen de siste 30 dagene ({min}).\n\n{url}\n\nFor å slutte å få disse e-postene, slå av varselet i laderens detaljer.",
+  },
+  sv: {
+    subject: "Billig laddning nu på {charger}",
+    text: "{charger} kostar nu {price}, nära det lägsta priset de senaste 30 dagarna ({min}).\n\n{url}\n\nFör att sluta få de här mejlen, stäng av aviseringen i laddarens detaljer.",
+  },
+  pt: {
+    subject: "Carregamento barato agora em {charger}",
+    text: "{charger} está agora a {price}, perto do preço mais baixo dos últimos 30 dias ({min}).\n\n{url}\n\nPara deixar de receber estes e-mails, desative o alerta nos detalhes do carregador.",
+  },
+  it: {
+    subject: "Ricarica economica ora a {charger}",
+    text: "{charger} costa ora {price}, vicino al prezzo più basso degli ultimi 30 giorni ({min}).\n\n{url}\n\nPer non ricevere più queste email, disattivi l'avviso nei dettagli della colonnina.",
+  },
+  da: {
+    subject: "Billig opladning nu ved {charger}",
+    text: "{charger} koster nu {price}, tæt på den laveste pris i de sidste 30 dage ({min}).\n\n{url}\n\nFor at stoppe disse e-mails skal du slå advarslen fra i laderens detaljer.",
+  },
+};
+
 const RESEND_URL = "https://api.resend.com/emails";
 
 // The sign-in email is in the language of the page the link returns to:
@@ -70,12 +127,7 @@ const languageOf = (url) => {
 
 const canSendEmail = (env) => Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
 
-const sendSignInLink = async (env, { email, url }) => {
-  if (!canSendEmail(env)) {
-    console.log(`Sign-in link for ${email} (no email service configured): ${url}`);
-    return;
-  }
-  const { subject, text } = MESSAGES[languageOf(url)];
+const sendEmail = async (env, { to, subject, text }) => {
   const response = await fetch(RESEND_URL, {
     method: "POST",
     headers: {
@@ -84,9 +136,9 @@ const sendSignInLink = async (env, { email, url }) => {
     },
     body: JSON.stringify({
       from: env.EMAIL_FROM,
-      to: email,
+      to,
       subject,
-      text: text.replace("{url}", url),
+      text,
     }),
   });
   if (!response.ok) {
@@ -94,4 +146,40 @@ const sendSignInLink = async (env, { email, url }) => {
   }
 };
 
-export { canSendEmail, languageOf, sendSignInLink };
+const sendSignInLink = async (env, { email, url }) => {
+  if (!canSendEmail(env)) {
+    console.log(`Sign-in link for ${email} (no email service configured): ${url}`);
+    return;
+  }
+  const { subject, text } = MESSAGES[languageOf(url)];
+  await sendEmail(env, { to: email, subject, text: text.replace("{url}", url) });
+};
+
+const fill = (template, values) =>
+  template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+
+// The cheap price alert: `price` and `min` are formatted with their unit.
+const sendPriceAlertEmail = async (env, { email, lang, charger, price, min, url }) => {
+  const messages = PRICE_ALERT_MESSAGES[lang] ?? PRICE_ALERT_MESSAGES.en;
+  const values = { charger, price, min, url };
+  if (!canSendEmail(env)) {
+    console.log(`Price alert for ${email} (no email service configured): ${charger} ${price}`);
+    return;
+  }
+  await sendEmail(env, {
+    to: email,
+    subject: fill(messages.subject, values),
+    text: fill(messages.text, values),
+  });
+};
+
+const MESSAGES_LANGUAGES = Object.keys(MESSAGES).sort();
+
+export {
+  MESSAGES_LANGUAGES,
+  PRICE_ALERT_MESSAGES,
+  canSendEmail,
+  languageOf,
+  sendPriceAlertEmail,
+  sendSignInLink,
+};

@@ -5,6 +5,7 @@ import BadgeList from "@ev-maps/ui/BadgeList.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import Dialog from "@ev-maps/ui/Dialog.astro";
 import SegmentedControl from "@ev-maps/ui/SegmentedControl.astro";
+import Switch from "@ev-maps/ui/Switch.astro";
 import Tooltip from "@ev-maps/ui/Tooltip.astro";
 // The chargers list's facts are badges its script makes.
 import "@ev-maps/ui/Badge.css";
@@ -24,6 +25,7 @@ import {
   TrendingUp,
   Equal,
   Info,
+  Bell,
   List,
   ZoomIn,
   MapPin,
@@ -617,6 +619,15 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           </p>
           <figcaption id="price-chart-caption">{page.priceByHour}</figcaption>
         </figure>
+        <!-- The cheap price alert (#474, price-alert.js): emailed when the
+             price is close to its lowest of the 30 days. -->
+        <div class="price-alert" hidden>
+          <Switch class="price-alert-switch">
+            <Icon icon={Bell} size="sm" />
+            {page.priceAlert}
+          </Switch>
+          <p class="price-alert-status" role="status"></p>
+        </div>
       </section>
       <section class="section">
         <h3 class="title">

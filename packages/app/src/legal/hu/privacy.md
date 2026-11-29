@@ -1,6 +1,6 @@
 ---
 title: Adatvédelmi tájékoztató
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 Az EV Maps (ev.chealt.com, „mi”) elektromosautó-töltőállomások térképe. Ez a
@@ -64,6 +64,11 @@ igazolja a címet, és első alkalommal létrehozza a fiókodat. Ha jelkulcsot a
 hozzá, annak nyilvános kulcsát, azonosítóját és típusát tároljuk (az
 ujjlenyomatodat, arcodat vagy képernyőzáradat soha, azok az eszközödön
 maradnak).
+
+Ha olcsó árra értesítést állítasz be egy töltőnél, tároljuk a töltőt, a nevét és
+a nyelvedet, és e-mail-szolgáltatónkon keresztül írunk, amikor az ára közel van
+a legalacsonyabbhoz. A töltő adatainál kapcsold ki az értesítést, ha nem kéred
+tovább.
 
 ### Amikor támogatod az EV Maps-et
 

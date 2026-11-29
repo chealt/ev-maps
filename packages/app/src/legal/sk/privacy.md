@@ -1,6 +1,6 @@
 ---
 title: Zásady ochrany osobných údajov
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, „my“) je mapa nabíjacích staníc pre elektromobily.
@@ -61,6 +61,10 @@ e-mailov vám pošleme prihlasovací odkaz; otvorením odkazu sa adresa potvrdí
 pri prvom použití sa vytvorí váš účet. Ak pridáte prístupový kľúč, uložíme jeho
 verejný kľúč, identifikátor a typ (nikdy nie váš odtlačok prsta, tvár ani
 zámku obrazovky, tie zostávajú vo vašom zariadení).
+
+Ak si nastavíte upozornenie na nízku cenu nabíjačky, uložíme nabíjačku, jej
+názov a váš jazyk a cez nášho poskytovateľa e-mailov vám pošleme e-mail, keď
+bude jej cena blízko najnižšej. Upozornenie vypnete v detailoch nabíjačky.
 
 ### Keď podporíte EV Maps
 

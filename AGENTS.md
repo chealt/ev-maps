@@ -29,7 +29,9 @@ domains it changed plus the `@regression` tests, and `main` runs them all
   `bun test src/lib/priciness.test.js` in `packages/app`.
 - **Lint and formatting:** `bun run lint` and `bun run format:check` are
   quick; run them before you commit. `bun run lint:css` in `packages/app`
-  when you changed CSS.
+  when you changed CSS. When you changed Markdown (docs, the legal pages,
+  this file), run `bun run lint:md` at the root before you push: it checks
+  the 80-character line length, and a package's `lint` doesn't run it.
 - **Build:** `bun run build` only when you changed what it builds from in a
   way the tests don't cover, e.g. the Astro config or a page's data.
 

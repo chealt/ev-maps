@@ -9,6 +9,7 @@ const map = {
     priceNowLabel: "Maintenant",
     priceUsualLabel: "Habituel",
     priceByWeekday: "Prix par jour de la semaine",
+    priceAlert: "Préviens-moi quand c'est pas cher",
     signInToReportChange: "Connecte-toi pour signaler une modification de cette borne.",
     signInToReportUnavailable: "Connecte-toi pour signaler que cette borne est indisponible.",
     mapMenu: "Itinéraire depuis ou vers ici",
@@ -146,6 +147,10 @@ const map = {
     priceUsual: "Habituellement {price} sur les 30 derniers jours",
     priceRange: "Entre {min} et {max}",
     priceSteady: "Le même prix tout du long",
+    priceAlertLimit:
+      "Tu peux avoir {count} alerte de prix. Les sponsors mensuels peuvent en avoir jusqu'à 10.",
+    priceAlertSponsorLimit: "Tu peux avoir jusqu'à {count} alertes de prix.",
+    priceAlertFailed: "Impossible d'enregistrer l'alerte de prix.",
     priceNowHigher: "Actuellement {price}, {percent} % plus cher que d’habitude",
     priceNowLower: "Actuellement {price}, {percent} % moins cher que d’habitude",
     priceNowUsual: "Actuellement {price}, comme d’habitude",

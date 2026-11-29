@@ -1,6 +1,6 @@
 ---
 title: Integritetspolicy
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 EV Maps (ev.chealt.com, "vi") är en karta över laddstationer för elbilar. Den här
@@ -60,6 +60,10 @@ inloggningslänk till dig via vår e-postleverantör; när du öppnar länken be
 adressen och ditt konto skapas första gången. Om du lägger till en nyckel
 (passkey) sparar vi dess publika nyckel, identifierare och typ (aldrig ditt
 fingeravtryck, ansikte eller skärmlås, som stannar på din enhet).
+
+Om du ställer in en avisering om lågt pris för en laddare sparar vi laddaren,
+dess namn och ditt språk, och mejlar dig via vår e-postleverantör när priset är
+nära det lägsta. Stäng av aviseringen i laddarens detaljer för att stoppa den.
 
 ### När du stöttar EV Maps
 

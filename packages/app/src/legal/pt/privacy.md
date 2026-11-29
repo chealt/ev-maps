@@ -1,6 +1,6 @@
 ---
 title: Política de privacidade
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 O EV Maps (ev.chealt.com, "nós") é um mapa de postos de carregamento para
@@ -64,6 +64,11 @@ e-mail; abrir a ligação confirma o endereço e cria a sua conta na primeira ve
 Se adicionar uma chave de acesso, guardamos a sua chave pública, identificador e
 tipo (nunca a sua impressão digital, rosto ou bloqueio de ecrã, que permanecem
 no seu dispositivo).
+
+Se definir um alerta de preço baixo num carregador, guardamos o carregador, o
+seu nome e o seu idioma, e enviamos-lhe um e-mail, através do nosso fornecedor
+de e-mail, quando o preço estiver perto do mais baixo. Desative o alerta nos
+detalhes do carregador para o parar.
 
 ### Quando apoia o EV Maps
 
