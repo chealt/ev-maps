@@ -147,8 +147,6 @@ const map = {
     priceUsual: "Normalmente {price} en los últimos 30 días",
     priceRange: "Entre {min} y {max}",
     priceSteady: "El mismo precio todo el tiempo",
-    priceAlertOn: "Te enviaremos un correo cuando esté cerca de su precio más bajo.",
-    priceAlertOff: "Aviso de precio desactivado.",
     priceAlertLimit:
       "Puedes tener {count} aviso de precio. Los patrocinadores mensuales pueden tener hasta 10.",
     priceAlertSponsorLimit: "Puedes tener hasta {count} avisos de precio.",

@@ -146,8 +146,6 @@ const map = {
     priceUsual: "Vanligvis {price} de siste 30 dagene",
     priceRange: "Mellom {min} og {max}",
     priceSteady: "Samme pris hele tiden",
-    priceAlertOn: "Vi sender deg en e-post når prisen er nær den laveste.",
-    priceAlertOff: "Prisvarsel av.",
     priceAlertLimit: "Du kan ha {count} prisvarsel. Månedlige sponsorer kan ha opptil 10.",
     priceAlertSponsorLimit: "Du kan ha opptil {count} prisvarsler.",
     priceAlertFailed: "Kunne ikke lagre prisvarselet.",

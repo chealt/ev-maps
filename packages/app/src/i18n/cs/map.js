@@ -147,8 +147,6 @@ const map = {
     priceUsual: "Obvykle {price} za posledních 30 dní",
     priceRange: "Od {min} do {max}",
     priceSteady: "Stále stejná cena",
-    priceAlertOn: "Pošleme vám e-mail, až bude cena blízko nejnižší.",
-    priceAlertOff: "Cenové upozornění vypnuto.",
     priceAlertLimit: "Můžete mít {count} cenové upozornění. Měsíční sponzoři až 10.",
     priceAlertSponsorLimit: "Můžete mít až {count} cenových upozornění.",
     priceAlertFailed: "Cenové upozornění se nepodařilo uložit.",

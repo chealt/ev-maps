@@ -177,23 +177,20 @@ test.describe("map", () => {
       const saved = await fakePriceAlertsApi(page);
       await page.goto("/");
       const prices = await priceSection(page);
-      const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
-      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).not.toBeChecked();
       await captureUi(page, testInfo, "the cheap price alert off");
       await toggle.click();
-      await expect(toggle).toHaveAttribute("aria-pressed", "true");
-      await expect(prices.getByRole("status")).toHaveText(
-        "We'll email you when it's close to its lowest price."
-      );
-      expect(saved).toEqual([
-        { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "email" },
-      ]);
+      await expect(toggle).toBeChecked();
+      await expect
+        .poll(() => saved)
+        .toEqual([
+          { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "email" },
+        ]);
       await captureUi(page, testInfo, "the cheap price alert on");
       await toggle.click();
-      await expect(toggle).toHaveAttribute("aria-pressed", "false");
-      await expect(prices.getByRole("status")).toHaveText("Price alert off.");
-      expect(saved).toEqual([]);
-      await captureUi(page, testInfo, "the cheap price alert turned off");
+      await expect(toggle).not.toBeChecked();
+      await expect.poll(() => saved).toEqual([]);
     }
   );
 
@@ -209,7 +206,7 @@ test.describe("map", () => {
       await page.goto("/");
       const prices = await priceSection(page);
       await expect(prices).toContainText("Now 2.00 PLN/kWh");
-      await expect(prices.getByRole("button", { name: "Notify me when it's cheap" })).toBeHidden();
+      await expect(prices.getByRole("switch", { name: "Notify me when it's cheap" })).toBeHidden();
       await captureUi(page, testInfo, "no cheap price alert while it's cheap");
     }
   );
@@ -227,8 +224,8 @@ test.describe("map", () => {
       });
       await page.goto("/");
       const prices = await priceSection(page);
-      const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
-      await expect(toggle).toHaveAttribute("aria-pressed", "true");
+      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).toBeChecked();
       await captureUi(page, testInfo, "the cheap price alert on while it's cheap");
     }
   );
@@ -241,12 +238,12 @@ test.describe("map", () => {
     });
     await page.goto("/");
     const prices = await priceSection(page);
-    const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
     await expect(toggle).toBeDisabled();
     await expect(prices.getByRole("status")).toHaveText(
       "You can have 1 price alert. Monthly sponsors can have up to 10."
     );
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).not.toBeChecked();
     await captureUi(page, testInfo, "the cheap price alert limit");
   });
 
@@ -267,7 +264,7 @@ test.describe("map", () => {
       await page.goto("/");
       const prices = await priceSection(page);
       await expect(
-        prices.getByRole("button", { name: "Notify me when it's cheap" })
+        prices.getByRole("switch", { name: "Notify me when it's cheap" })
       ).toBeDisabled();
       await expect(prices.getByRole("status")).toHaveText("You can have up to 10 price alerts.");
       await captureUi(page, testInfo, "the cheap price alert sponsor limit");
@@ -281,10 +278,10 @@ test.describe("map", () => {
     await page.route("**/api/price-alerts/*", (route) => route.fulfill({ status: 500 }));
     await page.goto("/");
     const prices = await priceSection(page);
-    const toggle = prices.getByRole("button", { name: "Notify me when it's cheap" });
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
     await toggle.click();
     await expect(prices.getByRole("status")).toHaveText("Could not save the price alert.");
-    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).not.toBeChecked();
     await captureUi(page, testInfo, "the cheap price alert failed");
   });
 

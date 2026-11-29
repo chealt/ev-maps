@@ -147,8 +147,6 @@ const map = {
     priceUsual: "Általában {price} az elmúlt 30 napban",
     priceRange: "{min} és {max} között",
     priceSteady: "Végig ugyanaz az ár",
-    priceAlertOn: "E-mailt küldünk, amikor az ár közel lesz a legalacsonyabbhoz.",
-    priceAlertOff: "Árértesítés kikapcsolva.",
     priceAlertLimit: "{count} árértesítésed lehet. A havi támogatóknak legfeljebb 10.",
     priceAlertSponsorLimit: "Legfeljebb {count} árértesítésed lehet.",
     priceAlertFailed: "Nem sikerült menteni az árértesítést.",

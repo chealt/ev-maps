@@ -5,6 +5,7 @@ import BadgeList from "@ev-maps/ui/BadgeList.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import Dialog from "@ev-maps/ui/Dialog.astro";
 import SegmentedControl from "@ev-maps/ui/SegmentedControl.astro";
+import Switch from "@ev-maps/ui/Switch.astro";
 import Tooltip from "@ev-maps/ui/Tooltip.astro";
 // The chargers list's facts are badges its script makes.
 import "@ev-maps/ui/Badge.css";
@@ -621,10 +622,10 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
         <!-- The cheap price alert (#474, price-alert.js): emailed when the
              price is close to its lowest of the 30 days. -->
         <div class="price-alert" hidden>
-          <Button variant="secondary" class="price-alert-button" aria-pressed="false">
+          <Switch class="price-alert-switch">
             <Icon icon={Bell} size="sm" />
             {page.priceAlert}
-          </Button>
+          </Switch>
           <p class="price-alert-status" role="status"></p>
         </div>
       </section>

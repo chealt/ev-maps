@@ -21,8 +21,6 @@ const loadAlerts = () => {
 const isCheap = ({ current, min, max }) =>
   current !== null && max > min && current <= min + (max - min) * 0.1;
 
-const setPressed = (button, pressed) => button.setAttribute("aria-pressed", String(pressed));
-
 const limitText = (limit) =>
   message(limit > 1 ? "priceAlertSponsorLimit" : "priceAlertLimit", { count: limit });
 
@@ -30,7 +28,7 @@ const limitText = (limit) =>
 const showPriceAlert = async (section, history, name, { isCurrent }) => {
   const { id } = history;
   const container = section.querySelector(".price-alert");
-  const button = container.querySelector(".price-alert-button");
+  const toggle = container.querySelector(".price-alert-switch");
   const status = container.querySelector(".price-alert-status");
   container.hidden = true;
   status.textContent = "";
@@ -43,16 +41,16 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
   if (isCheap(history) && !on) {
     return;
   }
-  setPressed(button, on);
+  toggle.checked = on;
   // At the limit, another can't be set: say so up front.
   const atLimit = !on && data.alerts.length >= data.limit;
-  button.disabled = atLimit;
+  toggle.disabled = atLimit;
   if (atLimit) {
     status.textContent = limitText(data.limit);
   }
-  button.onclick = async () => {
-    const on = button.getAttribute("aria-pressed") !== "true";
-    button.disabled = true;
+  toggle.onchange = async () => {
+    const on = toggle.checked;
+    toggle.disabled = true;
     status.textContent = "";
     try {
       const response = await fetch(`/api/price-alerts/${encodeURIComponent(id)}`, {
@@ -64,7 +62,8 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       });
       if (response.status === 409) {
         status.textContent = limitText((await response.json()).limit ?? data.limit);
-        button.dataset.atLimit = "";
+        toggle.checked = false;
+        toggle.dataset.atLimit = "";
         return;
       }
       if (!response.ok) {
@@ -73,14 +72,13 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       data.alerts = on
         ? [...data.alerts, { chargerId: id, chargerName: name, channel: "email" }]
         : data.alerts.filter((alert) => alert.chargerId !== id);
-      setPressed(button, on);
-      status.textContent = on ? message("priceAlertOn") : message("priceAlertOff");
     } catch (error) {
       console.error("Could not save the price alert:", error);
+      toggle.checked = !on;
       status.textContent = message("priceAlertFailed");
     } finally {
-      button.disabled = "atLimit" in button.dataset;
-      delete button.dataset.atLimit;
+      toggle.disabled = "atLimit" in toggle.dataset;
+      delete toggle.dataset.atLimit;
     }
   };
   container.hidden = false;
