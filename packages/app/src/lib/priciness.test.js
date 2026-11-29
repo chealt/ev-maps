@@ -14,6 +14,11 @@ describe("pricePerKwh", () => {
     ["bruttó 80 Ft/kWh", 80, "HUF"],
     ["99,- Ft/kWh", 99, "HUF"],
     ["1.19 PLN/kWh", 1.19, "PLN"],
+    // France's IRVE register (tarification).
+    ["entre 08:00 et 20:00 : 0.30916667€ par kwh de charge, 3.75€ par heure", 0.30916667, "EUR"],
+    ["par défaut : 6.0€ par heure d'occupation hors charge, 0.42€ par kwh de charge", 0.42, "EUR"],
+    ["0,54 € TTC / kWh", 0.54, "EUR"],
+    ["0,29€ HT/kWh", 0.29, "EUR"],
     ["PLN 1.89/kWh;PLN 0.40/min overstay after 45mins ", 1.89, "PLN"],
     ["1,6 zł/kWh DC, 1,15 zł/kWh AC", 1.6, "PLN"],
     ["$0.30 per Kwh, plus a $5 per hour idle fee", 0.3, "$"],

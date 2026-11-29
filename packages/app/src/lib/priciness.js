@@ -5,12 +5,13 @@
 
 // A price per kWh: the number, its unit around it ("0,25€/kWh", "€0.32/kWh",
 // "99,- Ft/kWh") and how it's "per kWh" ("/", "per", German "pro", Polish
-// "za"). After the number the unit is any short symbol or code; before it,
+// "za", French "par"), with a tax note before it ("0,54 € TTC / kWh").
+// After the number the unit is any short symbol or code; before it,
 // only a currency ("PLN 1.89/kWh"), not any word ("AC 15cnt/kWh"). Anything
 // else between the number and "/kWh" (another number, "+", ";") isn't this
 // price's.
 const PRICE =
-  /([£$€]|\b(?:EUR|GBP|PLN|HUF|CZK|RON|CHF|SEK|NOK|DKK|USD|AUD|CAD|NZD)\b)?\s*(\d+(?:[.,]\d+)?)(?:,-)?\s*([^\d\s/+;,()]{1,5}?\.?)?\s*(?:\/|\bper\b|\bpro\b|\bza\b)\s*(?:1\s*)?kwh/i;
+  /([£$€]|\b(?:EUR|GBP|PLN|HUF|CZK|RON|CHF|SEK|NOK|DKK|USD|AUD|CAD|NZD)\b)?\s*(\d+(?:[.,]\d+)?)(?:,-)?\s*([^\d\s/+;,()]{1,5}?\.?)?\s*(?:\b(?:TTC|HT)\b\s*)?(?:\/|\bper\b|\bpro\b|\bza\b|\bpar\b)\s*(?:1\s*)?kwh/i;
 
 // Units for hundredths of the currency: "45c/kWh", "35p/kWh", "41ct/kWh".
 const MINOR_UNITS = new Set(["c", "ct", "cts", "cnt", "cent", "cents", "¢", "p", "pence"]);
