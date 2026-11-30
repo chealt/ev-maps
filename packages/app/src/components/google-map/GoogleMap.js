@@ -809,6 +809,9 @@ class GoogleMapElement extends HTMLElement {
       marker.map = this.map;
     }
     this.savedPlacesLayer?.moveTo(this.map);
+    if (this.userLocationMarker) {
+      this.userLocationMarker.map = this.map;
+    }
   }
 
   // The saved places' pins: signed in, unless turned off in the account
@@ -832,6 +835,22 @@ class GoogleMapElement extends HTMLElement {
     await this.mapReady;
     this.map.setCenter({ lat, lng });
     this.map.setZoom(this.locatedZoom);
+    await this.showUserLocation({ lat, lng });
+  }
+
+  // The user's location, once shared, as a dot on the map (moved when they
+  // locate again).
+  async showUserLocation(position) {
+    const { AdvancedMarkerElement } = await this.maps.importLibrary("marker");
+    this.userLocationMarker ??= new AdvancedMarkerElement({
+      map: this.map,
+      position,
+      title: message("yourLocation"),
+      content: this.cloneTemplate(".user-location-marker-template"),
+      // Below the chargers' and the saved places' pins.
+      zIndex: -2,
+    });
+    this.userLocationMarker.position = position;
   }
 
   toggleFilters() {

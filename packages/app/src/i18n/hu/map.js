@@ -193,6 +193,7 @@ const map = {
     locationTimeout: "Időtúllépés a helymeghatározás során",
     locationUnsupported: "Ez a böngésző nem támogatja a helymeghatározást",
     locationFailed: "Nem sikerült meghatározni a helyzetedet",
+    yourLocation: "A helyzeted",
     chargerCount: {
       one: "{count} töltőállomás",
       other: "{count} töltőállomás",

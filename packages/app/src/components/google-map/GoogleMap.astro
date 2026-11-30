@@ -864,6 +864,11 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
       <SavedPlacePin class="saved-place-marker" />
     </template>
 
+    <!-- The user's location, once shared (a blue dot). -->
+    <template class="user-location-marker-template">
+      <span class="user-location-marker"></span>
+    </template>
+
     <template class="charger-marker-template">
       <!-- A favorite's pin is pink, with a heart instead of the bolt. -->
       <div class="charger-marker">

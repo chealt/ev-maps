@@ -191,6 +191,7 @@ const map = {
     locationTimeout: "Richiesta di posizione scaduta",
     locationUnsupported: "La geolocalizzazione non è supportata da questo browser",
     locationFailed: "Impossibile determinare la Sua posizione",
+    yourLocation: "La Sua posizione",
     chargerCount: {
       one: "{count} colonnina",
       other: "{count} colonnine",

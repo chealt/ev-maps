@@ -190,6 +190,7 @@ const map = {
     locationTimeout: "Location request timed out",
     locationUnsupported: "Geolocation is not supported by this browser",
     locationFailed: "Unable to determine your location",
+    yourLocation: "Your location",
     chargerCount: {
       one: "{count} EV charger",
       other: "{count} EV chargers",
