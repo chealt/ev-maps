@@ -27,8 +27,9 @@ const CLEANUP_HOUR = 3;
 const MIN_PATTERN_HOURS = 72;
 // An hour or a day is "much" cheaper or pricier this far from the usual.
 const DEVIATION = 0.1;
-// D1 binds up to 100 values per statement.
-const ROWS_PER_INSERT = 30;
+// D1 binds up to 100 values per statement, and a row of
+// charger_price_latest takes 4.
+const ROWS_PER_INSERT = 25;
 const BATCH_SIZE = 25;
 const MAX_RECENT_CHANGES = 50;
 const MAX_IDS = 10;

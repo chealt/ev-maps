@@ -53,6 +53,14 @@ describe("isHourStart", () => {
 });
 
 describe("recordPrices", () => {
+  test("stores more prices than D1 binds in one statement", async () => {
+    const db = createDb();
+    const prices = Object.fromEntries(
+      Array.from({ length: 101 }, (_, index) => [`eipa:${index}`, 2])
+    );
+    expect(await recordPrices(db, "eipa", prices, MONDAY)).toBe(101);
+  });
+
   test("stores only changes, and a null for a price gone", async () => {
     const db = createDb();
     expect(await recordPrices(db, "eipa", { "eipa:1": 2, "eipa:2": 3 }, MONDAY)).toBe(2);
