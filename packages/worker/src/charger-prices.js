@@ -38,6 +38,9 @@ const MAX_IDS = 10;
 // and unit.
 const PRICE_SOURCES = {
   eipa: { timeZone: "Europe/Warsaw", unit: "PLN/kWh" },
+  // France's IRVE has no live prices: the daily import records the static
+  // file's tariff (src/import/irve.js).
+  irve: { timeZone: "Europe/Paris", unit: "EUR/kWh" },
 };
 
 // The browser keeps a charger's history a few minutes: it changes hourly.
@@ -79,8 +82,9 @@ const runBatches = async (db, statements) => {
 };
 
 // Stores the source's prices of `hour` where they changed: a charger with
-// no price now that had one gets a null row.
-const recordPrices = async (db, source, prices, hour) => {
+// no price now that had one gets a null row. With `inScope`, only the
+// chargers it's true for are compared (an import step's share of them).
+const recordPrices = async (db, source, prices, hour, { inScope = () => true } = {}) => {
   const { results } = await db
     .prepare("SELECT charger_id, price FROM charger_price_latest WHERE source = ?")
     .bind(source)
@@ -88,7 +92,7 @@ const recordPrices = async (db, source, prices, hour) => {
   const latest = new Map(results.map((row) => [row.charger_id, row.price]));
   const changes = Object.entries(prices).filter(([id, price]) => latest.get(id) !== price);
   for (const [id, price] of latest) {
-    if (price !== null && !(id in prices)) {
+    if (price !== null && !(id in prices) && inScope(id)) {
       changes.push([id, null]);
     }
   }
@@ -435,6 +439,7 @@ export {
   cleanUpPrices,
   eipaPrices,
   gatherEipaPrices,
+  hourOf,
   hourRanges,
   hourlyPrices,
   isHourStart,

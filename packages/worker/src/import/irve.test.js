@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { csvRows } from "../csv.js";
 import { countIrveStatuses } from "../live-status.js";
 import { partOf } from "../partitions.js";
-import { toChargers } from "./irve.js";
+import { tariffPrice, toChargers } from "./irve.js";
 
 const header =
   "id_station_itinerance,nom_station,adresse_station,coordonneesXY,consolidated_latitude,consolidated_longitude,nom_enseigne,nom_operateur,condition_acces,gratuit,tarification,id_pdc_itinerance,puissance_nominale,prise_type_ef,prise_type_2,prise_type_combo_ccs,prise_type_chademo,prise_type_autre,cable_t2_attache";
@@ -78,6 +78,27 @@ describe("toChargers", () => {
 
     expect(chargers.some((charger) => charger.sourceId === "FRS1")).toBe(true);
     expect(chargers.every((charger) => partOf(charger.sourceId) % 4 === pass)).toBe(true);
+  });
+});
+
+describe("tariffPrice", () => {
+  test("reads the cheapest per-kWh price in euros", () => {
+    expect(tariffPrice("0.59 €/kWh")).toBe(0.59);
+    expect(tariffPrice("0,35€ TTC / kWh")).toBe(0.35);
+    expect(
+      tariffPrice(
+        "entre 08:00 et 20:00 : 0.40916667€ par kwh de charge, 3.75€ par heure d'occupation hors charge, entre 20:00 et 08:00 : 0.30916667€ par kwh de charge"
+      )
+    ).toBe(0.3092);
+    expect(tariffPrice("Inconnu")).toBeNull();
+    expect(tariffPrice("6€ par heure")).toBeNull();
+    expect(tariffPrice(null)).toBeNull();
+  });
+
+  test("gives each paying station its price", async () => {
+    const { prices } = await toChargers(rowsOf(csv));
+
+    expect(prices).toEqual({ "irve:FRS1": 0.59 });
   });
 });
 
