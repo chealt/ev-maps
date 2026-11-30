@@ -166,6 +166,15 @@ test.describe("admin", () => {
     await expect(page.getByText("No price history for ocm:9.")).toBeVisible();
   });
 
+  test("lines up the Show button with the charger ID field", async ({ page }) => {
+    await fakePageData(page, PRICES_PAGE, pageData);
+    await page.goto("/en/admin/prices/");
+    const field = await page.getByRole("textbox", { name: "Charger ID" }).boundingBox();
+    const button = await page.getByRole("button", { name: "Show" }).boundingBox();
+    expect(button.y).toBeCloseTo(field.y, 0);
+    expect(button.height).toBeCloseTo(field.height, 0);
+  });
+
   test("says when the prices couldn't be loaded", async ({ page }) => {
     await fakePageData(page, PRICES_PAGE, { failed: true });
     await page.goto("/en/admin/prices/");
