@@ -57,15 +57,6 @@ map on a click. A subscription the push service says is gone is removed, and
 turning the last push alert off removes the user's subscriptions. A push alert
 no device got isn't counted and is tried again the next hour.
 
-**SMS** (#480, `packages/worker/src/sms.js`) shows where the Worker has Twilio
-(`GET /api/price-alerts`'s `sms`). The first SMS alert asks for the phone
-number: `PUT /api/phone` texts a code (Twilio Verify), and `POST /api/phone`
-with the code keeps the number (the `user_phones` table, one a user;
-`GET /api/price-alerts`'s `phone`), then sets the alert. `DELETE /api/phone`
-removes the number and the user's SMS alerts. The Worker texts the alert
-through Twilio's Messages API; a text Twilio didn't take isn't counted and is
-tried again the next hour. WhatsApp and Signal follow (#481, #482).
-
 ## Currency
 
 The account menu's **Currency** (`components/currency-picker`,

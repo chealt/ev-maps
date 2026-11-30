@@ -1,22 +1,19 @@
 // The charger details' cheap price alert (#474): in the price history, a
 // toggle to be told when the charger's price is close to its lowest of the
 // last 30 days, by email or, where the browser can and the Worker has VAPID
-// keys, by Web Push (#479), or by SMS where the Worker has Twilio (#480). The Worker keeps the alerts and sends them
+// keys, by Web Push (#479). The Worker keeps the alerts and sends them
 // (packages/worker/src/price-alerts.js); a user may have 1, or 10 with a
 // monthly sponsorship.
 //
 // Push subscribes the service worker's registration (public/sw.js, which
 // shows the notifications) and sends the subscription to the Worker
-// (packages/worker/src/web-push.js). SMS first asks for the phone number
-// and the code texted to it (packages/worker/src/sms.js), once a user. The
-// channel chosen last is kept on the device for the next alert.
+// (packages/worker/src/web-push.js). The channel chosen last is kept on the device for the next alert.
 
 import { message } from "../../lib/messages.js";
 
 const CHANNEL_KEY = "ev-maps:price-alert-channel";
 const SUBSCRIPTIONS_URL = "/api/push-subscriptions";
-const PHONE_URL = "/api/phone";
-const CHANNELS = ["email", "push", "sms"];
+const CHANNELS = ["email", "push"];
 
 // The user's alerts and limit, loaded once a page.
 let alertsPromise = null;
@@ -61,16 +58,6 @@ const saveChannel = (channel) => {
 
 class PushBlocked extends Error {}
 
-// SMS without a confirmed number: the phone form asks for one first.
-class NeedsPhone extends Error {}
-
-const sendPhone = (method, body) =>
-  fetch(PHONE_URL, {
-    method,
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
 const keyBytes = (key) =>
   Uint8Array.from(atob(key.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
 
@@ -103,11 +90,7 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
   const toggle = container.querySelector(".price-alert-switch");
   const channels = container.querySelector(".price-alert-channel");
   const status = container.querySelector(".price-alert-status");
-  const phoneForm = container.querySelector(".price-alert-phone");
-  const codeForm = container.querySelector(".price-alert-code");
   container.hidden = true;
-  phoneForm.hidden = true;
-  codeForm.hidden = true;
   status.textContent = "";
   const data = await loadAlerts();
   if (!data || !isCurrent()) {
@@ -126,8 +109,8 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
   if (atLimit) {
     status.textContent = limitText(data.limit);
   }
-  const offered = { email: true, push: canPush(data), sms: Boolean(data.sms) };
-  channels.hidden = !offered.push && !offered.sms;
+  const offered = { email: true, push: canPush(data) };
+  channels.hidden = !offered.push;
   const radio = (channel) => channels.querySelector(`input[value="${channel}"]`);
   for (const option of CHANNELS) {
     radio(option).closest(".segment").hidden = !offered[option];
@@ -145,17 +128,11 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
     }
   };
   setDisabled(atLimit);
-  if (alertOf()?.channel === "sms" && data.phone) {
-    status.textContent = message("priceAlertSmsTo", { phone: data.phone });
-  }
 
   // Sets the alert on `chosen` (subscribing first for push), or removes it.
   const save = async (turnOn, chosen) => {
     if (turnOn && chosen === "push") {
       await subscribePush(data.pushKey);
-    }
-    if (turnOn && chosen === "sms" && !data.phone) {
-      throw new NeedsPhone();
     }
     const response = await fetch(`/api/price-alerts/${encodeURIComponent(id)}`, {
       method: turnOn ? "PUT" : "DELETE",
@@ -195,12 +172,6 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
         channel = chosen;
       }
     } catch (error) {
-      if (error instanceof NeedsPhone) {
-        codeForm.hidden = true;
-        phoneForm.hidden = false;
-        phoneForm.elements.phone.focus();
-        return;
-      }
       if (!(error instanceof PushBlocked)) {
         console.error("Could not save the price alert:", error);
       }
@@ -211,61 +182,12 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       toggle.checked = Boolean(alertOf());
       radio(channel).checked = true;
       setDisabled(limited);
-      if (alertOf()?.channel === "sms" && data.phone) {
-        status.textContent ||= message("priceAlertSmsTo", { phone: data.phone });
-      }
     }
-  };
-
-  // The phone form texts a code; the code form confirms it, then sets the
-  // SMS alert.
-  let phone = null;
-  phoneForm.onsubmit = async (event) => {
-    event.preventDefault();
-    phone = phoneForm.elements.phone.value.replaceAll(/[\s-]/g, "");
-    setDisabled(true);
-    try {
-      const response = await sendPhone("PUT", { phone });
-      if (!response.ok) {
-        status.textContent = message("priceAlertCodeFailed");
-        return;
-      }
-      phoneForm.hidden = true;
-      codeForm.hidden = false;
-      codeForm.elements.code.value = "";
-      codeForm.elements.code.focus();
-      status.textContent = message("priceAlertCodeSent", { phone });
-    } catch {
-      status.textContent = message("priceAlertCodeFailed");
-    } finally {
-      setDisabled(false);
-    }
-  };
-  codeForm.onsubmit = async (event) => {
-    event.preventDefault();
-    setDisabled(true);
-    try {
-      const response = await sendPhone("POST", { phone, code: codeForm.elements.code.value });
-      if (!response.ok) {
-        status.textContent = message("priceAlertWrongCode");
-        setDisabled(false);
-        return;
-      }
-      data.phone = phone;
-    } catch {
-      status.textContent = message("priceAlertFailed");
-      setDisabled(false);
-      return;
-    }
-    codeForm.hidden = true;
-    await change(true, "sms");
   };
 
   toggle.onchange = () => change(toggle.checked, checkedChannel());
   channels.onchange = () => {
     const chosen = checkedChannel();
-    phoneForm.hidden = true;
-    codeForm.hidden = true;
     saveChannel(chosen);
     if (toggle.checked) {
       change(true, chosen);

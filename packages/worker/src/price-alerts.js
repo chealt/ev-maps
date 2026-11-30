@@ -1,17 +1,12 @@
 // Cheap price alerts (#474): a signed-in user asks, in a charger's details,
 // to be told when its price is close to its own lowest of the last 30 days.
-// By email (#478), Web Push (#479, src/web-push.js), SMS (#480, src/sms.js)
-// or WhatsApp (#481, src/whatsapp.js); Signal follows (#482).
+// By email (#478) or Web Push (#479, src/web-push.js).
 //
 // - GET /api/price-alerts: { alerts: [{ chargerId, chargerName, channel,
-//   createdAt }], limit, pushKey, sms, whatsapp, phone } (signed in);
-//   pushKey is the VAPID public key to subscribe with, or null without push;
-//   sms and whatsapp whether SMS and WhatsApp are offered, phone the user's
-//   confirmed number or null
+//   createdAt }], limit, pushKey } (signed in); pushKey is the VAPID public
+//   key to subscribe with, or null without push
 // - PUT /api/price-alerts/{id}: sets one, with { chargerName, lang, channel
-//   ("email" by default, "push", or "sms" or "whatsapp", which need a
-//   confirmed phone) },
-//   replacing the charger's alert on
+//   ("email" by default, or "push") }, replacing the charger's alert on
 //   another channel; 409 at the limit
 // - DELETE /api/price-alerts/{id}: removes the charger's alert; with no push
 //   alerts left, the user's push subscriptions go too
@@ -26,9 +21,7 @@ import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
 import { sendPriceAlertEmail } from "./email.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { isMonthlySponsor } from "./sponsor-status.js";
-import { canSms, phoneOf, sendPriceAlertSms } from "./sms.js";
 import { canPush, sendPriceAlertPush } from "./web-push.js";
-import { canWhatsApp, sendPriceAlertWhatsApp } from "./whatsapp.js";
 
 const ALERTS_PATH = "/api/price-alerts";
 const ALERT_PATH = /^\/api\/price-alerts\/([^/]+)$/;
@@ -41,7 +34,7 @@ const MONTHLY_SPONSOR_LIMIT = 10;
 // "Close to the lowest": within this share of the 30 days' range above it.
 const CLOSE_TO_MIN = 0.1;
 const SITE_URL = "https://ev.chealt.com";
-const CHANNELS = ["email", "push", "sms", "whatsapp"];
+const CHANNELS = ["email", "push"];
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -96,10 +89,6 @@ const saveAlert = async (request, env, userId, id, now) => {
   if (!CHANNELS.includes(channel) || (channel === "push" && !canPush(env))) {
     return json({ error: "Invalid channel" }, 400);
   }
-  const byPhone = { sms: canSms, whatsapp: canWhatsApp }[channel];
-  if (byPhone && (!byPhone(env) || !(await phoneOf(env.DB, userId)))) {
-    return json({ error: "No phone" }, 400);
-  }
   const [limit, { count }] = await Promise.all([
     limitOf(env, userId, now),
     env.DB.prepare(
@@ -131,18 +120,14 @@ const priceAlertsResponse = async (request, env, userId, now = Date.now()) => {
     if (request.method !== "GET") {
       return json({ error: "Method not allowed" }, 405);
     }
-    const [alerts, limit, phone] = await Promise.all([
+    const [alerts, limit] = await Promise.all([
       listAlerts(env.DB, userId),
       limitOf(env, userId, now),
-      phoneOf(env.DB, userId),
     ]);
     return json({
       alerts,
       limit,
       pushKey: canPush(env) ? env.VAPID_PUBLIC_KEY : null,
-      sms: canSms(env),
-      whatsapp: canWhatsApp(env),
-      phone,
     });
   }
   const id = decodeURIComponent(pathname.match(ALERT_PATH)[1]);
@@ -175,15 +160,12 @@ const startOfDay = (time) => Math.floor(time / DAY_MS) * DAY_MS;
 const SENDERS = {
   email: sendPriceAlertEmail,
   push: sendPriceAlertPush,
-  sms: sendPriceAlertSms,
-  whatsapp: sendPriceAlertWhatsApp,
 };
 
 // Sends the alerts of chargers that are cheap at `hour`: each at most once a
 // UTC day, and each user at most their limit a day. Returns how many were
-// sent. A push alert none of the user's devices got, or a text or WhatsApp
-// message Twilio didn't take, isn't counted, and is tried again the next
-// hour.
+// sent. A push alert none of the user's devices got isn't counted, and is
+// tried again the next hour.
 const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
   const today = startOfDay(hour);
   const { results: alerts } = await env.DB.prepare(

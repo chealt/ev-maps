@@ -29,8 +29,6 @@ const adminPrices = {
     adminPriceAlertsNotifiedToday: "Varsler sendt i dag",
     adminPriceAlertsEmail: "E-post",
     adminPriceAlertsPush: "Push",
-    adminPriceAlertsSms: "SMS",
-    adminPriceAlertsWhatsApp: "WhatsApp",
     adminPriceAlertsUserColumn: "Bruker",
     adminPriceAlertsChannelColumn: "Kanal",
     adminPriceAlertsLanguageColumn: "Språk",

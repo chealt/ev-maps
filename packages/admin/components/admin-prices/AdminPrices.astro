@@ -28,12 +28,10 @@ const recent: any[] = data?.recent ?? [];
 const runs: any[] = data?.runs ?? [];
 const charger = data?.charger ?? null;
 const alerts = data?.alerts ?? null;
-const CHANNELS = ["email", "push", "sms", "whatsapp"];
+const CHANNELS = ["email", "push"];
 const channelLabels: Record<string, string> = {
   email: page.adminPriceAlertsEmail,
   push: page.adminPriceAlertsPush,
-  sms: page.adminPriceAlertsSms,
-  whatsapp: page.adminPriceAlertsWhatsApp,
 };
 // A Monday, for the weekdays' names (0 is Monday, as the Worker counts).
 const MONDAY = Date.UTC(2026, 10, 2);

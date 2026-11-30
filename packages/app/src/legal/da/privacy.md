@@ -70,11 +70,6 @@ Apples, og nøglerne til at kryptere til den) og sender notifikationen krypteret
 via den tjeneste. Vi sletter abonnementet, når du slår din sidste push-advarsel
 fra.
 
-Hvis du vælger sms, gemmer vi dit telefonnummer, når du har bekræftet det med en
-kode, vi sender dig på sms, og sender advarslerne til det. Twilio sender koden
-og beskederne. Vi gemmer nummeret, indtil du beder os slette det eller sletter
-din konto; sletter du det, slås dine sms-advarsler fra.
-
 ### Når du støtter EV Maps
 
 Når du støtter EV Maps via GitHub Sponsors eller Ko-fi, fortæller platformen os
@@ -114,7 +109,6 @@ har valgt. Vi bruger ingen reklame- eller analysecookies.
 - **GitHub, Microsoft og Apple** behandler dine data, når du logger ind med dem,
   under deres egne privatlivspolitikker.
 - **Resend, Inc.** sender login-e-mails på vores vegne.
-- **Twilio Inc.** sender koderne og prisadvarslerne på sms på vores vegne.
 
 Nogle af disse virksomheder er i USA. Overførsler sker på grundlag af EU-U.S.
 Data Privacy Framework eller Europa-Kommissionens standardkontraktbestemmelser.

@@ -29,8 +29,6 @@ const adminPrices = {
     adminPriceAlertsNotifiedToday: "Ma kiküldött értesítések",
     adminPriceAlertsEmail: "E-mail",
     adminPriceAlertsPush: "Push",
-    adminPriceAlertsSms: "SMS",
-    adminPriceAlertsWhatsApp: "WhatsApp",
     adminPriceAlertsUserColumn: "Felhasználó",
     adminPriceAlertsChannelColumn: "Csatorna",
     adminPriceAlertsLanguageColumn: "Nyelv",

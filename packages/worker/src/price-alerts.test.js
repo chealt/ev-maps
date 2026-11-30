@@ -16,8 +16,7 @@ const environment = () => {
     "../migrations/0013_sponsorships.sql",
     "../migrations/0014_charger_prices.sql",
     "../migrations/0016_price_alerts.sql",
-    "../migrations/0017_push_subscriptions.sql",
-    "../migrations/0018_user_phones.sql"
+    "../migrations/0017_push_subscriptions.sql"
   );
   db.sqlite.exec(`
     INSERT INTO "user" VALUES ('u-ada', 'Ada', 'ada@example.com', 1, NULL, 0, 0);
@@ -75,9 +74,6 @@ describe("price alerts API", () => {
       alerts: [{ chargerId: "eipa:1", chargerName: "Rondo", channel: "email", createdAt: HOUR }],
       limit: 1,
       pushKey: "public-key",
-      sms: false,
-      whatsapp: false,
-      phone: null,
     });
     await call(env, "DELETE", "/api/price-alerts/eipa:1");
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).alerts).toEqual([]);
@@ -102,7 +98,7 @@ describe("price alerts API", () => {
     );
     const { alerts } = await (await call(env, "GET", "/api/price-alerts")).json();
     expect(alerts.map((alert) => alert.channel)).toEqual(["push"]);
-    expect((await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "sms" })).status).toBe(
+    expect((await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "fax" })).status).toBe(
       400
     );
     delete env.VAPID_PRIVATE_KEY;
@@ -110,44 +106,6 @@ describe("price alerts API", () => {
       400
     );
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).pushKey).toBeNull();
-  });
-
-  test("sets SMS alerts only with Twilio and a confirmed phone", async () => {
-    const env = environment();
-    const sms = () => call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "sms" });
-    Object.assign(env, {
-      TWILIO_ACCOUNT_SID: "AC1",
-      TWILIO_AUTH_TOKEN: "token",
-      TWILIO_VERIFY_SERVICE_SID: "VA1",
-      TWILIO_SMS_FROM: "+15550000000",
-    });
-    expect((await sms()).status).toBe(400);
-    env.DB.sqlite.exec("INSERT INTO user_phones VALUES ('u-ada', '+48123456789', 1)");
-    expect((await sms()).status).toBe(200);
-    const data = await (await call(env, "GET", "/api/price-alerts")).json();
-    expect([data.sms, data.phone, data.alerts[0].channel]).toEqual([true, "+48123456789", "sms"]);
-    delete env.TWILIO_SMS_FROM;
-    expect((await sms()).status).toBe(400);
-  });
-
-  test("sets WhatsApp alerts only with its Twilio sender and a confirmed phone", async () => {
-    const env = environment();
-    const whatsapp = () => call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "whatsapp" });
-    Object.assign(env, {
-      TWILIO_ACCOUNT_SID: "AC1",
-      TWILIO_AUTH_TOKEN: "token",
-      TWILIO_VERIFY_SERVICE_SID: "VA1",
-      TWILIO_SMS_FROM: "+15550000000",
-    });
-    env.DB.sqlite.exec("INSERT INTO user_phones VALUES ('u-ada', '+48123456789', 1)");
-    expect((await whatsapp()).status).toBe(400);
-    env.TWILIO_WHATSAPP_FROM = "+15550000001";
-    env.TWILIO_WHATSAPP_CONTENT_SID = "HX1";
-    expect((await whatsapp()).status).toBe(200);
-    const data = await (await call(env, "GET", "/api/price-alerts")).json();
-    expect([data.whatsapp, data.alerts[0].channel]).toEqual([true, "whatsapp"]);
-    env.DB.sqlite.exec("DELETE FROM user_phones");
-    expect((await whatsapp()).status).toBe(400);
   });
 
   test("drops the push subscriptions with the last push alert", async () => {
@@ -182,7 +140,7 @@ describe("notifyCheapPrices", () => {
     const send = async (env, email) => {
       sent.push(email);
     };
-    return { sent, send: { email: send, push: send, sms: send, whatsapp: send } };
+    return { sent, send: { email: send, push: send } };
   };
 
   test("emails the alerts of cheap chargers, once a day", async () => {
@@ -244,19 +202,19 @@ describe("listAdminPriceAlerts", () => {
     const env = environment();
     env.DB.sqlite.exec(`
       INSERT INTO price_alerts VALUES ('u-ada', 'eipa:1', 'email', 'Rondo', 'pl', ${HOUR - 2}, ${HOUR - HOUR_MS});
-      INSERT INTO price_alerts VALUES ('u-ada', 'eipa:1', 'sms', 'Rondo', 'pl', ${HOUR - 1}, NULL);
+      INSERT INTO price_alerts VALUES ('u-ada', 'eipa:1', 'push', 'Rondo', 'pl', ${HOUR - 1}, NULL);
       INSERT INTO price_alerts VALUES ('u-bob', 'eipa:2', 'email', NULL, 'en', ${HOUR}, ${HOUR - 2 * 24 * HOUR_MS});
     `);
     const data = await listAdminPriceAlerts(env.DB, HOUR);
     expect(data).toMatchObject({
       total: 3,
-      byChannel: { email: 2, push: 0, sms: 1, whatsapp: 0 },
+      byChannel: { email: 2, push: 1 },
       users: 2,
       notifiedToday: 1,
     });
     expect(data.alerts.map((alert) => [alert.email, alert.channel])).toEqual([
       ["bob@example.com", "email"],
-      ["ada@example.com", "sms"],
+      ["ada@example.com", "push"],
       ["ada@example.com", "email"],
     ]);
     expect(data.alerts[2]).toEqual({
@@ -274,7 +232,7 @@ describe("listAdminPriceAlerts", () => {
     const data = await listAdminPriceAlerts(environment().DB, HOUR);
     expect(data).toEqual({
       total: 0,
-      byChannel: { email: 0, push: 0, sms: 0, whatsapp: 0 },
+      byChannel: { email: 0, push: 0 },
       users: 0,
       notifiedToday: 0,
       alerts: [],
