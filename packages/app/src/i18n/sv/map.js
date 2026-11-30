@@ -254,6 +254,7 @@ const map = {
     chargerFavorite: "{name}, favorit",
     chargerFavoriteAllBusy: "{name}, favorit, alla laddpunkter upptagna",
     chargerFavoriteOutOfService: "{name}, favorit, ur drift",
+    chargerPrivate: "{name}, privat åtkomst",
     pointsFree: {
       one: "{available} av {count} laddpunkt ledig",
       other: "{available} av {count} laddpunkter lediga",

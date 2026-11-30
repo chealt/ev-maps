@@ -27,6 +27,7 @@ import {
   Info,
   Bell,
   List,
+  Lock,
   ZoomIn,
   MapPin,
   MapPinPlus,
@@ -870,10 +871,14 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
     </template>
 
     <template class="charger-marker-template">
-      <!-- A favorite's pin is pink, with a heart instead of the bolt. -->
+      <!-- A favorite's pin is pink, with a heart instead of the bolt; a
+           private charger's has a lock instead of the bolt. -->
       <div class="charger-marker">
         <span class="marker-icon bolt">
           <Icon icon={Zap} filled size="sm" />
+        </span>
+        <span class="marker-icon lock">
+          <Icon icon={Lock} size="sm" />
         </span>
         <span class="marker-icon heart">
           <Icon icon={Heart} filled size="sm" />

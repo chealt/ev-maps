@@ -427,10 +427,15 @@ ev-google-map {
   }
 
   .heart,
-  &.favorite .bolt {
+  .lock,
+  &.favorite .bolt,
+  &.private .bolt {
     display: none;
   }
 
+  /* A private charger (#486): a lock instead of the bolt, unless it's a
+     favorite, whose heart wins. */
+  &.private:not(.favorite) .lock,
   &.favorite .heart {
     display: contents;
   }

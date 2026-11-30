@@ -262,6 +262,7 @@ const map = {
     chargerFavorite: "{name}, oblíbená",
     chargerFavoriteAllBusy: "{name}, oblíbená, všechny body obsazené",
     chargerFavoriteOutOfService: "{name}, oblíbená, mimo provoz",
+    chargerPrivate: "{name}, soukromý přístup",
     pointsFree: {
       one: "Volné: {available} z {count} bodu",
       few: "Volné: {available} z {count} bodů",

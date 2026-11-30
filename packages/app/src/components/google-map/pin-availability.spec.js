@@ -72,6 +72,28 @@ test.describe("map", () => {
     await expect(pin(page, "Full station")).toBeVisible();
   });
 
+  test(
+    "shows a lock on the pins of private chargers",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeChargersApi(page, {
+        chargers: [
+          { ...charger("ocm:5", "Staff only", [40.71, -74.0]), access: "private" },
+          { ...charger("ocm:6", "Gated garage", [40.75, -73.95]), access: "restricted" },
+          { ...charger("ocm:7", "Shop car park", [40.79, -74.02]), access: "customers" },
+          { ...charger("ocm:8", "Town square", [40.68, -74.05]), access: "public" },
+        ],
+      });
+      await page.goto("/");
+      await expect(page.getByRole("status")).toHaveText("4 EV chargers found");
+      await expect(pin(page, "Staff only, private access")).toBeVisible();
+      await expect(pin(page, "Gated garage, private access")).toBeVisible();
+      await expect(pin(page, "Shop car park")).toBeVisible();
+      await expect(pin(page, "Town square")).toBeVisible();
+      await captureUi(page, testInfo, "private chargers' pins with a lock");
+    }
+  );
+
   test.describe("with the service worker", () => {
     // Every other test blocks service workers (see playwright.config.js).
     test.use({ serviceWorkers: "allow" });

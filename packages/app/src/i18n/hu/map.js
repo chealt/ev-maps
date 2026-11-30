@@ -255,6 +255,7 @@ const map = {
     chargerFavorite: "{name}, kedvenc",
     chargerFavoriteAllBusy: "{name}, kedvenc, minden töltőpont foglalt",
     chargerFavoriteOutOfService: "{name}, kedvenc, nem üzemel",
+    chargerPrivate: "{name}, privát hozzáférés",
     pointsFree: {
       one: "Szabad töltőpontok: {available} / {count}",
       other: "Szabad töltőpontok: {available} / {count}",
