@@ -35,7 +35,7 @@ const history = {
 // As the Worker's listAdminPriceAlerts (packages/worker/src/price-alerts.js).
 const alerts = {
   total: 2,
-  byChannel: { email: 1, push: 0, sms: 0, whatsapp: 1 },
+  byChannel: { email: 1, push: 1 },
   users: 1,
   notifiedToday: 1,
   alerts: [
@@ -43,7 +43,7 @@ const alerts = {
       email: "ada@example.com",
       chargerId: "eipa:1",
       chargerName: "Rondo ONZ",
-      channel: "whatsapp",
+      channel: "push",
       lang: "pl",
       createdAt: LAST_RUN - 24 * HOUR,
       notifiedAt: null,
@@ -136,10 +136,10 @@ test.describe("admin", () => {
       const section = page.getByRole("region", { name: "Price alerts" });
       await expect(section.getByText("Users with alerts")).toBeVisible();
       await expect(section.getByText("Notifications sent today")).toBeVisible();
-      const whatsapp = section.getByRole("row", { name: /Rondo ONZ/ });
-      await expect(whatsapp).toContainText("ada@example.com");
-      await expect(whatsapp).toContainText("WhatsApp");
-      await expect(whatsapp).toContainText("Never");
+      const push = section.getByRole("row", { name: /Rondo ONZ/ });
+      await expect(push).toContainText("ada@example.com");
+      await expect(push).toContainText("Push");
+      await expect(push).toContainText("Never");
       await expect(section.getByRole("row", { name: /eipa:2/ })).toContainText("Email");
       await captureUi(page, testInfo, "admin viewing the price alerts");
 

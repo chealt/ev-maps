@@ -77,12 +77,6 @@ Mozilla ou Apple, et les clés pour chiffrer) et envoyons la notification,
 chiffrée, par ce service. Nous supprimons l'abonnement quand tu désactives ta
 dernière alerte push.
 
-Si tu choisis les SMS, nous enregistrons ton numéro de téléphone une fois que tu
-l'as confirmé avec un code envoyé par SMS, et nous y envoyons les alertes.
-Twilio envoie le code et les messages. Nous gardons le numéro jusqu'à ce que tu
-nous demandes de le supprimer ou que tu supprimes ton compte ; le supprimer
-désactive tes alertes SMS.
-
 ### Quand tu soutiens EV Maps
 
 Quand tu soutiens EV Maps via GitHub Sponsors ou Ko-fi, la plateforme nous en
@@ -124,8 +118,6 @@ cookie publicitaire ou de mesure d'audience.
 - **GitHub, Microsoft et Apple** traitent tes données quand tu te connectes avec
   eux, selon leurs propres politiques de confidentialité.
 - **Resend, Inc.** envoie les e-mails de connexion, pour notre compte.
-- **Twilio Inc.** envoie les codes et les alertes de prix par SMS, pour notre
-  compte.
 
 Certaines de ces entreprises sont aux États-Unis. Les transferts reposent sur le
 cadre de protection des données UE–États-Unis (Data Privacy Framework) ou sur les

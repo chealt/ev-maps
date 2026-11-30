@@ -70,11 +70,6 @@ adresse hos push-tjenesten dens, for eksempel Googles, Mozillas eller Apples, og
 nøklene for å kryptere) og sender varselet kryptert via den tjenesten. Vi
 sletter abonnementet når du slår av det siste push-varselet ditt.
 
-Hvis du velger SMS, lagrer vi telefonnummeret ditt når du har bekreftet det med
-en kode vi sender deg på SMS, og sender varslene til det. Twilio sender koden og
-meldingene. Vi lagrer nummeret til du ber oss slette det eller sletter kontoen
-din; sletter du det, slås SMS-varslene dine av.
-
 ### Når du støtter EV Maps
 
 Når du støtter EV Maps via GitHub Sponsors eller Ko-fi, forteller plattformen oss
@@ -115,7 +110,6 @@ informasjonskapsler for reklame eller analyse.
 - **GitHub, Microsoft og Apple** behandler opplysningene dine når du logger inn
   med dem, under sine egne personvernerklæringer.
 - **Resend, Inc.** sender innloggings-e-postene, på våre vegne.
-- **Twilio Inc.** sender kodene og prisvarslene på SMS, på våre vegne.
 
 Noen av disse selskapene er i USA. Overføringene bygger på EU–U.S. Data Privacy
 Framework eller EU-kommisjonens standardavtaler.

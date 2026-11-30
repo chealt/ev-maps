@@ -71,11 +71,6 @@ Apple's, and the keys to encrypt to it) and send the notification, encrypted,
 through that service. We delete the subscription when you turn your last push
 alert off.
 
-If you choose SMS, we store your phone number once you confirm it with a code we
-text you, and send the alerts to it. Twilio sends the code and the texts. We
-keep the number until you ask us to remove it or delete your account; removing
-it turns your SMS alerts off.
-
 ### When you sponsor EV Maps
 
 When you sponsor EV Maps through GitHub Sponsors or Ko-fi, the platform tells
@@ -114,7 +109,6 @@ chose. We use no advertising or analytics cookies.
 - **GitHub, Microsoft and Apple** process your data when you sign in with them,
   under their own privacy policies.
 - **Resend, Inc.** sends the sign-in emails, on our behalf.
-- **Twilio Inc.** texts the codes and the SMS price alerts, on our behalf.
 
 Some of these companies are in the United States. Transfers rely on the EU–U.S.
 Data Privacy Framework or the European Commission's standard contractual

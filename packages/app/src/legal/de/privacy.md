@@ -79,12 +79,6 @@ von Google, Mozilla oder Apple, und die Schlüssel zum Verschlüsseln) und
 schicken die Benachrichtigung verschlüsselt über diesen Dienst. Wir löschen das
 Abonnement, wenn du deine letzte Push-Benachrichtigung ausschaltest.
 
-Wenn du SMS wählst, speichern wir deine Telefonnummer, sobald du sie mit einem
-Code bestätigst, den wir dir per SMS schicken, und senden die Benachrichtigungen
-an sie. Twilio versendet den Code und die Nachrichten. Wir speichern die Nummer,
-bis du uns bittest, sie zu löschen, oder dein Konto löschst; das Löschen
-schaltet deine SMS-Benachrichtigungen aus.
-
 ### Wenn du EV Maps unterstützt
 
 Wenn du EV Maps über GitHub Sponsors oder Ko-fi unterstützt, teilt uns die
@@ -126,8 +120,6 @@ Cookie für die gewählte Sprache. Wir nutzen keine Werbe- oder Analyse-Cookies.
 - **GitHub, Microsoft und Apple** verarbeiten deine Daten, wenn du dich bei
   ihnen anmeldest, gemäß ihren eigenen Datenschutzerklärungen.
 - **Resend, Inc.** versendet die Anmelde-E-Mails, in unserem Auftrag.
-- **Twilio Inc.** versendet die Codes und die Preisbenachrichtigungen per SMS,
-  in unserem Auftrag.
 
 Einige dieser Unternehmen sitzen in den Vereinigten Staaten. Übermittlungen
 stützen sich auf das EU-US Data Privacy Framework oder die

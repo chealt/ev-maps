@@ -75,11 +75,6 @@ endereço no serviço push dele, como o da Google, da Mozilla ou da Apple, e as
 chaves para cifrar) e enviamos a notificação, cifrada, através desse serviço.
 Apagamos a subscrição quando desativar o seu último alerta push.
 
-Se escolher SMS, guardamos o seu número de telefone quando o confirmar com um
-código que lhe enviamos por SMS, e enviamos os alertas para ele. A Twilio envia
-o código e as mensagens. Guardamos o número até nos pedir para o apagar ou
-apagar a sua conta; apagá-lo desativa os seus alertas por SMS.
-
 ### Quando apoia o EV Maps
 
 Quando apoia o EV Maps através do GitHub Sponsors ou do Ko-fi, a plataforma
@@ -121,7 +116,6 @@ publicidade nem de análise.
 - **GitHub, Microsoft e Apple** tratam os seus dados quando inicia sessão com
   eles, nos termos das suas próprias políticas de privacidade.
 - **Resend, Inc.** envia os e-mails de início de sessão, em nosso nome.
-- **Twilio Inc.** envia os códigos e os alertas de preço por SMS, em nosso nome.
 
 Algumas destas empresas estão nos Estados Unidos. As transferências baseiam-se
 no Quadro de Privacidade de Dados UE–EUA ou nas cláusulas contratuais-tipo da

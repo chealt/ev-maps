@@ -1045,19 +1045,6 @@ ev-google-map {
         display: none;
       }
 
-      .price-alert-phone,
-      .price-alert-code {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: var(--spacing-xs);
-        flex-basis: 100%;
-
-        &[hidden] {
-          display: none;
-        }
-      }
-
       .price-alert-status {
         font-size: var(--font-size-xs);
         color: var(--color-text-muted);

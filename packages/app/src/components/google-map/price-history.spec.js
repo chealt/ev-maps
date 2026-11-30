@@ -61,18 +61,14 @@ const fakePricesApi = async (page) => {
 };
 
 // The Worker's price alerts (packages/worker/src/price-alerts.js), in
-// memory: `limit` alerts at most; `pushKey` offers Web Push, `sms` SMS to
-// the confirmed `phone`.
-const fakePriceAlertsApi = async (
-  page,
-  { limit = 1, alerts = [], pushKey = null, sms = false, phone = null } = {}
-) => {
+// memory: `limit` alerts at most; `pushKey` offers Web Push.
+const fakePriceAlertsApi = async (page, { limit = 1, alerts = [], pushKey = null } = {}) => {
   const saved = [...alerts];
   await page.route("**/api/price-alerts**", async (route) => {
     const request = route.request();
     const id = decodeURIComponent(new URL(request.url()).pathname.split("/")[3] ?? "");
     if (request.method() === "GET") {
-      return route.fulfill({ json: { alerts: saved, limit, pushKey, sms, phone } });
+      return route.fulfill({ json: { alerts: saved, limit, pushKey } });
     }
     if (request.method() === "DELETE") {
       saved.splice(
@@ -117,21 +113,6 @@ const fakePush = async (page, permission = "granted") => {
     return route.fulfill({ json: { saved: true } });
   });
   return subscriptions;
-};
-
-// The Worker's phone API (packages/worker/src/sms.js): the code is
-// "123456". Returns the requests' bodies.
-const fakePhoneApi = async (page) => {
-  const requests = [];
-  await page.route("**/api/phone", (route) => {
-    const body = route.request().postDataJSON();
-    requests.push(body);
-    if (route.request().method() === "POST" && body.code !== "123456") {
-      return route.fulfill({ status: 400, json: { error: "Wrong code" } });
-    }
-    return route.fulfill({ json: body.code ? { phone: body.phone } : { sent: true } });
-  });
-  return requests;
 };
 
 test.describe("map", () => {
@@ -366,48 +347,6 @@ test.describe("map", () => {
     await expect.poll(() => saved.map((alert) => alert.channel)).toEqual(["email"]);
     await expect(toggle).toBeChecked();
   });
-
-  test(
-    "sets an alert by SMS once the phone is confirmed",
-    { tag: "@ui" },
-    async ({ page }, testInfo) => {
-      await fakeAuthApi(page, { signedIn: true });
-      await fakePricesApi(page);
-      const phoneRequests = await fakePhoneApi(page);
-      const saved = await fakePriceAlertsApi(page, { sms: true });
-      await page.goto("/");
-      const prices = await priceSection(page);
-      const channels = prices.getByRole("group", { name: "Notify by" });
-      await expect(channels.getByRole("radio", { name: "Push notification" })).toBeHidden();
-      await channels.getByText("SMS").click();
-      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
-      await toggle.click();
-      await expect(toggle).not.toBeChecked();
-      await prices.getByRole("textbox", { name: "Phone number" }).fill("+48 123 456 789");
-      await captureUi(page, testInfo, "the cheap price alert's phone number");
-      await prices.getByRole("button", { name: "Send code" }).click();
-      await expect(prices.getByRole("status")).toHaveText("We texted a code to +48123456789.");
-      const code = prices.getByRole("textbox", { name: "Code from the text" });
-      await code.fill("000000");
-      await prices.getByRole("button", { name: "Confirm" }).click();
-      await expect(prices.getByRole("status")).toHaveText("That code isn't right, or it expired.");
-      await captureUi(page, testInfo, "the cheap price alert's wrong code");
-      expect(saved).toEqual([]);
-      await code.fill("123456");
-      await prices.getByRole("button", { name: "Confirm" }).click();
-      await expect(toggle).toBeChecked();
-      await expect(prices.getByRole("status")).toHaveText("Texts go to +48123456789.");
-      expect(saved).toEqual([
-        { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "sms" },
-      ]);
-      expect(phoneRequests).toEqual([
-        { phone: "+48123456789" },
-        { phone: "+48123456789", code: "000000" },
-        { phone: "+48123456789", code: "123456" },
-      ]);
-      await captureUi(page, testInfo, "the cheap price alert by SMS");
-    }
-  );
 
   test("says when notifications are blocked", { tag: "@ui" }, async ({ page }, testInfo) => {
     await fakeAuthApi(page, { signedIn: true });
