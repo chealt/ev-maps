@@ -313,6 +313,9 @@ test.describe("map", () => {
     await toggle.click();
     await expect(prices.getByRole("status")).toHaveText("Could not save the price alert.");
     await expect(toggle).not.toBeChecked();
+    // The click scrolls the panel by chance (only when the toggle is out of
+    // view): scroll it to the message, the same every run.
+    await prices.getByRole("status").evaluate((status) => status.scrollIntoView({ block: "end" }));
     await captureUi(page, testInfo, "the cheap price alert failed");
   });
 
@@ -363,6 +366,9 @@ test.describe("map", () => {
     );
     await expect(toggle).not.toBeChecked();
     expect(saved).toEqual([]);
+    // The click scrolls the panel by chance (only when the toggle is out of
+    // view): scroll it to the message, the same every run.
+    await prices.getByRole("status").evaluate((status) => status.scrollIntoView({ block: "end" }));
     await captureUi(page, testInfo, "the cheap price alert's push blocked");
   });
 
