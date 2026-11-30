@@ -32,6 +32,34 @@ const history = {
   expensiveDays: [6],
 };
 
+// As the Worker's listAdminPriceAlerts (packages/worker/src/price-alerts.js).
+const alerts = {
+  total: 2,
+  byChannel: { email: 1, push: 0, sms: 0, whatsapp: 1 },
+  users: 1,
+  notifiedToday: 1,
+  alerts: [
+    {
+      email: "ada@example.com",
+      chargerId: "eipa:1",
+      chargerName: "Rondo ONZ",
+      channel: "whatsapp",
+      lang: "pl",
+      createdAt: LAST_RUN - 24 * HOUR,
+      notifiedAt: null,
+    },
+    {
+      email: "ada@example.com",
+      chargerId: "eipa:2",
+      chargerName: null,
+      channel: "email",
+      lang: "en",
+      createdAt: LAST_RUN - 48 * HOUR,
+      notifiedAt: LAST_RUN,
+    },
+  ],
+};
+
 const pageData = (url) => {
   const chargerId = url.searchParams.get("charger");
   return {
@@ -51,6 +79,7 @@ const pageData = (url) => {
       ],
       chargerId,
       charger: chargerId === "eipa:1" ? history : null,
+      alerts,
     },
   };
 };
@@ -96,6 +125,38 @@ test.describe("admin", () => {
       await captureUi(page, testInfo, "admin viewing a charger's price history");
     }
   );
+
+  test(
+    "admin sees who set price alerts, on which charger and channel",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakePageData(page, PRICES_PAGE, pageData);
+      await page.goto("/en/admin/prices/");
+
+      const section = page.getByRole("region", { name: "Price alerts" });
+      await expect(section.getByText("Users with alerts")).toBeVisible();
+      await expect(section.getByText("Notifications sent today")).toBeVisible();
+      const whatsapp = section.getByRole("row", { name: /Rondo ONZ/ });
+      await expect(whatsapp).toContainText("ada@example.com");
+      await expect(whatsapp).toContainText("WhatsApp");
+      await expect(whatsapp).toContainText("Never");
+      await expect(section.getByRole("row", { name: /eipa:2/ })).toContainText("Email");
+      await captureUi(page, testInfo, "admin viewing the price alerts");
+
+      await section.getByRole("link", { name: "Rondo ONZ" }).click();
+      await expect(page).toHaveURL(/\?charger=eipa%3A1$/);
+    }
+  );
+
+  test("says when there are no price alerts", async ({ page }) => {
+    await fakePageData(page, PRICES_PAGE, (url) => {
+      const data = pageData(url);
+      data.data.alerts = { ...alerts, alerts: [] };
+      return data;
+    });
+    await page.goto("/en/admin/prices/");
+    await expect(page.getByText("No price alerts yet.")).toBeVisible();
+  });
 
   test("finds a charger by its ID, and says when it has no history", async ({ page }) => {
     await fakePageData(page, PRICES_PAGE, pageData);

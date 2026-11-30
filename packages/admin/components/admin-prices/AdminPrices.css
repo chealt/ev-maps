@@ -48,6 +48,16 @@ ev-admin-prices {
     gap: var(--spacing-md);
   }
 
+  .alerts {
+    margin-top: var(--spacing-xl);
+  }
+
+  .charger-id {
+    display: block;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+
   a {
     color: var(--color-primary-light-text);
   }
