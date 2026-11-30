@@ -6,7 +6,8 @@
 //   it (signed in)
 // - POST /api/phone: { phone, code }: keeps the number once the code is
 //   right; 400 when it isn't
-// - DELETE /api/phone: removes the number and the user's SMS alerts
+// - DELETE /api/phone: removes the number and the user's SMS and WhatsApp
+//   alerts (src/whatsapp.js)
 //
 // The Worker's TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN secrets, the
 // TWILIO_VERIFY_SERVICE_SID of the Verify service and TWILIO_SMS_FROM, the
@@ -104,7 +105,9 @@ const phoneResponse = async (request, env, userId, now = Date.now(), fetcher = f
   if (request.method === "DELETE") {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM user_phones WHERE user_id = ?").bind(userId),
-      env.DB.prepare("DELETE FROM price_alerts WHERE user_id = ? AND channel = 'sms'").bind(userId),
+      env.DB.prepare(
+        "DELETE FROM price_alerts WHERE user_id = ? AND channel IN ('sms', 'whatsapp')"
+      ).bind(userId),
     ]);
     return json({ removed: true });
   }
@@ -169,4 +172,4 @@ const routes = [
   },
 ];
 
-export { canSms, phoneOf, phoneResponse, routes, sendPriceAlertSms, sendSms };
+export { canSms, phoneOf, phoneResponse, routes, sendPriceAlertSms, sendSms, twilio };

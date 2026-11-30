@@ -322,3 +322,22 @@ Cheap price alerts can be texted (`src/sms.js`) through
    (`MG…`).
 
 Without all four, SMS isn't offered and nothing is texted.
+
+## WhatsApp
+
+Cheap price alerts can be sent on WhatsApp (`src/whatsapp.js`) through
+Twilio, to the phone number confirmed for SMS, so it needs the SMS setup
+above too:
+
+1. In the Twilio console, register a **WhatsApp sender** (a number approved
+   for WhatsApp Business).
+2. Create a content template and get it approved for WhatsApp: a message the
+   business starts must use one. Its variables are `{{1}}` the charger's
+   name, `{{2}}` its price now and `{{3}}` the link to it, e.g. "{{1}} is
+   at {{2}} now, close to its lowest price of the last 30 days. {{3}}".
+3. Set the Worker's secrets: `bunx wrangler secret put TWILIO_WHATSAPP_FROM`,
+   the sender's number in E.164 (`+1…`, without `whatsapp:`) or a Messaging
+   Service SID (`MG…`), and `TWILIO_WHATSAPP_CONTENT_SID`, the template's
+   (`HX…`).
+
+Without them, WhatsApp isn't offered and nothing is sent.

@@ -76,12 +76,13 @@ describe("phone API", () => {
     expect((await call(env, "PUT", { phone: "+48123456789" }, fetcher)).status).toBe(404);
   });
 
-  test("removes the number with the SMS alerts", async () => {
+  test("removes the number with the SMS and WhatsApp alerts", async () => {
     const env = environment();
     env.DB.sqlite.exec(`
       INSERT INTO user_phones VALUES ('u-ada', '+48123456789', 1);
       INSERT INTO price_alerts (user_id, charger_id, channel, created_at)
-        VALUES ('u-ada', 'eipa:1', 'sms', 1), ('u-ada', 'eipa:2', 'email', 1);
+        VALUES ('u-ada', 'eipa:1', 'sms', 1), ('u-ada', 'eipa:2', 'email', 1),
+          ('u-ada', 'eipa:3', 'whatsapp', 1);
     `);
     await call(env, "DELETE");
     expect(phones(env)).toEqual([]);

@@ -71,6 +71,7 @@ describe("price alerts API", () => {
       limit: 1,
       pushKey: "public-key",
       sms: false,
+      whatsapp: false,
       phone: null,
     });
     await call(env, "DELETE", "/api/price-alerts/eipa:1");
@@ -124,6 +125,26 @@ describe("price alerts API", () => {
     expect((await sms()).status).toBe(400);
   });
 
+  test("sets WhatsApp alerts only with its Twilio sender and a confirmed phone", async () => {
+    const env = environment();
+    const whatsapp = () => call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "whatsapp" });
+    Object.assign(env, {
+      TWILIO_ACCOUNT_SID: "AC1",
+      TWILIO_AUTH_TOKEN: "token",
+      TWILIO_VERIFY_SERVICE_SID: "VA1",
+      TWILIO_SMS_FROM: "+15550000000",
+    });
+    env.DB.sqlite.exec("INSERT INTO user_phones VALUES ('u-ada', '+48123456789', 1)");
+    expect((await whatsapp()).status).toBe(400);
+    env.TWILIO_WHATSAPP_FROM = "+15550000001";
+    env.TWILIO_WHATSAPP_CONTENT_SID = "HX1";
+    expect((await whatsapp()).status).toBe(200);
+    const data = await (await call(env, "GET", "/api/price-alerts")).json();
+    expect([data.whatsapp, data.alerts[0].channel]).toEqual([true, "whatsapp"]);
+    env.DB.sqlite.exec("DELETE FROM user_phones");
+    expect((await whatsapp()).status).toBe(400);
+  });
+
   test("drops the push subscriptions with the last push alert", async () => {
     const env = environment();
     env.DB.sqlite.exec(
@@ -156,7 +177,7 @@ describe("notifyCheapPrices", () => {
     const send = async (env, email) => {
       sent.push(email);
     };
-    return { sent, send: { email: send, push: send, sms: send } };
+    return { sent, send: { email: send, push: send, sms: send, whatsapp: send } };
   };
 
   test("emails the alerts of cheap chargers, once a day", async () => {
