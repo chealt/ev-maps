@@ -9,6 +9,7 @@
 // https://transport.data.gouv.fr/datasets/base-nationale-des-irve-infrastructures-de-recharge-pour-vehicules-electriques
 
 import { csvRows } from "../csv.js";
+import { hourOf, recordPrices } from "../charger-prices.js";
 import { deleteUnseen, upsertChargers } from "../db.js";
 import { partOf } from "../partitions.js";
 import { saveSourceMetadata } from "../source-metadata.js";
@@ -36,6 +37,11 @@ const CONNECTOR_FLAGS = [
   { flag: "prise_type_autre", type: "unknown" },
 ];
 
+// A per-kWh price in the tariff text: "0.59 €/kWh", "0,35€ TTC / kWh",
+// "0.30916667€ par kwh de charge".
+const PRICE_PER_KWH =
+  /(\d+(?:[.,]\d+)?)\s*(?:€|eur(?:os?)?\b)?\s*(?:\b(?:TTC|HT)\b\s*)?(?:\/|\bpar\b|\bper\b)\s*kwh/gi;
+
 const listJobs = () => Promise.resolve([{ source: SOURCE, area: "FR", priority: 0 }]);
 
 const isTrue = (value) => value?.toLowerCase() === "true";
@@ -58,6 +64,14 @@ const locationOf = (row) => {
   }
   const match = /\[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/.exec(row.coordonneesXY ?? "");
   return match ? { lat: Number(match[2]), lng: Number(match[1]) } : null;
+};
+
+// The cheapest per-kWh price in a tariff text, in euros, or null.
+const tariffPrice = (text) => {
+  const prices = [...(text ?? "").matchAll(PRICE_PER_KWH)]
+    .map((match) => Number(match[1].replace(",", ".")))
+    .filter((price) => Number.isFinite(price) && price > 0);
+  return prices.length ? Math.round(Math.min(...prices) * 10000) / 10000 : null;
 };
 
 // The point's connectors: its power goes to the DC ones, and to an AC one
@@ -84,10 +98,12 @@ const addConnectors = (connectors, row) => {
 };
 
 // Groups the rows (charging points) into chargers, one per station, and maps
-// each point to its station; only the stations of pass `pass`, if given.
+// each point to its station, with the stations' per-kWh prices as
+// { "irve:FRS1": 0.59 }; only the stations of pass `pass`, if given.
 const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
   const stations = new Map();
   const pointStations = {};
+  const prices = {};
   for await (const row of rows) {
     const id = row.id_station_itinerance;
     if (!id || (pass !== undefined && partOf(id) % passes !== pass)) {
@@ -120,6 +136,11 @@ const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
       };
       stations.set(id, station);
     }
+    const price = isTrue(row.gratuit) ? null : tariffPrice(row.tarification);
+    if (price !== null) {
+      const key = `${SOURCE}:${id}`;
+      prices[key] = Math.min(prices[key] ?? Infinity, price);
+    }
     station.numberOfPoints++;
     const powerKw = kilowatts(row.puissance_nominale);
     if (powerKw && powerKw > (station.maxPowerKw ?? 0)) {
@@ -130,7 +151,7 @@ const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
       pointStations[row.id_pdc_itinerance] = id;
     }
   }
-  return { chargers: [...stations.values()], pointStations };
+  return { chargers: [...stations.values()], pointStations, prices };
 };
 
 const downloadCsv = async (url) => {
@@ -142,11 +163,18 @@ const downloadCsv = async (url) => {
 };
 
 // One pass per step; the cursor is the next pass. Chargers no longer listed
-// are removed after the last one.
+// are removed after the last one. Each pass records its stations' prices
+// (only changes) at the hour the import started.
 const runStep = async (env, job) => {
   const pass = Number(job.cursor ?? 0);
-  const { chargers, pointStations } = await toChargers(await downloadCsv(STATIC_URL), { pass });
+  const { chargers, pointStations, prices } = await toChargers(await downloadCsv(STATIC_URL), {
+    pass,
+  });
   await upsertChargers(env.DB, chargers, job.started_at);
+  const changes = await recordPrices(env.DB, SOURCE, prices, hourOf(job.started_at), {
+    inScope: (chargerId) => partOf(chargerId.slice(SOURCE.length + 1)) % PASSES === pass,
+  });
+  console.log(`Prices: irve pass ${pass} ${changes} changes`);
   await saveSourceMetadata(env.DB, SOURCE, `${POINT_STATIONS_KEY}-${pass}`, pointStations);
   if (pass < PASSES - 1) {
     return { done: false, cursor: String(pass + 1) };
@@ -160,4 +188,13 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export { PASSES, POINT_STATIONS_KEY, SOURCE, downloadCsv, listJobs, runStep, toChargers };
+export {
+  PASSES,
+  POINT_STATIONS_KEY,
+  SOURCE,
+  downloadCsv,
+  listJobs,
+  runStep,
+  tariffPrice,
+  toChargers,
+};

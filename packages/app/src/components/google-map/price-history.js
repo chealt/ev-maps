@@ -17,7 +17,7 @@ import {
 } from "../../lib/price-history.js";
 
 // Sources the Worker gathers prices of (PRICE_SOURCES in charger-prices.js).
-const PRICE_SOURCES = ["eipa"];
+const PRICE_SOURCES = ["eipa", "irve"];
 
 const priceHistoryIds = (charger) =>
   (charger.ids ?? [charger.id]).filter((id) => PRICE_SOURCES.includes(id.split(":")[0]));

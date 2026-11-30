@@ -80,6 +80,21 @@ describe("recordPrices", () => {
     });
   });
 
+  test("with a scope, leaves the prices outside it", async () => {
+    const db = createDb();
+    await recordPrices(db, "irve", { "irve:A": 0.5, "irve:B": 0.4 }, MONDAY);
+    const inScope = (id) => id === "irve:A";
+    expect(await recordPrices(db, "irve", {}, MONDAY + HOUR, { inScope })).toBe(1);
+    expect(
+      db.sqlite
+        .query("SELECT charger_id, price FROM charger_price_latest ORDER BY charger_id")
+        .all()
+    ).toEqual([
+      { charger_id: "irve:A", price: null },
+      { charger_id: "irve:B", price: 0.4 },
+    ]);
+  });
+
   test("cleans up old changes but keeps each charger's latest", async () => {
     const db = createDb();
     const old = MONDAY - 100 * 24 * HOUR;
