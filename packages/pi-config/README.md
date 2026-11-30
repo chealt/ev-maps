@@ -26,7 +26,10 @@ machine, e.g. to swap one link's provider. Credentials stay in
   task. The agent calls its `handoff` tool when a task is done and the next
   is unrelated, with a brief; once it's idle, pi asks to start the new
   session (one key) and sends it the brief. `/handoff [brief]` does it by
-  hand. A short session sends less history with each request, so it costs
+  hand. A bare "continue" (or "next", "go on") makes the agent check the
+  pull request once instead of sleeping or polling CI: merged, it hands
+  off to the next issue; failed, it fixes CI; running, it says so and
+  stops. A short session sends less history with each request, so it costs
   less.
 
 If you had the extension installed personally (`~/.pi/agent/extensions/`),

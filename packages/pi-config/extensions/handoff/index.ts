@@ -7,6 +7,9 @@
  *   the agent is idle, the extension asks to start a new session (one key)
  *   and sends the new session the agent's brief as its first prompt.
  * - `/handoff [brief]`: the same by hand. Without a brief it starts empty.
+ * - A bare "continue" (or "next", "go on"): the user may have merged the
+ *   pull request meanwhile, so the agent checks its state once instead of
+ *   sleeping or polling CI, and hands off to the next issue when it's done.
  *
  * Tools can't switch sessions (only commands can, while the agent is idle),
  * so the tool records the brief and agent_settled runs the command, as in
@@ -14,6 +17,14 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+
+const CONTINUE = /^\s*(continue|go on|go ahead|carry on|next|keep going)[.!]?\s*$/i;
+
+const CONTINUE_INSTRUCTION = `Continue. Don't sleep or poll: check the current pull request's state once (\`gh pr view <pr> --json state\`, \`gh pr checks <pr>\`), then:
+- merged or closed: the task is done; call the handoff tool with a brief to pick up the next issue by priority (the /next-issue workflow);
+- CI failed: fix the failing checks;
+- CI still running: say so in one line and stop;
+- no pull request yet: carry on with the remaining work.`;
 
 export default function (pi: ExtensionAPI) {
   let pendingBrief: string | undefined;
@@ -70,6 +81,13 @@ export default function (pi: ExtensionAPI) {
         terminate: true,
       };
     },
+  });
+
+  pi.on("input", async (event) => {
+    if (event.source !== "extension" && CONTINUE.test(event.text)) {
+      return { action: "transform", text: CONTINUE_INSTRUCTION };
+    }
+    return { action: "continue" };
   });
 
   pi.on("agent_settled", () => {
