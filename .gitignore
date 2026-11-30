@@ -47,3 +47,6 @@ visual-changes/
 
 # Cloudflare
 .wrangler/
+
+# Logs exported from Cloudflare
+logs/
