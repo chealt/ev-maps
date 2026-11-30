@@ -49,6 +49,10 @@ The daily "AI: implement issues" workflow
 not parents with open sub-issues. It assigns the issue it takes; assign
 yourself to keep it off an issue.
 
+The code is public, but issues aren't: only the owner and collaborators can
+open issues or comment on them, so the workflows that run pi on an issue's
+text (and audits of them) trust it.
+
 ## Working with pi
 
 The repository carries its [pi](https://pi.dev) setup: `.pi/settings.json`
