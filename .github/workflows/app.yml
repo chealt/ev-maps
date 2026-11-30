@@ -47,7 +47,10 @@ jobs:
           # with.
           filters: |
             app:
+              # Every workspace package the app depends on, directly or
+              # not (scripts/ci-paths.test.js checks it).
               - "packages/app/**"
+              - "packages/admin/**"
               - "packages/tiles/**"
               - "packages/ui/**"
               # The shared test fixtures (captureUi, the fakes): a change
