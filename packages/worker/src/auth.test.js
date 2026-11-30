@@ -3,12 +3,23 @@
 // session, not just one from the last 24 hours (better-auth's freshAge,
 // which locked out sessions that were older — issue #267).
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { createAuth } from "./auth.js";
 
 const BASE_URL = "http://localhost:8787";
+
+// better-auth reads the clock for the sessions' ages: it's fixed, and a test
+// moves it on instead of waiting.
+const NOW = Date.UTC(2026, 10, 24, 12);
+const DAY_MS = 24 * 60 * 60 * 1000;
+beforeEach(() => {
+  setSystemTime(new Date(NOW));
+});
+afterEach(() => {
+  setSystemTime();
+});
 
 // The sign-in link the email would send: without an email service it's
 // logged, which the tests capture instead.
@@ -64,14 +75,14 @@ const freshAuth = async () => {
 
 describe("passkey registration", () => {
   test("works with any valid session, even one older than 24 hours", async () => {
-    const { auth, sqlite } = await freshAuth();
+    const { auth } = await freshAuth();
     const cookie = await sessionCookieOf(auth, await signInLinkOf(auth, "ada@example.com"));
 
     expect((await passkeyOptions(auth, cookie)).status).toBe(200);
 
     // The same session, a day old: still valid (it expires after a week),
     // so generating passkey options must still work (#267).
-    sqlite.exec(`UPDATE session SET createdAt = '${new Date(Date.now() - 86400e3).toISOString()}'`);
+    setSystemTime(new Date(NOW + DAY_MS + 60_000));
     expect((await passkeyOptions(auth, cookie)).status).toBe(200);
   });
 
