@@ -102,19 +102,22 @@ const summary = failed
     )}
 
     <form class="lookup" method="get" aria-label={page.adminPricesLookup}>
-      <Field label={page.adminPricesChargerId} size="small">
-        <input
-          class="field-control"
-          name="charger"
-          placeholder="eipa:123"
-          value={data?.chargerId ?? ""}
-          required
-        />
+      <Field label={page.adminPricesChargerId} for="admin-prices-charger" size="small">
+        <span class="lookup-control">
+          <input
+            id="admin-prices-charger"
+            class="field-control"
+            name="charger"
+            placeholder="eipa:123"
+            value={data?.chargerId ?? ""}
+            required
+          />
+          <Button type="submit" variant="secondary" size="small">
+            <Icon icon={Search} size="sm" />
+            {page.adminPricesShow}
+          </Button>
+        </span>
       </Field>
-      <Button type="submit" variant="secondary" size="small" class="show">
-        <Icon icon={Search} size="sm" />
-        {page.adminPricesShow}
-      </Button>
     </form>
 
     {data?.chargerId && !charger && (
