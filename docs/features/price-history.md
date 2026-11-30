@@ -64,7 +64,14 @@ with the code keeps the number (the `user_phones` table, one a user;
 `GET /api/price-alerts`'s `phone`), then sets the alert. `DELETE /api/phone`
 removes the number and the user's SMS alerts. The Worker texts the alert
 through Twilio's Messages API; a text Twilio didn't take isn't counted and is
-tried again the next hour. WhatsApp and Signal follow (#481, #482).
+tried again the next hour.
+
+**WhatsApp** (#481, `packages/worker/src/whatsapp.js`) shows where the Worker
+has Twilio's WhatsApp sender (`GET /api/price-alerts`'s `whatsapp`). It uses
+the same confirmed phone number as SMS: a number confirmed for one serves the
+other, and the first WhatsApp alert without one asks for it the same way. The
+Worker sends the alert through Twilio's Messages API on WhatsApp. Signal
+follows (#482).
 
 ## Currency
 

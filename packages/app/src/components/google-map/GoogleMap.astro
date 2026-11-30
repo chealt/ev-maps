@@ -622,9 +622,10 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           <figcaption id="price-chart-caption">{page.priceByHour}</figcaption>
         </figure>
         <!-- The cheap price alert (#474, price-alert.js): emailed, pushed
-             or texted when the price is close to its lowest of the 30 days.
-             The channels show where Web Push works (#479) and SMS is set up
-             (#480); SMS asks for a phone number and its code first. -->
+             or texted (SMS or WhatsApp) when the price is close to its lowest
+             of the 30 days. The channels show where Web Push works (#479) and
+             SMS (#480) or WhatsApp (#481) is set up; they ask for a phone
+             number and its code first. -->
         <div class="price-alert" hidden>
           <Switch class="price-alert-switch">
             <Icon icon={Bell} size="sm" />
@@ -634,7 +635,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
             class="price-alert-channel"
             legend={page.priceAlertChannel}
             name="price-alert-channel"
-            options={["email", "push", "sms"].map((channel) => ({
+            options={["email", "push", "sms", "whatsapp"].map((channel) => ({
               value: channel,
               label: page.priceAlertChannels[channel],
             }))}

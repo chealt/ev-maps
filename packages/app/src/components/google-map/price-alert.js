@@ -1,14 +1,16 @@
 // The charger details' cheap price alert (#474): in the price history, a
 // toggle to be told when the charger's price is close to its lowest of the
 // last 30 days, by email or, where the browser can and the Worker has VAPID
-// keys, by Web Push (#479), or by SMS where the Worker has Twilio (#480). The Worker keeps the alerts and sends them
+// keys, by Web Push (#479), or by SMS (#480) or WhatsApp (#481) where the Worker
+// has Twilio. The Worker keeps the alerts and sends them
 // (packages/worker/src/price-alerts.js); a user may have 1, or 10 with a
 // monthly sponsorship.
 //
 // Push subscribes the service worker's registration (public/sw.js, which
 // shows the notifications) and sends the subscription to the Worker
-// (packages/worker/src/web-push.js). SMS first asks for the phone number
-// and the code texted to it (packages/worker/src/sms.js), once a user. The
+// (packages/worker/src/web-push.js). SMS and WhatsApp first ask for the
+// phone number and the code texted to it (packages/worker/src/sms.js), once
+// a user: one confirmed number serves both. The
 // channel chosen last is kept on the device for the next alert.
 
 import { message } from "../../lib/messages.js";
@@ -16,7 +18,9 @@ import { message } from "../../lib/messages.js";
 const CHANNEL_KEY = "ev-maps:price-alert-channel";
 const SUBSCRIPTIONS_URL = "/api/push-subscriptions";
 const PHONE_URL = "/api/phone";
-const CHANNELS = ["email", "push", "sms"];
+const CHANNELS = ["email", "push", "sms", "whatsapp"];
+// The channels that send to the confirmed phone number, and what says so.
+const PHONE_CHANNELS = { sms: "priceAlertSmsTo", whatsapp: "priceAlertWhatsAppTo" };
 
 // The user's alerts and limit, loaded once a page.
 let alertsPromise = null;
@@ -61,7 +65,7 @@ const saveChannel = (channel) => {
 
 class PushBlocked extends Error {}
 
-// SMS without a confirmed number: the phone form asks for one first.
+// SMS or WhatsApp without a confirmed number: the phone form asks for one first.
 class NeedsPhone extends Error {}
 
 const sendPhone = (method, body) =>
@@ -126,8 +130,13 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
   if (atLimit) {
     status.textContent = limitText(data.limit);
   }
-  const offered = { email: true, push: canPush(data), sms: Boolean(data.sms) };
-  channels.hidden = !offered.push && !offered.sms;
+  const offered = {
+    email: true,
+    push: canPush(data),
+    sms: Boolean(data.sms),
+    whatsapp: Boolean(data.whatsapp),
+  };
+  channels.hidden = !offered.push && !offered.sms && !offered.whatsapp;
   const radio = (channel) => channels.querySelector(`input[value="${channel}"]`);
   for (const option of CHANNELS) {
     radio(option).closest(".segment").hidden = !offered[option];
@@ -136,6 +145,8 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
   const saved = savedChannel();
   let channel = alertOf()?.channel ?? (offered[saved] ? saved : "email");
   radio(channel).checked = true;
+  // The phone channel that asked for the number.
+  let phoneChannel = "sms";
   const setDisabled = (disabled) => {
     toggle.disabled = disabled;
     for (const input of container.querySelectorAll("input, button")) {
@@ -144,17 +155,20 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       }
     }
   };
+  // Where an alert by SMS or WhatsApp goes, or "".
+  const phoneText = () => {
+    const key = PHONE_CHANNELS[alertOf()?.channel];
+    return key && data.phone ? message(key, { phone: data.phone }) : "";
+  };
   setDisabled(atLimit);
-  if (alertOf()?.channel === "sms" && data.phone) {
-    status.textContent = message("priceAlertSmsTo", { phone: data.phone });
-  }
+  status.textContent ||= phoneText();
 
   // Sets the alert on `chosen` (subscribing first for push), or removes it.
   const save = async (turnOn, chosen) => {
     if (turnOn && chosen === "push") {
       await subscribePush(data.pushKey);
     }
-    if (turnOn && chosen === "sms" && !data.phone) {
+    if (turnOn && PHONE_CHANNELS[chosen] && !data.phone) {
       throw new NeedsPhone();
     }
     const response = await fetch(`/api/price-alerts/${encodeURIComponent(id)}`, {
@@ -196,6 +210,7 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       }
     } catch (error) {
       if (error instanceof NeedsPhone) {
+        phoneChannel = chosen;
         codeForm.hidden = true;
         phoneForm.hidden = false;
         phoneForm.elements.phone.focus();
@@ -211,14 +226,12 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       toggle.checked = Boolean(alertOf());
       radio(channel).checked = true;
       setDisabled(limited);
-      if (alertOf()?.channel === "sms" && data.phone) {
-        status.textContent ||= message("priceAlertSmsTo", { phone: data.phone });
-      }
+      status.textContent ||= phoneText();
     }
   };
 
   // The phone form texts a code; the code form confirms it, then sets the
-  // SMS alert.
+  // SMS or WhatsApp alert, whichever asked for the number.
   let phone = null;
   phoneForm.onsubmit = async (event) => {
     event.preventDefault();
@@ -258,7 +271,7 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
       return;
     }
     codeForm.hidden = true;
-    await change(true, "sms");
+    await change(true, phoneChannel);
   };
 
   toggle.onchange = () => change(toggle.checked, checkedChannel());

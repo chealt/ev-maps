@@ -61,18 +61,18 @@ const fakePricesApi = async (page) => {
 };
 
 // The Worker's price alerts (packages/worker/src/price-alerts.js), in
-// memory: `limit` alerts at most; `pushKey` offers Web Push, `sms` SMS to
-// the confirmed `phone`.
+// memory: `limit` alerts at most; `pushKey` offers Web Push, `sms` SMS and
+// `whatsapp` WhatsApp to the confirmed `phone`.
 const fakePriceAlertsApi = async (
   page,
-  { limit = 1, alerts = [], pushKey = null, sms = false, phone = null } = {}
+  { limit = 1, alerts = [], pushKey = null, sms = false, whatsapp = false, phone = null } = {}
 ) => {
   const saved = [...alerts];
   await page.route("**/api/price-alerts**", async (route) => {
     const request = route.request();
     const id = decodeURIComponent(new URL(request.url()).pathname.split("/")[3] ?? "");
     if (request.method() === "GET") {
-      return route.fulfill({ json: { alerts: saved, limit, pushKey, sms, phone } });
+      return route.fulfill({ json: { alerts: saved, limit, pushKey, sms, whatsapp, phone } });
     }
     if (request.method() === "DELETE") {
       saved.splice(
@@ -408,6 +408,54 @@ test.describe("map", () => {
       await captureUi(page, testInfo, "the cheap price alert by SMS");
     }
   );
+
+  test(
+    "sets an alert by WhatsApp, asking for the phone first",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      const phoneRequests = await fakePhoneApi(page);
+      const saved = await fakePriceAlertsApi(page, { whatsapp: true });
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const channels = prices.getByRole("group", { name: "Notify by" });
+      await expect(channels.getByRole("radio", { name: "SMS" })).toBeHidden();
+      await channels.getByText("WhatsApp").click();
+      const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await toggle.click();
+      await prices.getByRole("textbox", { name: "Phone number" }).fill("+48123456789");
+      await prices.getByRole("button", { name: "Send code" }).click();
+      await prices.getByRole("textbox", { name: "Code from the text" }).fill("123456");
+      await prices.getByRole("button", { name: "Confirm" }).click();
+      await expect(toggle).toBeChecked();
+      await expect(prices.getByRole("status")).toHaveText("WhatsApp messages go to +48123456789.");
+      expect(saved).toEqual([
+        { chargerId: "eipa:1", chargerName: "Rondo station", lang: "en", channel: "whatsapp" },
+      ]);
+      expect(phoneRequests).toHaveLength(2);
+      await captureUi(page, testInfo, "the cheap price alert by WhatsApp");
+    }
+  );
+
+  test("uses the number confirmed for SMS for WhatsApp too", async ({ page }) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await fakePricesApi(page);
+    const saved = await fakePriceAlertsApi(page, {
+      sms: true,
+      whatsapp: true,
+      phone: "+48123456789",
+    });
+    await page.goto("/");
+    const prices = await priceSection(page);
+    await prices.getByRole("group", { name: "Notify by" }).getByText("WhatsApp").click();
+    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(prices.getByRole("textbox", { name: "Phone number" })).toBeHidden();
+    await expect(prices.getByRole("status")).toHaveText("WhatsApp messages go to +48123456789.");
+    expect(saved.map((alert) => alert.channel)).toEqual(["whatsapp"]);
+  });
 
   test("says when notifications are blocked", { tag: "@ui" }, async ({ page }, testInfo) => {
     await fakeAuthApi(page, { signedIn: true });
