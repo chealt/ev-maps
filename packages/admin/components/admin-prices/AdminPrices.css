@@ -34,8 +34,8 @@ ev-admin-prices {
   }
 
   /* The button next to the field's input, stretched to its height (#502). */
-  .lookup-control {
-    display: flex;
+  .lookup .field-control-wrap {
+    flex-direction: row;
     align-items: stretch;
     gap: var(--spacing-sm);
   }
