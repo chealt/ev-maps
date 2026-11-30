@@ -11,6 +11,7 @@ import {
   pricePattern,
   pricesResponse,
   recordPrices,
+  recordSchedules,
 } from "./charger-prices.js";
 import { upsertChargers } from "./db.js";
 import { testD1 } from "./test-d1.js";
@@ -20,7 +21,11 @@ const HOUR = 60 * 60 * 1000;
 const MONDAY = Date.UTC(2026, 10, 1, 23);
 
 const createDb = () =>
-  testD1("../migrations/0001_chargers.sql", "../migrations/0014_charger_prices.sql");
+  testD1(
+    "../migrations/0001_chargers.sql",
+    "../migrations/0014_charger_prices.sql",
+    "../migrations/0020_charger_price_schedules.sql"
+  );
 
 describe("eipaPrices", () => {
   test("takes each pool's cheapest price per kWh", () => {
@@ -173,6 +178,19 @@ describe("pricePattern", () => {
   });
 });
 
+describe("recordSchedules", () => {
+  test("stores changes and drops schedules gone in scope", async () => {
+    const db = createDb();
+    const day = Array.from({ length: 24 }, (_, hour) => (hour < 8 ? 0.2 : 0.4));
+    const flat = Array.from({ length: 24 }, () => 0.3);
+    expect(await recordSchedules(db, "irve", { "irve:A": day, "irve:B": day }, MONDAY)).toBe(2);
+    expect(await recordSchedules(db, "irve", { "irve:A": day, "irve:B": day }, MONDAY)).toBe(0);
+    const inScope = (id) => id !== "irve:B";
+    expect(await recordSchedules(db, "irve", { "irve:A": flat }, MONDAY, { inScope })).toBe(1);
+    expect(await recordSchedules(db, "irve", {}, MONDAY)).toBe(2);
+  });
+});
+
 describe("priceHistory and the API", () => {
   const seed = async () => {
     const db = createDb();
@@ -193,6 +211,19 @@ describe("priceHistory and the API", () => {
     expect(history.cheapHours).toEqual([{ from: 22, to: 6 }]);
     expect(await priceHistory(db, "eipa:2", now)).toBeNull();
     expect(await priceHistory(db, "ocm:1", now)).toBeNull();
+  });
+
+  test("takes the hours of the day from a time-of-use schedule at once", async () => {
+    const db = createDb();
+    await recordPrices(db, "irve", { "irve:A": 0.2 }, MONDAY);
+    const day = Array.from({ length: 24 }, (_, hour) => (hour < 8 ? 0.2 : 0.4));
+    await recordSchedules(db, "irve", { "irve:A": day }, MONDAY);
+    const history = await priceHistory(db, "irve:A", MONDAY + 2 * HOUR);
+    expect(history.pricedHours).toBe(1);
+    expect(history.byHour).toEqual(day);
+    expect(history.cheapHours).toEqual([{ from: 0, to: 8 }]);
+    expect(history.expensiveHours).toEqual([{ from: 8, to: 24 }]);
+    expect(history.byWeekday).toBeNull();
   });
 
   test("answers the first ID with a history", async () => {

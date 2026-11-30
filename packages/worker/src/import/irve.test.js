@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { csvRows } from "../csv.js";
 import { countIrveStatuses } from "../live-status.js";
 import { partOf } from "../partitions.js";
-import { tariffPrice, toChargers } from "./irve.js";
+import { tariffPrice, tariffSchedule, toChargers } from "./irve.js";
 
 const header =
   "id_station_itinerance,nom_station,adresse_station,coordonneesXY,consolidated_latitude,consolidated_longitude,nom_enseigne,nom_operateur,condition_acces,gratuit,tarification,id_pdc_itinerance,puissance_nominale,prise_type_ef,prise_type_2,prise_type_combo_ccs,prise_type_chademo,prise_type_autre,cable_t2_attache";
@@ -99,6 +99,32 @@ describe("tariffPrice", () => {
     const { prices } = await toChargers(rowsOf(csv));
 
     expect(prices).toEqual({ "irve:FRS1": 0.59 });
+  });
+});
+
+describe("tariffSchedule", () => {
+  test("reads the per-kWh price of each hour of the day", () => {
+    const text =
+      "par défaut : 0.5€ par kwh de charge, entre 08:00 et 20:00 : 0.4€ par kwh de charge, 3.75€ par heure d'occupation hors charge, entre 22:30 et 06:00 : 0.2€ par kwh de charge";
+    expect(tariffSchedule(text)).toEqual(
+      Array.from({ length: 24 }, (_, hour) => {
+        if (hour < 6 || hour === 23) {
+          return 0.2;
+        }
+        return hour >= 8 && hour < 20 ? 0.4 : 0.5;
+      })
+    );
+  });
+
+  test("is null without different prices for every hour", () => {
+    expect(tariffSchedule("par défaut : 0.4667€ par kwh de charge")).toBeNull();
+    expect(tariffSchedule("entre 08:00 et 20:00 : 0.3€ par kwh de charge")).toBeNull();
+    expect(
+      tariffSchedule(
+        "entre 08:00 et 20:00 : 0.3€ par kwh de charge, entre 20:00 et 08:00 : 0.3€ par kwh de charge"
+      )
+    ).toBeNull();
+    expect(tariffSchedule("0.59 €/kWh")).toBeNull();
   });
 });
 

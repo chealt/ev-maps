@@ -9,7 +9,7 @@
 // https://transport.data.gouv.fr/datasets/base-nationale-des-irve-infrastructures-de-recharge-pour-vehicules-electriques
 
 import { csvRows } from "../csv.js";
-import { hourOf, recordPrices } from "../charger-prices.js";
+import { hourOf, recordPrices, recordSchedules } from "../charger-prices.js";
 import { deleteUnseen, upsertChargers } from "../db.js";
 import { partOf } from "../partitions.js";
 import { saveSourceMetadata } from "../source-metadata.js";
@@ -41,6 +41,12 @@ const CONNECTOR_FLAGS = [
 // "0.30916667€ par kwh de charge".
 const PRICE_PER_KWH =
   /(\d+(?:[.,]\d+)?)\s*(?:€|eur(?:os?)?\b)?\s*(?:\b(?:TTC|HT)\b\s*)?(?:\/|\bpar\b|\bper\b)\s*kwh/gi;
+
+// A time-of-use tariff's per-kWh prices, generated as "entre 08:00 et
+// 20:00 : 0.30916667€ par kwh de charge, …" or "par défaut : 0.4667€ par
+// kwh de charge" (all day). Idle and per-hour fees aren't per kWh.
+const SCHEDULE_PRICE =
+  /(?:entre (\d{1,2}):(\d{2}) et (\d{1,2}):(\d{2})|par d[ée]faut)\s*:\s*(\d+(?:[.,]\d+)?)\s*€\s*par kwh/gi;
 
 const listJobs = () => Promise.resolve([{ source: SOURCE, area: "FR", priority: 0 }]);
 
@@ -74,6 +80,41 @@ const tariffPrice = (text) => {
   return prices.length ? Math.round(Math.min(...prices) * 10000) / 10000 : null;
 };
 
+// A time-of-use tariff's price per hour of the day (0-23; an hour takes
+// the range its start is in), or null when the text isn't one, leaves
+// hours out, or has the same price all day.
+const tariffSchedule = (text) => {
+  const hours = Array.from({ length: 24 }, () => null);
+  let ranges = 0;
+  const matches = [...(text ?? "").matchAll(SCHEDULE_PRICE)];
+  // The default first, so the ranges override it.
+  matches.sort((a, b) => Number(a[1] !== undefined) - Number(b[1] !== undefined));
+  for (const [, fromHour, fromMinute, toHour, toMinute, number] of matches) {
+    const price = Math.round(Number(number.replace(",", ".")) * 10000) / 10000;
+    if (!Number.isFinite(price)) {
+      return null;
+    }
+    if (fromHour === undefined) {
+      hours.fill(price);
+      continue;
+    }
+    ranges++;
+    const from = Number(fromHour) * 60 + Number(fromMinute);
+    const to = Number(toHour) * 60 + Number(toMinute);
+    for (let hour = 0; hour < 24; hour++) {
+      const start = hour * 60;
+      const inRange = from < to ? start >= from && start < to : start >= from || start < to;
+      if (inRange) {
+        hours[hour] = price;
+      }
+    }
+  }
+  if (!ranges || hours.includes(null) || new Set(hours).size === 1) {
+    return null;
+  }
+  return hours;
+};
+
 // The point's connectors: its power goes to the DC ones, and to an AC one
 // only if the point has no DC connector and the power fits AC.
 const pointConnectors = (row) => {
@@ -99,11 +140,12 @@ const addConnectors = (connectors, row) => {
 
 // Groups the rows (charging points) into chargers, one per station, and maps
 // each point to its station, with the stations' per-kWh prices as
-// { "irve:FRS1": 0.59 }; only the stations of pass `pass`, if given.
+// { "irve:FRS1": 0.59 }, and their time-of-use schedules; only the stations of pass `pass`, if given.
 const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
   const stations = new Map();
   const pointStations = {};
   const prices = {};
+  const schedules = {};
   for await (const row of rows) {
     const id = row.id_station_itinerance;
     if (!id || (pass !== undefined && partOf(id) % passes !== pass)) {
@@ -140,6 +182,11 @@ const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
     if (price !== null) {
       const key = `${SOURCE}:${id}`;
       prices[key] = Math.min(prices[key] ?? Infinity, price);
+      // A station's first point with a schedule gives it.
+      const schedule = schedules[key] ? null : tariffSchedule(row.tarification);
+      if (schedule) {
+        schedules[key] = schedule;
+      }
     }
     station.numberOfPoints++;
     const powerKw = kilowatts(row.puissance_nominale);
@@ -151,7 +198,7 @@ const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
       pointStations[row.id_pdc_itinerance] = id;
     }
   }
-  return { chargers: [...stations.values()], pointStations, prices };
+  return { chargers: [...stations.values()], pointStations, prices, schedules };
 };
 
 const downloadCsv = async (url) => {
@@ -167,13 +214,17 @@ const downloadCsv = async (url) => {
 // (only changes) at the hour the import started.
 const runStep = async (env, job) => {
   const pass = Number(job.cursor ?? 0);
-  const { chargers, pointStations, prices } = await toChargers(await downloadCsv(STATIC_URL), {
-    pass,
-  });
+  const { chargers, pointStations, prices, schedules } = await toChargers(
+    await downloadCsv(STATIC_URL),
+    {
+      pass,
+    }
+  );
   await upsertChargers(env.DB, chargers, job.started_at);
-  const changes = await recordPrices(env.DB, SOURCE, prices, hourOf(job.started_at), {
-    inScope: (chargerId) => partOf(chargerId.slice(SOURCE.length + 1)) % PASSES === pass,
-  });
+  const hour = hourOf(job.started_at);
+  const inScope = (chargerId) => partOf(chargerId.slice(SOURCE.length + 1)) % PASSES === pass;
+  const changes = await recordPrices(env.DB, SOURCE, prices, hour, { inScope });
+  await recordSchedules(env.DB, SOURCE, schedules, hour, { inScope });
   console.log(`Prices: irve pass ${pass} ${changes} changes`);
   await saveSourceMetadata(env.DB, SOURCE, `${POINT_STATIONS_KEY}-${pass}`, pointStations);
   if (pass < PASSES - 1) {
@@ -196,5 +247,6 @@ export {
   listJobs,
   runStep,
   tariffPrice,
+  tariffSchedule,
   toChargers,
 };
