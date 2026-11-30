@@ -73,6 +73,12 @@ Se sceglie invece le notifiche push, salviamo l'iscrizione push del Suo browser
 Apple, e le chiavi per cifrare) e inviamo la notifica, cifrata, tramite quel
 servizio. Cancelliamo l'iscrizione quando disattiva il Suo ultimo avviso push.
 
+Se sceglie gli SMS, salviamo il Suo numero di telefono quando lo conferma con un
+codice che Le inviamo via SMS, e Le inviamo gli avvisi a quel numero. Twilio
+invia il codice e i messaggi. Conserviamo il numero finché non ci chiede di
+cancellarlo o non cancella il Suo account; cancellarlo disattiva i Suoi avvisi
+via SMS.
+
 ### Quando sostiene EV Maps
 
 Quando sostiene EV Maps tramite GitHub Sponsors o Ko-fi, la piattaforma ce lo
@@ -113,6 +119,8 @@ cookie per la lingua scelta. Non usiamo cookie pubblicitari o di analisi.
 - **GitHub, Microsoft e Apple** trattano i Suoi dati quando accede con loro,
   secondo le proprie informative sulla privacy.
 - **Resend, Inc.** invia le email di accesso, per nostro conto.
+- **Twilio Inc.** invia i codici e gli avvisi di prezzo via SMS, per nostro
+  conto.
 
 Alcune di queste società si trovano negli Stati Uniti. I trasferimenti si basano
 sul Data Privacy Framework UE–USA o sulle clausole contrattuali tipo della

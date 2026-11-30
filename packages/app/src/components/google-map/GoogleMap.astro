@@ -4,6 +4,7 @@ import Badge from "@ev-maps/ui/Badge.astro";
 import BadgeList from "@ev-maps/ui/BadgeList.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import Dialog from "@ev-maps/ui/Dialog.astro";
+import Field from "@ev-maps/ui/Field.astro";
 import SegmentedControl from "@ev-maps/ui/SegmentedControl.astro";
 import Switch from "@ev-maps/ui/Switch.astro";
 import Tooltip from "@ev-maps/ui/Tooltip.astro";
@@ -620,9 +621,10 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           </p>
           <figcaption id="price-chart-caption">{page.priceByHour}</figcaption>
         </figure>
-        <!-- The cheap price alert (#474, price-alert.js): emailed or pushed
-             when the price is close to its lowest of the 30 days. The
-             channel shows where Web Push works (#479). -->
+        <!-- The cheap price alert (#474, price-alert.js): emailed, pushed
+             or texted when the price is close to its lowest of the 30 days.
+             The channels show where Web Push works (#479) and SMS is set up
+             (#480); SMS asks for a phone number and its code first. -->
         <div class="price-alert" hidden>
           <Switch class="price-alert-switch">
             <Icon icon={Bell} size="sm" />
@@ -632,12 +634,42 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
             class="price-alert-channel"
             legend={page.priceAlertChannel}
             name="price-alert-channel"
-            options={["email", "push"].map((channel) => ({
+            options={["email", "push", "sms"].map((channel) => ({
               value: channel,
               label: page.priceAlertChannels[channel],
             }))}
             hidden
           />
+          <form class="price-alert-phone" hidden>
+            <Field label={page.priceAlertPhone} size="small">
+              <input
+                class="field-control"
+                name="phone"
+                type="tel"
+                autocomplete="tel"
+                placeholder="+48123456789"
+                required
+              />
+            </Field>
+            <Button type="submit" variant="secondary" size="small">
+              {page.priceAlertSendCode}
+            </Button>
+          </form>
+          <form class="price-alert-code" hidden>
+            <Field label={page.priceAlertCode} size="small">
+              <input
+                class="field-control"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{4,10}"
+                required
+              />
+            </Field>
+            <Button type="submit" variant="secondary" size="small">
+              {page.priceAlertConfirm}
+            </Button>
+          </form>
           <p class="price-alert-status" role="status"></p>
         </div>
       </section>
