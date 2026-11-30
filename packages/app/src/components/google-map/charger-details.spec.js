@@ -32,25 +32,29 @@ test.describe("map", () => {
     await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
   });
 
-  test("moves the map so the details don't cover the charger's pin", async ({ page }) => {
+  // Which pins the details cover, and how far the map pans (beside a side
+  // panel or above a bottom sheet), is unit tested (details-view.test.js);
+  // this checks that opening a charger uses it.
+  test("moves the map so the details don't cover the charger's pin, and not when they don't", async ({
+    page,
+  }) => {
     const map = page.getByRole("region", { name: "EV charging station map" });
     const before = await center(page);
+
+    await map.getByRole("button", { name: "East charger" }).click();
+
+    const east = page.getByRole("complementary", { name: "East charger" });
+    await expect(east).toBeVisible();
+    expect(await center(page)).toEqual(before);
+    // Closed, so it doesn't cover the west charger's pin.
+    await east.getByRole("button", { name: "Close" }).click();
+    await expect(east).toBeHidden();
 
     await map.getByRole("button", { name: "West charger" }).click();
 
     await expect(page.getByRole("complementary", { name: "West charger" })).toBeVisible();
     // The map moved west, towards the charger, so its pin is clear of the panel.
     await expect.poll(async () => (await center(page)).lng).toBeLessThan(before.lng);
-  });
-
-  test("leaves the map as it is when the pin is clear of the details", async ({ page }) => {
-    const map = page.getByRole("region", { name: "EV charging station map" });
-    const before = await center(page);
-
-    await map.getByRole("button", { name: "East charger" }).click();
-
-    await expect(page.getByRole("complementary", { name: "East charger" })).toBeVisible();
-    expect(await center(page)).toEqual(before);
   });
 
   test("a tap on the map closes the charger's details", async ({ page }) => {

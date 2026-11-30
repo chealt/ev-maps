@@ -127,8 +127,9 @@ const languageOf = (url) => {
 
 const canSendEmail = (env) => Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
 
-const sendEmail = async (env, { to, subject, text }) => {
-  const response = await fetch(RESEND_URL, {
+// `fetcher` is fetch, which the tests replace.
+const sendEmail = async (env, { to, subject, text }, fetcher) => {
+  const response = await fetcher(RESEND_URL, {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.RESEND_API_KEY}`,
@@ -146,31 +147,35 @@ const sendEmail = async (env, { to, subject, text }) => {
   }
 };
 
-const sendSignInLink = async (env, { email, url }) => {
+const sendSignInLink = async (env, { email, url }, fetcher = fetch) => {
   if (!canSendEmail(env)) {
     console.log(`Sign-in link for ${email} (no email service configured): ${url}`);
     return;
   }
   const { subject, text } = MESSAGES[languageOf(url)];
-  await sendEmail(env, { to: email, subject, text: text.replace("{url}", url) });
+  await sendEmail(env, { to: email, subject, text: text.replace("{url}", url) }, fetcher);
 };
 
 const fill = (template, values) =>
   template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
 
 // The cheap price alert: `price` and `min` are formatted with their unit.
-const sendPriceAlertEmail = async (env, { email, lang, charger, price, min, url }) => {
+const sendPriceAlertEmail = async (
+  env,
+  { email, lang, charger, price, min, url },
+  fetcher = fetch
+) => {
   const messages = PRICE_ALERT_MESSAGES[lang] ?? PRICE_ALERT_MESSAGES.en;
   const values = { charger, price, min, url };
   if (!canSendEmail(env)) {
     console.log(`Price alert for ${email} (no email service configured): ${charger} ${price}`);
     return;
   }
-  await sendEmail(env, {
-    to: email,
-    subject: fill(messages.subject, values),
-    text: fill(messages.text, values),
-  });
+  await sendEmail(
+    env,
+    { to: email, subject: fill(messages.subject, values), text: fill(messages.text, values) },
+    fetcher
+  );
 };
 
 const MESSAGES_LANGUAGES = Object.keys(MESSAGES).sort();

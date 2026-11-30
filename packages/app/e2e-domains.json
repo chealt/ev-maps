@@ -46,6 +46,8 @@
         "packages/app/src/lib/maps-app.js",
         "packages/app/src/components/maps-app-picker/**",
         "packages/app/src/i18n/*/map.js",
+        "packages/app/src/lib/manifest.js",
+        "packages/app/src/lib/manifest.test.js",
         "packages/app/public/**"
       ],
       "tests": [
@@ -59,7 +61,6 @@
         "price-history",
         "open-in-maps",
         "nearby",
-        "manifest",
         "report-change",
         "report-unavailable",
         "favorites",

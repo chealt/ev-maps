@@ -1,13 +1,14 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
 import { testD1 } from "../test-d1.js";
 import { upsertChargers } from "../db.js";
 
 // The Overpass answers, and the queries asked: a runStep's fetchOverpass is
-// replaced with this.
+// replaced with this. Each test starts with none asked, no elements and no
+// refusals, so a test that fails half-way leaves nothing to the next.
 const overpassQueries = [];
-let overpassElements = [];
+let overpassElements;
 // Queries this says no to fail, as an overloaded mirror would.
-let overpassRefuses = () => false;
+let overpassRefuses;
 mock.module("./openstreetmap.js", () => ({
   fetchOverpass: async (query) => {
     overpassQueries.push(query);
@@ -19,6 +20,19 @@ mock.module("./openstreetmap.js", () => ({
 }));
 
 const { doneQuadrants, listJobs, runStep, SOURCE } = await import("./amenities.js");
+
+// The clock is fixed: listJobs lists at most daily (by Date.now()).
+const NOW = Date.UTC(2026, 10, 24, 12);
+const DAY_MS = 24 * 60 * 60 * 1000;
+beforeEach(() => {
+  setSystemTime(new Date(NOW));
+  overpassQueries.length = 0;
+  overpassElements = [];
+  overpassRefuses = () => false;
+});
+afterEach(() => {
+  setSystemTime();
+});
 
 const db = () => {
   const database = testD1(
@@ -58,7 +72,7 @@ describe("amenities listJobs", () => {
         // A quiet cell in the Gobi: a single charger.
         charger("quiet-1", 43.5, 100.5),
       ],
-      Date.now()
+      NOW
     );
 
     const jobs = await listJobs(env);
@@ -85,7 +99,9 @@ describe("amenities listJobs", () => {
     )
       .bind(SOURCE, "47,19")
       .run();
-    await env.DB.prepare("DELETE FROM source_metadata WHERE source = ?").bind(SOURCE).run();
+    // Not again the same day.
+    expect(await listJobs(env)).toEqual([]);
+    setSystemTime(new Date(NOW + DAY_MS));
     await listJobs(env);
     const priorities = await env.DB.prepare(
       "SELECT area, priority, cursor FROM import_jobs WHERE source = ? ORDER BY area"
@@ -113,8 +129,7 @@ describe("amenities runStep", () => {
 
   test("looks up a sparse cell in one step, and writes only changed masks", async () => {
     const env = { DB: db() };
-    await upsertChargers(env.DB, [charger("1", 47.1, 19.1), charger("2", 47.2, 19.2)], Date.now());
-    overpassQueries.length = 0;
+    await upsertChargers(env.DB, [charger("1", 47.1, 19.1), charger("2", 47.2, 19.2)], NOW);
     overpassElements = toiletAt(47.1001, 19.1001);
 
     const result = await runStep(env, { source: SOURCE, area: "47,19", cursor: null });
@@ -141,11 +156,8 @@ describe("amenities runStep", () => {
         // In the cell's north-east quadrant.
         charger("far", 47.9, 19.9),
       ],
-      Date.now()
+      NOW
     );
-    overpassQueries.length = 0;
-    overpassElements = [];
-    overpassRefuses = () => false;
     return env;
   };
   const unchecked = async (env) =>

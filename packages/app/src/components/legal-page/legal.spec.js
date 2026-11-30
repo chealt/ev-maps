@@ -57,14 +57,8 @@ test.describe("legal", () => {
     await expect(page).toHaveURL("/pl/");
   });
 
-  test("keeps AI crawlers out, and every crawler out of the API", async ({ request }) => {
-    const robots = await (await request.get("/robots.txt")).text();
-
-    for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "PerplexityBot"]) {
-      expect(robots).toContain(`User-agent: ${bot}`);
-    }
-    expect(robots).toMatch(/User-agent: \*\nDisallow: \/api\//);
-    // Every page asks not to be used for AI.
+  // What robots.txt lets crawlers do is unit tested (robots.test.js).
+  test("asks on every page not to be used for AI", async ({ request }) => {
     expect(await (await request.get("/en/")).text()).toContain(
       '<meta name="robots" content="noai, noimageai">'
     );
