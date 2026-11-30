@@ -252,6 +252,7 @@ const map = {
     chargerFavorite: "{name}, preferito",
     chargerFavoriteAllBusy: "{name}, preferito, tutti i punti occupati",
     chargerFavoriteOutOfService: "{name}, preferito, fuori servizio",
+    chargerPrivate: "{name}, accesso privato",
     pointsFree: {
       one: "{available} di {count} punto libero",
       other: "{available} di {count} punti liberi",
