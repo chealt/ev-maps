@@ -112,26 +112,37 @@ test.describe("map", () => {
       permissions: ["geolocation"],
     });
 
-    test("locates the user on load, again with Locate Me, but not over where they left the map", async ({
-      page,
-    }) => {
-      await expect.poll(() => mapState(page)).toEqual({ center: userLocation, zoom: 14 });
-      await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
-      await expect.poll(() => loadedChargersAround(userLocation)).toBe(true);
+    test(
+      "locates the user on load, with a pin, again with Locate Me, but not over where they left the map",
+      { tag: "@ui" },
+      async ({ page }, testInfo) => {
+        await expect.poll(() => mapState(page)).toEqual({ center: userLocation, zoom: 14 });
+        await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
+        await expect.poll(() => loadedChargersAround(userLocation)).toBe(true);
 
-      // Locate Me brings the map back to the user.
-      await page.evaluate(() => window.__fakeMap.setCenter({ lat: 0, lng: 0 }));
-      await page.getByRole("button", { name: "Locate Me" }).click();
-      await expect.poll(() => mapState(page)).toEqual({ center: userLocation, zoom: 14 });
+        // The user's location has a pin, once.
+        const userPin = page.locator(".user-location-marker");
+        await expect(userPin).toHaveCount(1);
+        await expect(page.getByRole("button", { name: "Your location" })).toBeVisible();
+        await captureUi(page, testInfo, "the user's location pin");
 
-      // Left elsewhere, the map reopens there, not at the user.
-      const newYork = { lat: 40.73, lng: -73.99 };
-      await page.evaluate((center) => window.__fakeMap.setCenter(center), newYork);
-      await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
-      await page.reload();
-      await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
-      expect(await mapState(page)).toEqual({ center: newYork, zoom: 14 });
-    });
+        // Locate Me brings the map back to the user.
+        await page.evaluate(() => window.__fakeMap.setCenter({ lat: 0, lng: 0 }));
+        await page.getByRole("button", { name: "Locate Me" }).click();
+        await expect.poll(() => mapState(page)).toEqual({ center: userLocation, zoom: 14 });
+        await expect(userPin).toHaveCount(1);
+
+        // Left elsewhere, the map reopens there, not at the user.
+        const newYork = { lat: 40.73, lng: -73.99 };
+        await page.evaluate((center) => window.__fakeMap.setCenter(center), newYork);
+        await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
+        await page.reload();
+        await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
+        expect(await mapState(page)).toEqual({ center: newYork, zoom: 14 });
+        // Not located again, so no pin.
+        await expect(userPin).toHaveCount(0);
+      }
+    );
   });
 
   // An older version's saved location is unit tested (saved-state.test.js).

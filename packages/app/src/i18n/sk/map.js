@@ -196,6 +196,7 @@ const map = {
     locationTimeout: "Časový limit zisťovania polohy vypršal",
     locationUnsupported: "Tento prehliadač nepodporuje zisťovanie polohy",
     locationFailed: "Vašu polohu sa nepodarilo zistiť",
+    yourLocation: "Vaša poloha",
     chargerCount: {
       one: "{count} nabíjačka",
       few: "{count} nabíjačky",

@@ -193,6 +193,7 @@ const map = {
     locationTimeout: "O pedido de localização excedeu o tempo limite",
     locationUnsupported: "A geolocalização não é suportada por este navegador",
     locationFailed: "Não foi possível determinar a sua localização",
+    yourLocation: "A sua localização",
     chargerCount: {
       one: "{count} carregador",
       other: "{count} carregadores",

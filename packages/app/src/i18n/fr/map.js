@@ -195,6 +195,7 @@ const map = {
     locationTimeout: "La demande de localisation a expiré",
     locationUnsupported: "Ce navigateur ne prend pas en charge la géolocalisation",
     locationFailed: "Impossible de déterminer ta position",
+    yourLocation: "Ta position",
     chargerCount: {
       one: "{count} borne de recharge",
       other: "{count} bornes de recharge",

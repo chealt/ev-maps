@@ -191,6 +191,7 @@ const map = {
     locationTimeout: "Anmodningen om placering fik timeout",
     locationUnsupported: "Denne browser understøtter ikke geolokation",
     locationFailed: "Din placering kunne ikke bestemmes",
+    yourLocation: "Din placering",
     chargerCount: {
       one: "{count} ladestander",
       other: "{count} ladestandere",

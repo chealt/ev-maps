@@ -191,6 +191,7 @@ const map = {
     locationTimeout: "Forespørselen om posisjon tok for lang tid",
     locationUnsupported: "Denne nettleseren støtter ikke posisjonering",
     locationFailed: "Kunne ikke fastslå posisjonen din",
+    yourLocation: "Posisjonen din",
     chargerCount: {
       one: "{count} ladestasjon",
       other: "{count} ladestasjoner",

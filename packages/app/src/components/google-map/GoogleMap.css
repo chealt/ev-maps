@@ -46,6 +46,7 @@ ev-google-map {
   --cluster-ring-width: 0.375rem;
   --marker-tip-offset: -0.207;
   --marker-active-scale: 1.2;
+  --user-location-size: 1.25rem;
 
   display: block;
   position: absolute;
@@ -477,6 +478,20 @@ ev-google-map {
     outline: var(--border-width-thick) solid var(--color-primary);
     outline-offset: var(--border-width);
   }
+}
+
+/* The user's location: a dot centered on it (a marker's content sits above
+   its position, so it moves down by half its height). */
+.user-location-marker {
+  display: block;
+  box-sizing: border-box;
+  width: var(--user-location-size);
+  height: var(--user-location-size);
+  border: var(--border-width-marker) solid var(--color-surface);
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: var(--shadow-md);
+  transform: translateY(50%);
 }
 
 /* Clusters of nearby chargers */
