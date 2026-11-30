@@ -27,6 +27,14 @@ const { data, failed } = Astro.props.pageData;
 const recent: any[] = data?.recent ?? [];
 const runs: any[] = data?.runs ?? [];
 const charger = data?.charger ?? null;
+const alerts = data?.alerts ?? null;
+const CHANNELS = ["email", "push", "sms", "whatsapp"];
+const channelLabels: Record<string, string> = {
+  email: page.adminPriceAlertsEmail,
+  push: page.adminPriceAlertsPush,
+  sms: page.adminPriceAlertsSms,
+  whatsapp: page.adminPriceAlertsWhatsApp,
+};
 // A Monday, for the weekdays' names (0 is Monday, as the Worker counts).
 const MONDAY = Date.UTC(2026, 10, 2);
 
@@ -238,4 +246,62 @@ const summary = failed
       </section>
     )}
   </section>
+
+  {alerts && (
+    <section class="alerts" aria-labelledby="admin-price-alerts-title">
+      <h2 class="section-title" id="admin-price-alerts-title">
+        {page.adminPriceAlerts}
+      </h2>
+      <dl class="totals">
+        <Stat
+          class="alerts-users"
+          label={page.adminPriceAlertsUsers}
+          value={number(alerts.users)}
+        />
+        <Stat
+          class="alerts-notified-today"
+          label={page.adminPriceAlertsNotifiedToday}
+          value={number(alerts.notifiedToday)}
+        />
+        {CHANNELS.map((channel) => (
+          <Stat label={channelLabels[channel]} value={number(alerts.byChannel?.[channel] ?? 0)} />
+        ))}
+      </dl>
+      {alerts.alerts.length > 0 ? (
+        <Table density="compact" class="alert-list">
+          <thead>
+            <tr>
+              <th scope="col">{page.adminPriceAlertsUserColumn}</th>
+              <th scope="col">{page.adminPricesChargerColumn}</th>
+              <th scope="col">{page.adminPriceAlertsChannelColumn}</th>
+              <th scope="col">{page.adminPriceAlertsLanguageColumn}</th>
+              <th scope="col">{page.adminPriceAlertsSetColumn}</th>
+              <th scope="col">{page.adminPriceAlertsNotifiedColumn}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {alerts.alerts.map((alert: any) => (
+              <tr>
+                <th scope="row">{alert.email ?? "–"}</th>
+                <td>
+                  <a href={`?charger=${encodeURIComponent(alert.chargerId)}`}>
+                    {alert.chargerName ?? alert.chargerId}
+                  </a>
+                  {alert.chargerName && <span class="charger-id">{alert.chargerId}</span>}
+                </td>
+                <td>{channelLabels[alert.channel] ?? alert.channel}</td>
+                <td>{alert.lang}</td>
+                <td>{formatTime(alert.createdAt)}</td>
+                <td>
+                  {alert.notifiedAt ? formatTime(alert.notifiedAt) : page.adminPriceAlertsNever}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      ) : (
+        <EmptyState class="empty">{messages.adminNoPriceAlerts}</EmptyState>
+      )}
+    </section>
+  )}
 </ev-admin-prices>

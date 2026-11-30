@@ -254,7 +254,59 @@ const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
   return sent;
 };
 
+// The admin page's alerts (#501): each alert, newest first, with its user's
+// email, and the totals: alerts per channel, users with an alert, and the
+// notifications sent today (UTC; an alert notifies at most once a day).
+const ADMIN_ALERTS_PATH = "/api/admin/price-alerts";
+const MAX_ADMIN_ALERTS = 200;
+const listAdminPriceAlerts = async (db, now = Date.now()) => {
+  const [{ results }, { results: channels }, users, notifiedToday] = await Promise.all([
+    db
+      .prepare(
+        `SELECT a.charger_id, a.charger_name, a.channel, a.lang, a.created_at, a.notified_at,
+           u.email
+         FROM price_alerts a LEFT JOIN "user" u ON u.id = a.user_id
+         ORDER BY a.created_at DESC, a.charger_id, a.channel LIMIT ?`
+      )
+      .bind(MAX_ADMIN_ALERTS)
+      .all(),
+    db.prepare("SELECT channel, COUNT(*) AS count FROM price_alerts GROUP BY channel").all(),
+    db.prepare("SELECT COUNT(DISTINCT user_id) AS count FROM price_alerts").first(),
+    db
+      .prepare("SELECT COUNT(*) AS count FROM price_alerts WHERE notified_at >= ?")
+      .bind(startOfDay(now))
+      .first(),
+  ]);
+  const byChannel = Object.fromEntries(CHANNELS.map((channel) => [channel, 0]));
+  for (const row of channels) {
+    byChannel[row.channel] = row.count;
+  }
+  return {
+    total: channels.reduce((sum, row) => sum + row.count, 0),
+    byChannel,
+    users: users?.count ?? 0,
+    notifiedToday: notifiedToday?.count ?? 0,
+    alerts: results.map((row) => ({
+      email: row.email,
+      chargerId: row.charger_id,
+      chargerName: row.charger_name,
+      channel: row.channel,
+      lang: row.lang,
+      createdAt: row.created_at,
+      notifiedAt: row.notified_at,
+    })),
+  };
+};
+
 const routes = [
+  {
+    name: "admin-price-alerts",
+    limiter: "ADMIN_LIMITER",
+    signedIn: true,
+    admin: true,
+    matches: (request, url) => request.method === "GET" && url.pathname === ADMIN_ALERTS_PATH,
+    handle: async ({ env }) => json(await listAdminPriceAlerts(env.DB)),
+  },
   {
     name: "price alerts",
     limiter: "FAVORITES_LIMITER",
@@ -268,6 +320,7 @@ export {
   FREE_LIMIT,
   MONTHLY_SPONSOR_LIMIT,
   isCheap,
+  listAdminPriceAlerts,
   notifyCheapPrices,
   priceAlertsResponse,
   routes,

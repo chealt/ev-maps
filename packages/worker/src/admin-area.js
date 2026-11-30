@@ -11,6 +11,7 @@ import { performancePage } from "@ev-maps/admin/performance-stats.js";
 import { createTestReports } from "@ev-maps/admin/test-reports.js";
 import { createUsage } from "@ev-maps/admin/usage.js";
 import { chargerParam, listAdminPrices } from "./charger-prices.js";
+import { listAdminPriceAlerts } from "./price-alerts.js";
 import { listAdminFlags } from "./charger-unavailability.js";
 import { listAdminReports } from "./charger-reports.js";
 import { listAdminSuggestions } from "./charger-suggestions.js";
@@ -91,9 +92,16 @@ const admin = createAdminArea({
       data: (env) => listAdminFlags(env.DB),
     },
     {
-      // The price history (#463), with ?charger='s, rendered on the server.
+      // The price history (#463), with ?charger='s, and the cheap price
+      // alerts (#501), rendered on the server.
       path: "prices",
-      data: (env, url) => listAdminPrices(env.DB, chargerParam(url)),
+      data: async (env, url) => {
+        const [prices, alerts] = await Promise.all([
+          listAdminPrices(env.DB, chargerParam(url)),
+          listAdminPriceAlerts(env.DB),
+        ]);
+        return { ...prices, alerts };
+      },
     },
     {
       // The charger reports, rendered on the server: ?status= pending (the
