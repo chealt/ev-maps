@@ -46,8 +46,9 @@ gh api 'repos/chealt/ev-maps/issues?state=open&per_page=100' --jq '.[]
 The daily "AI: implement issues" workflow
 (`.github/workflows/implement-issues.yml`) picks issues the same way, with
 `scripts/pick-issue.sh`: unassigned issues without a linked pull request,
-not parents with open sub-issues. It assigns the issue it takes; assign
-yourself to keep it off an issue.
+not parents with open sub-issues, and only issues the repository's owner,
+members or collaborators opened (pi also reads only their comments). It
+assigns the issue it takes; assign yourself to keep it off an issue.
 
 ## Working with pi
 
