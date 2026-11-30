@@ -204,6 +204,7 @@ const map = {
     locationTimeout: "Časový limit zjišťování polohy vypršel",
     locationUnsupported: "Tento prohlížeč nepodporuje zjišťování polohy",
     locationFailed: "Vaši polohu se nepodařilo zjistit",
+    yourLocation: "Vaše poloha",
     chargerCount: {
       one: "{count} nabíječka",
       few: "{count} nabíječky",
@@ -269,6 +270,7 @@ const map = {
     chargerFavorite: "{name}, oblíbená",
     chargerFavoriteAllBusy: "{name}, oblíbená, všechny body obsazené",
     chargerFavoriteOutOfService: "{name}, oblíbená, mimo provoz",
+    chargerPrivate: "{name}, soukromý přístup",
     pointsFree: {
       one: "Volné: {available} z {count} bodu",
       few: "Volné: {available} z {count} bodů",

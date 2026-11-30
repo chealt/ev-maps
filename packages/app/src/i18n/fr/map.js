@@ -203,6 +203,7 @@ const map = {
     locationTimeout: "La demande de localisation a expiré",
     locationUnsupported: "Ce navigateur ne prend pas en charge la géolocalisation",
     locationFailed: "Impossible de déterminer ta position",
+    yourLocation: "Ta position",
     chargerCount: {
       one: "{count} borne de recharge",
       other: "{count} bornes de recharge",
@@ -265,6 +266,7 @@ const map = {
     chargerFavorite: "{name}, favori",
     chargerFavoriteAllBusy: "{name}, favori, tous les points occupés",
     chargerFavoriteOutOfService: "{name}, favori, hors service",
+    chargerPrivate: "{name}, accès privé",
     pointsFree: {
       one: "{available} point libre sur {count}",
       other: "{available} points libres sur {count}",

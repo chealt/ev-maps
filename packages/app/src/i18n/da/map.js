@@ -199,6 +199,7 @@ const map = {
     locationTimeout: "Anmodningen om placering fik timeout",
     locationUnsupported: "Denne browser understøtter ikke geolokation",
     locationFailed: "Din placering kunne ikke bestemmes",
+    yourLocation: "Din placering",
     chargerCount: {
       one: "{count} ladestander",
       other: "{count} ladestandere",
@@ -260,6 +261,7 @@ const map = {
     chargerFavorite: "{name}, favorit",
     chargerFavoriteAllBusy: "{name}, favorit, alle ladepunkter optaget",
     chargerFavoriteOutOfService: "{name}, favorit, ude af drift",
+    chargerPrivate: "{name}, privat adgang",
     pointsFree: {
       one: "{available} af {count} ladepunkt ledigt",
       other: "{available} af {count} ladepunkter ledige",

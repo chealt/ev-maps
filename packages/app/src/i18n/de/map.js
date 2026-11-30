@@ -202,6 +202,7 @@ const map = {
     locationTimeout: "Zeitüberschreitung bei der Standortabfrage",
     locationUnsupported: "Dieser Browser unterstützt keine Standortbestimmung",
     locationFailed: "Dein Standort konnte nicht ermittelt werden",
+    yourLocation: "Dein Standort",
     chargerCount: {
       one: "{count} Ladestation",
       other: "{count} Ladestationen",
@@ -263,6 +264,7 @@ const map = {
     chargerFavorite: "{name}, Favorit",
     chargerFavoriteAllBusy: "{name}, Favorit, alle Ladepunkte belegt",
     chargerFavoriteOutOfService: "{name}, Favorit, außer Betrieb",
+    chargerPrivate: "{name}, privater Zugang",
     pointsFree: {
       one: "{available} von {count} Ladepunkt frei",
       other: "{available} von {count} Ladepunkten frei",

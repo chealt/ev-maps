@@ -198,6 +198,7 @@ const map = {
     locationTimeout: "Location request timed out",
     locationUnsupported: "Geolocation is not supported by this browser",
     locationFailed: "Unable to determine your location",
+    yourLocation: "Your location",
     chargerCount: {
       one: "{count} EV charger",
       other: "{count} EV chargers",
@@ -259,6 +260,7 @@ const map = {
     chargerFavorite: "{name}, favorite",
     chargerFavoriteAllBusy: "{name}, favorite, all points busy",
     chargerFavoriteOutOfService: "{name}, favorite, out of service",
+    chargerPrivate: "{name}, private access",
     pointsFree: {
       one: "{available} of {count} point free",
       other: "{available} of {count} points free",

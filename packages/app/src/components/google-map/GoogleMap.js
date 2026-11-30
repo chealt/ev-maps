@@ -95,6 +95,12 @@ const operatorLine = (operator) => {
   return [before, button, after];
 };
 
+// The access values (packages/worker/src/charger-values.js) of chargers
+// the public can't use: their pins show a lock (#486).
+const PRIVATE_ACCESS = new Set(["private", "restricted", "private-notice"]);
+
+const isPrivate = (charger) => PRIVATE_ACCESS.has(charger.access);
+
 const formatDetails = ({ operator, access, usageCost, free, status, numberOfPoints }) => {
   const cost = free ? freeLabel() : usageCost;
   return [
@@ -809,6 +815,9 @@ class GoogleMapElement extends HTMLElement {
       marker.map = this.map;
     }
     this.savedPlacesLayer?.moveTo(this.map);
+    if (this.userLocationMarker) {
+      this.userLocationMarker.map = this.map;
+    }
   }
 
   // The saved places' pins: signed in, unless turned off in the account
@@ -832,6 +841,22 @@ class GoogleMapElement extends HTMLElement {
     await this.mapReady;
     this.map.setCenter({ lat, lng });
     this.map.setZoom(this.locatedZoom);
+    await this.showUserLocation({ lat, lng });
+  }
+
+  // The user's location, once shared, as a dot on the map (moved when they
+  // locate again).
+  async showUserLocation(position) {
+    const { AdvancedMarkerElement } = await this.maps.importLibrary("marker");
+    this.userLocationMarker ??= new AdvancedMarkerElement({
+      map: this.map,
+      position,
+      title: message("yourLocation"),
+      content: this.cloneTemplate(".user-location-marker-template"),
+      // Below the chargers' and the saved places' pins.
+      zIndex: -2,
+    });
+    this.userLocationMarker.position = position;
   }
 
   toggleFilters() {
@@ -2033,7 +2058,8 @@ class GoogleMapElement extends HTMLElement {
   // While the charger's live statuses (already loaded) say none of its
   // points is free: yellow if they're busy, red if out of service, like the
   // points in the details; pink with a heart for a favorite; and all of it
-  // in the pin's name.
+  // in the pin's name. A private charger's pin has a lock instead of the
+  // bolt, and says so in its name too.
   showMarkerAvailability(marker) {
     const charger = this.chargersByMarker.get(marker);
     const ids = liveStatusIds(charger);
@@ -2042,10 +2068,12 @@ class GoogleMapElement extends HTMLElement {
     marker.content?.classList.toggle("all-busy", state === "busy");
     marker.content?.classList.toggle("none-free", state === "out-of-service");
     marker.content?.classList.toggle("favorite", favorite);
+    marker.content?.classList.toggle("private", isPrivate(charger));
     const name = chargerName(charger);
     const suffix = { busy: "AllBusy", "out-of-service": "OutOfService" }[state] ?? "";
     const key = favorite ? `chargerFavorite${suffix}` : suffix && `charger${suffix}`;
-    marker.title = key ? message(key, { name }) : name;
+    const title = key ? message(key, { name }) : name;
+    marker.title = isPrivate(charger) ? message("chargerPrivate", { name: title }) : title;
   }
 
   // Signed in, loads the live statuses of the chargers pinned on the map

@@ -199,6 +199,7 @@ const map = {
     locationTimeout: "Richiesta di posizione scaduta",
     locationUnsupported: "La geolocalizzazione non è supportata da questo browser",
     locationFailed: "Impossibile determinare la Sua posizione",
+    yourLocation: "La Sua posizione",
     chargerCount: {
       one: "{count} colonnina",
       other: "{count} colonnine",
@@ -260,6 +261,7 @@ const map = {
     chargerFavorite: "{name}, preferito",
     chargerFavoriteAllBusy: "{name}, preferito, tutti i punti occupati",
     chargerFavoriteOutOfService: "{name}, preferito, fuori servizio",
+    chargerPrivate: "{name}, accesso privato",
     pointsFree: {
       one: "{available} di {count} punto libero",
       other: "{available} di {count} punti liberi",
