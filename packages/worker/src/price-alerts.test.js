@@ -15,6 +15,7 @@ const environment = () => {
     "../migrations/0002_auth.sql",
     "../migrations/0013_sponsorships.sql",
     "../migrations/0014_charger_prices.sql",
+    "../migrations/0020_charger_price_schedules.sql",
     "../migrations/0016_price_alerts.sql",
     "../migrations/0017_push_subscriptions.sql"
   );

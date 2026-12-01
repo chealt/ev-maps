@@ -127,6 +127,42 @@ const recordPrices = async (db, source, prices, hour, { inScope = () => true } =
   return changes.length;
 };
 
+// Stores the source's time-of-use schedules ({ id: [24 prices] }) where
+// they changed, and drops those gone (of the chargers in scope).
+const recordSchedules = async (db, source, schedules, hour, { inScope = () => true } = {}) => {
+  const { results } = await db
+    .prepare("SELECT charger_id, hours FROM charger_price_schedules WHERE source = ?")
+    .bind(source)
+    .all();
+  const latest = new Map(results.map((row) => [row.charger_id, row.hours]));
+  const changed = Object.entries(schedules)
+    .map(([id, hours]) => [id, JSON.stringify(hours)])
+    .filter(([id, hours]) => latest.get(id) !== hours);
+  const gone = [...latest.keys()].filter((id) => !(id in schedules) && inScope(id));
+  const statements = [
+    ...chunked(changed, ROWS_PER_INSERT).map((rows) =>
+      db
+        .prepare(
+          `INSERT INTO charger_price_schedules (charger_id, source, hours, recorded_at) VALUES ${rows
+            .map(() => "(?, ?, ?, ?)")
+            .join(", ")}
+           ON CONFLICT (charger_id) DO UPDATE SET
+             hours = excluded.hours, recorded_at = excluded.recorded_at`
+        )
+        .bind(...rows.flatMap(([id, hours]) => [id, source, hours, hour]))
+    ),
+    ...chunked(gone, 100).map((ids) =>
+      db
+        .prepare(
+          `DELETE FROM charger_price_schedules WHERE charger_id IN (${ids.map(() => "?").join(", ")})`
+        )
+        .bind(...ids)
+    ),
+  ];
+  await runBatches(db, statements);
+  return changed.length + gone.length;
+};
+
 // Drops changes older than RETENTION_DAYS, but never a charger's latest:
 // it's still its price.
 const cleanUpPrices = (db, now = Date.now()) =>
@@ -281,6 +317,26 @@ const pricePattern = (hours, from, timeZone) => {
   };
 };
 
+// The pattern's hours of the day from a time-of-use schedule: its prices,
+// and the hours much cheaper or pricier than the schedule's average.
+const schedulePattern = (schedule) => {
+  const usual = mean(schedule);
+  const levels = schedule.map((value) => levelOf(value, usual));
+  return {
+    byHour: schedule.map(round),
+    cheapHours: hourRanges(levels, "lower"),
+    expensiveHours: hourRanges(levels, "higher"),
+  };
+};
+
+const scheduleOf = async (db, chargerId) => {
+  const row = await db
+    .prepare("SELECT hours FROM charger_price_schedules WHERE charger_id = ?")
+    .bind(chargerId)
+    .first();
+  return row ? JSON.parse(row.hours) : null;
+};
+
 // The charger's changes from `from` on, and the one before.
 const changesOf = async (db, chargerId, from) => {
   const [{ results: changes }, before] = await Promise.all([
@@ -318,7 +374,10 @@ const priceHistory = async (db, chargerId, now = Date.now()) => {
   }
   const to = Math.min(run.recorded_at, hourOf(now));
   const from = to - (PATTERN_DAYS * 24 - 1) * HOUR_MS;
-  const { changes, before } = await changesOf(db, chargerId, from);
+  const [{ changes, before }, schedule] = await Promise.all([
+    changesOf(db, chargerId, from),
+    scheduleOf(db, chargerId),
+  ]);
   if (!changes.length && !before) {
     return null;
   }
@@ -341,6 +400,8 @@ const priceHistory = async (db, chargerId, now = Date.now()) => {
       price: change.price,
     })),
     ...pattern,
+    // A time-of-use tariff states its hours: no need to wait for them.
+    ...(schedule ? schedulePattern(schedule) : {}),
   };
 };
 
@@ -448,5 +509,7 @@ export {
   pricePattern,
   pricesResponse,
   recordPrices,
+  recordSchedules,
   routes,
+  schedulePattern,
 };
