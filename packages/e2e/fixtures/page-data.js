@@ -33,9 +33,9 @@ const CHARGER_REPORTS_PAGE = /\/admin\/chargers\/reports\/(\?.*)?$/;
 // The admin overview, /{lang}/admin/, with its dashboard.
 const OVERVIEW_PAGE = /\/(en|pl|hu|es|de|fr|sk|cs|nb|sv|pt|it|da)\/admin\/(\?.*)?$/;
 
-// The admin charger suggestions page, /{lang}/admin/suggestions/ with any
-// query.
-const SUGGESTIONS_PAGE = /\/admin\/suggestions\/(\?.*)?$/;
+// The admin charger suggestions page, /{lang}/admin/chargers/suggestions/
+// with any query.
+const SUGGESTIONS_PAGE = /\/admin\/chargers\/suggestions\/(\?.*)?$/;
 
 // The admin usage page, /{lang}/admin/usage/ with any query.
 const USAGE_PAGE = /\/admin\/usage\/(\?.*)?$/;

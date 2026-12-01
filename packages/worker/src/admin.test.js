@@ -594,6 +594,9 @@ describe("the charger pages' old URLs (#534)", () => {
     expect(moved("/pl/admin/charger-reports/?status=all")).toBe(
       "https://ev.chealt.com/pl/admin/chargers/reports/?status=all"
     );
+    expect(moved("/hu/admin/suggestions/?status=all")).toBe(
+      "https://ev.chealt.com/hu/admin/chargers/suggestions/?status=all"
+    );
     expect(moved("/en/admin/unavailability/")).toBe(
       "https://ev.chealt.com/en/admin/chargers/unavailability/"
     );

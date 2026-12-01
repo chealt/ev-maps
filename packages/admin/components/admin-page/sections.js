@@ -21,9 +21,9 @@ const ADMIN_GROUPS = [
           { id: "prices", path: "prices", label: "adminChargersPrices" },
           { id: "changes", path: "changes", label: "adminChargersChanges" },
           { id: "alerts", path: "alerts", label: "adminPriceAlerts" },
+          { id: "suggestions", path: "suggestions", label: "adminSuggestions" },
         ],
       },
-      { id: "suggestions", path: "suggestions", label: "adminSuggestions", icon: "MapPinPlus" },
     ],
   },
   {

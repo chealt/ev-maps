@@ -134,7 +134,7 @@ const admin = createAdminArea({
     },
     {
       // The charger suggestions, rendered on the server, with ?status= too.
-      path: "suggestions",
+      path: "chargers/suggestions",
       data: (env, url) => listAdminSuggestions(env.DB, reviewStatusUrl(url)),
     },
     {
@@ -190,6 +190,7 @@ const MOVED_PAGES = {
   "prices/charger/": { to: "chargers/charger/", rename: { charger: "id" } },
   "charger-reports/": { to: "chargers/reports/" },
   "unavailability/": { to: "chargers/unavailability/" },
+  "suggestions/": { to: "chargers/suggestions/" },
 };
 const movedPagePath = new RegExp(
   `^/(${LOCALES.join("|")})/admin/(${Object.keys(MOVED_PAGES).join("|")})$`

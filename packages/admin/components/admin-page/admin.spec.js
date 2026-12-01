@@ -181,9 +181,7 @@ test.describe("admin", () => {
         "page"
       );
       await expect(engineering.getByRole("link", { name: "Test reports" })).toBeVisible();
-      await expect(nav.getByRole("region", { name: "Community" })).toContainText(
-        "Suggested chargers"
-      );
+      await expect(nav.getByRole("region", { name: "Community" })).toContainText("Chargers");
       await expect(page.locator(".breadcrumb")).toHaveText(/Engineering\s*Errors/);
       await expect(page.getByRole("status")).toHaveText("Signed in as grace@chealt.com");
       await captureUi(page, testInfo, "admin navigation");
