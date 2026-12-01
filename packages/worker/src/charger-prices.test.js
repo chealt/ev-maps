@@ -97,7 +97,7 @@ describe("recordPrices", () => {
 
   test("cleans up old changes but keeps each charger's latest", async () => {
     const db = createDb();
-    const old = MONDAY - 100 * 24 * HOUR;
+    const old = MONDAY - 400 * 24 * HOUR;
     await recordPrices(db, "eipa", { "eipa:1": 2, "eipa:2": 3 }, old);
     await recordPrices(db, "eipa", { "eipa:1": 2.5, "eipa:2": 3 }, old + HOUR);
     await cleanUpPrices(db, MONDAY);
@@ -106,6 +106,18 @@ describe("recordPrices", () => {
     ).toEqual([
       { charger_id: "eipa:1", price: 2.5 },
       { charger_id: "eipa:2", price: 3 },
+    ]);
+  });
+
+  test("keeps changes for a year", async () => {
+    const db = createDb();
+    const old = MONDAY - 300 * 24 * HOUR;
+    await recordPrices(db, "eipa", { "eipa:1": 2 }, old);
+    await recordPrices(db, "eipa", { "eipa:1": 2.5 }, old + HOUR);
+    await cleanUpPrices(db, MONDAY);
+    expect(db.sqlite.query("SELECT price FROM charger_prices ORDER BY recorded_at").all()).toEqual([
+      { price: 2 },
+      { price: 2.5 },
     ]);
   });
 });

@@ -19,8 +19,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 // The pattern looks at this many days.
 const PATTERN_DAYS = 30;
-// Changes are kept this long (and each charger's latest, however old).
-const RETENTION_DAYS = 90;
+// Changes are kept a year (and each charger's latest, however old).
+const RETENTION_DAYS = 365;
 // Old changes are cleaned up in the run of this UTC hour.
 const CLEANUP_HOUR = 3;
 // A pattern needs this many hours with a price.
