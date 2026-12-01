@@ -1,6 +1,7 @@
-# Asks an LLM whether a pull request keeps the CSS sustainable: no repeated
-# rules (one base rule or utility instead), no over-specific selectors,
-# CSS variables for values, CSS in the right place. Biome lints what's
+# Asks an LLM whether a pull request's CSS follows docs/CSS_GUIDELINES.md:
+# no repeated rules (one base rule or utility instead), no over-specific
+# selectors, CSS variables for values, CSS in the right place. Runs only
+# when CSS (or the check itself) changes. Biome lints what's
 # mechanical; this is what needs reading the code base. Its report is one
 # comment on the pull request, updated on every push; the check fails when
 # the pull request's CSS needs a change. The prompt:
@@ -10,10 +11,8 @@ name: CSS sustainability check
 on:
   pull_request:
     paths:
-      - "packages/**/*.css"
-      - "packages/**/*.astro"
-      - "packages/**/*.jsx"
-      - "packages/**/*.tsx"
+      - "**/*.css"
+      - "docs/CSS_GUIDELINES.md"
       - ".github/css-sustainability-check.md"
       - ".github/workflows/css-sustainability-check.yml"
 
