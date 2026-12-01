@@ -24,22 +24,13 @@ ev-admin-performance {
     margin-block-start: var(--spacing-lg);
   }
 
-  .summary,
   .hint {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .hint {
     margin-block-end: var(--spacing-xl);
-  }
-
-  .subtitle {
-    margin-block-end: var(--spacing-sm);
   }
 
   .vitals {

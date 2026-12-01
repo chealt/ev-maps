@@ -5,10 +5,6 @@
     overflow-wrap: anywhere;
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   /* The filter and order choices; a plain GET form, working without
      JavaScript, resetting the pager like a new question would. One
      height, aligned at the bottom, styled like the app's fields. */
@@ -34,9 +30,6 @@
   }
 
   .clear {
-    display: inline-flex;
-    align-items: center;
-    font-size: var(--font-size-sm);
     white-space: nowrap;
   }
 
@@ -66,7 +59,6 @@
     .message {
       display: block;
       font-weight: var(--font-weight-semibold);
-      color: var(--color-primary-light-text);
       overflow-wrap: anywhere;
     }
 

@@ -6,18 +6,10 @@ ev-admin-reports {
     margin-block: var(--spacing-sm);
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .reports {
     .when,
     .duration {
       white-space: nowrap;
-    }
-
-    a {
-      color: var(--color-primary-light-text);
     }
   }
 

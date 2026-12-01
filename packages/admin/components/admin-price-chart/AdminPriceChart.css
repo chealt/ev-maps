@@ -25,17 +25,6 @@ ev-admin-price-chart {
     height: var(--admin-filter-height);
   }
 
-  .clear {
-    display: inline-flex;
-    align-items: center;
-    color: var(--color-primary-light-text);
-    font-size: var(--font-size-sm);
-  }
-
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .summary.failed {
     color: var(--color-danger-light-text);
   }

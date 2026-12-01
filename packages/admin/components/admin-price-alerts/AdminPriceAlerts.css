@@ -1,7 +1,3 @@
 ev-admin-price-alerts {
   display: block;
-
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
 }

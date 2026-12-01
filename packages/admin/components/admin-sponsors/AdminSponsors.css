@@ -11,16 +11,11 @@ ev-admin-sponsors {
     gap: var(--spacing-sm);
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .totals {
     margin-block-end: var(--spacing-xl);
   }
 
   .subtitle {
-    margin-block-end: var(--spacing-sm);
     text-align: start;
   }
 

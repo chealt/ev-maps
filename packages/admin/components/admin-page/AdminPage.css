@@ -306,11 +306,13 @@
   }
 
   .summary {
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
 
   .subtitle {
+    margin-block-end: var(--spacing-sm);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
@@ -320,6 +322,13 @@
     display: block;
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
+  }
+
+  /* The filters' link that clears them. */
+  .clear {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--font-size-sm);
   }
 
   /* The pages' links back to a list (global.css's .back-link). */

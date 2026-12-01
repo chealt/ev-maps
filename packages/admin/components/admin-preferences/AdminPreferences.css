@@ -5,10 +5,6 @@
 
   display: block;
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .groups {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--group-min-width), 1fr));

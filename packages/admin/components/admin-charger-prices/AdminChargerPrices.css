@@ -7,8 +7,7 @@ ev-admin-charger-prices {
     margin-block-end: var(--spacing-sm);
   }
 
-  .charger-id,
-  .summary {
+  .charger-id {
     margin-block-end: var(--spacing-md);
   }
 
