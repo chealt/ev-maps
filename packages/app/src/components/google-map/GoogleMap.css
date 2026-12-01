@@ -469,9 +469,11 @@ ev-google-map {
 }
 
 /* The user's location: a dot centered on it (a marker's content sits above
-   its position, so it moves down by half its height). */
+   its position, so it moves down by half its height). Above every other
+   pin, it lets clicks through to a charger's below it. */
 .user-location-marker {
   display: block;
+  pointer-events: none;
   box-sizing: border-box;
   width: var(--user-location-size);
   height: var(--user-location-size);

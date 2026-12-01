@@ -196,8 +196,12 @@
   }
 
   class AdvancedMarkerElement {
-    constructor({ map, position, title, content, zIndex }) {
+    constructor({ map, position, title, content, zIndex, gmpClickable = false }) {
       this.element = document.createElement("button");
+      // A marker that isn't clickable lets clicks through to what's below.
+      if (!gmpClickable) {
+        this.element.style.pointerEvents = "none";
+      }
       // The stacking order, e.g. to check which pin is on top.
       if (zIndex !== undefined) {
         this.element.style.zIndex = String(zIndex);
