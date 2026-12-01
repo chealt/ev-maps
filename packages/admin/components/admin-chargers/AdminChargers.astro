@@ -1,0 +1,101 @@
+---
+import { Search } from "lucide-static";
+import Badge from "@ev-maps/ui/Badge.astro";
+import Button from "@ev-maps/ui/Button.astro";
+import EmptyState from "@ev-maps/ui/EmptyState.astro";
+import Field from "@ev-maps/ui/Field.astro";
+import Icon from "@ev-maps/ui/Icon.astro";
+import Table from "@ev-maps/ui/Table.astro";
+import { formatMessage } from "@ev-maps/ui/format.js";
+import { chargerPageUrl } from "../charger-page.js";
+import "./AdminChargers.css";
+
+// Rendered on the server: the Chargers admin's search (#534), ?q=, the
+// chargers whose ID is it or whose name, operator or address has it, merged
+// as the map shows them (packages/worker/src/charger-admin.js). Each opens
+// its page.
+interface Props {
+  // { data } or { failed: true } (the host's page data)
+  pageData: { data?: any; failed?: boolean };
+  // The page's strings and runtime message templates (the host's
+  // translations).
+  page: Record<string, any>;
+  messages: Record<string, any>;
+}
+
+const { page, messages } = Astro.props;
+const lang = Astro.currentLocale ?? "en";
+const { data, failed } = Astro.props.pageData;
+const chargers: any[] = data?.chargers ?? [];
+const query: string = data?.query ?? Astro.url.searchParams.get("q") ?? "";
+
+const summary = failed
+  ? messages.adminChargersNotLoaded
+  : query
+    ? formatMessage(lang, messages.adminChargersFound, { count: chargers.length, query })
+    : messages.adminChargersHint;
+---
+
+<!-- The search is a plain form: the page is rendered again with ?q=. -->
+<ev-admin-chargers>
+  <section aria-labelledby="admin-chargers-title">
+    <h2 class="section-title" id="admin-chargers-title">
+      {page.adminChargers}
+    </h2>
+    <form class="lookup" method="get" role="search" aria-label={page.adminChargersSearch}>
+      <Field label={page.adminChargersSearchLabel} for="admin-chargers-search" size="small">
+        <input
+          id="admin-chargers-search"
+          class="field-control"
+          type="search"
+          name="q"
+          placeholder="eipa:123"
+          value={query}
+        />
+        <Button type="submit" variant="secondary" size="small">
+          <Icon icon={Search} size="sm" />
+          {page.adminChargersSearchButton}
+        </Button>
+      </Field>
+    </form>
+    <p class="summary" role="status">
+      {summary}
+    </p>
+    {chargers.length > 0 && (
+      <Table density="compact" class="results">
+        <thead>
+          <tr>
+            <th scope="col">{page.adminPricesChargerColumn}</th>
+            <th scope="col">{page.adminChargerOperator}</th>
+            <th scope="col">{page.adminChargerAddress}</th>
+            <th scope="col">{page.adminChargerSources}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {chargers.map((charger) => (
+            <tr>
+              <th scope="row">
+                <a href={chargerPageUrl(lang, charger.id)}>{charger.name ?? charger.id}</a>
+                <span class="charger-id">{charger.ids.join(", ")}</span>
+              </th>
+              <td>{charger.operator ?? "–"}</td>
+              <td>{charger.address ?? "–"}</td>
+              <td>
+                <span class="sources">
+                  {charger.sources.map((source: string) => (
+                    <Badge>{source}</Badge>
+                  ))}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    )}
+    {data && query && chargers.length === 0 && (
+      <EmptyState class="empty">
+        {formatMessage(lang, messages.adminChargersNoMatches, { query })}
+      </EmptyState>
+    )}
+  </section>
+</ev-admin-chargers>

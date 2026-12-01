@@ -19,6 +19,7 @@
 
 import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
 import { sendPriceAlertEmail } from "./email.js";
+import { withMergedNames } from "./merged-chargers.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { isMonthlySponsor } from "./sponsor-status.js";
 import { canPush, sendPriceAlertPush } from "./web-push.js";
@@ -241,22 +242,36 @@ const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
 // notifications sent today (UTC; an alert notifies at most once a day).
 const ADMIN_ALERTS_PATH = "/api/admin/price-alerts";
 const MAX_ADMIN_ALERTS = 200;
-const listAdminPriceAlerts = async (db, now = Date.now()) => {
+// With `chargerIds`, only those chargers' alerts and totals (a charger's
+// admin page, src/charger-admin.js). Charger names are the merged
+// charger's, as on the map.
+const listAdminPriceAlerts = async (db, now = Date.now(), { chargerIds = null } = {}) => {
+  const where = chargerIds ? "charger_id IN (SELECT value FROM json_each(?))" : "TRUE";
+  const ids = chargerIds ? [JSON.stringify(chargerIds)] : [];
   const [{ results }, { results: channels }, users, notifiedToday] = await Promise.all([
     db
       .prepare(
         `SELECT a.charger_id, a.charger_name, a.channel, a.lang, a.created_at, a.notified_at,
            u.email
          FROM price_alerts a LEFT JOIN "user" u ON u.id = a.user_id
+         WHERE ${chargerIds ? `a.${where}` : where}
          ORDER BY a.created_at DESC, a.charger_id, a.channel LIMIT ?`
       )
-      .bind(MAX_ADMIN_ALERTS)
+      .bind(...ids, MAX_ADMIN_ALERTS)
       .all(),
-    db.prepare("SELECT channel, COUNT(*) AS count FROM price_alerts GROUP BY channel").all(),
-    db.prepare("SELECT COUNT(DISTINCT user_id) AS count FROM price_alerts").first(),
     db
-      .prepare("SELECT COUNT(*) AS count FROM price_alerts WHERE notified_at >= ?")
-      .bind(startOfDay(now))
+      .prepare(
+        `SELECT channel, COUNT(*) AS count FROM price_alerts WHERE ${where} GROUP BY channel`
+      )
+      .bind(...ids)
+      .all(),
+    db
+      .prepare(`SELECT COUNT(DISTINCT user_id) AS count FROM price_alerts WHERE ${where}`)
+      .bind(...ids)
+      .first(),
+    db
+      .prepare(`SELECT COUNT(*) AS count FROM price_alerts WHERE ${where} AND notified_at >= ?`)
+      .bind(...ids, startOfDay(now))
       .first(),
   ]);
   const byChannel = Object.fromEntries(CHANNELS.map((channel) => [channel, 0]));
@@ -268,15 +283,18 @@ const listAdminPriceAlerts = async (db, now = Date.now()) => {
     byChannel,
     users: users?.count ?? 0,
     notifiedToday: notifiedToday?.count ?? 0,
-    alerts: results.map((row) => ({
-      email: row.email,
-      chargerId: row.charger_id,
-      chargerName: row.charger_name,
-      channel: row.channel,
-      lang: row.lang,
-      createdAt: row.created_at,
-      notifiedAt: row.notified_at,
-    })),
+    alerts: await withMergedNames(
+      db,
+      results.map((row) => ({
+        email: row.email,
+        chargerId: row.charger_id,
+        chargerName: row.charger_name,
+        channel: row.channel,
+        lang: row.lang,
+        createdAt: row.created_at,
+        notifiedAt: row.notified_at,
+      }))
+    ),
   };
 };
 

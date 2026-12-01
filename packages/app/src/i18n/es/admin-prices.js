@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Última recogida",
     adminPricesLookup: "Buscar el historial de un cargador",
     adminPricesSearchLabel: "ID o nombre del cargador",
-    adminPricesChargerPage: "Cargador",
-    adminPricesBack: "Todos los cambios de precio",
     adminPricesShow: "Mostrar",
     adminPricesUsual: "Habitual",
     adminPricesMin: "Mínimo",

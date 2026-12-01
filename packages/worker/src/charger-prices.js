@@ -11,9 +11,12 @@
 // - GET /api/admin/prices?q=Rondo: what's tracked and the latest changes,
 //   of the chargers whose ID is q or whose name has it (admin)
 // - GET /api/admin/prices/charger?charger=eipa:1: a charger's name and
-//   history, and its favorites and price alerts (admin); the admin pages /{lang}/admin/prices/changes/ and
-//   /{lang}/admin/prices/charger/ are rendered on the server with the same data
+//   history, and its favorites and price alerts (admin); the admin pages
+//   /{lang}/admin/chargers/changes/ and /{lang}/admin/chargers/charger/ (its
+//   Prices tab) are rendered on the server with the same data
 //   (listAdminPrices, src/admin-area.js)
+
+import { displayName, mergedChargers, withMergedNames } from "./merged-chargers.js";
 
 const PRICES_PATH = "/api/chargers/prices";
 const ADMIN_PRICES_PATH = "/api/admin/prices";
@@ -470,14 +473,17 @@ const listAdminPrices = async (db, query = null, now = Date.now()) => {
       unit: PRICE_SOURCES[row.source]?.unit ?? null,
       recordedAt: row.recorded_at,
     })),
-    recent: recent.map((row) => ({
-      chargerId: row.charger_id,
-      chargerName: row.name || row.operator || null,
-      unit: PRICE_SOURCES[row.charger_id.split(":")[0]]?.unit ?? null,
-      recordedAt: row.recorded_at,
-      price: row.price,
-      previous: row.previous,
-    })),
+    recent: await withMergedNames(
+      db,
+      recent.map((row) => ({
+        chargerId: row.charger_id,
+        chargerName: row.name || row.operator || null,
+        unit: PRICE_SOURCES[row.charger_id.split(":")[0]]?.unit ?? null,
+        recordedAt: row.recorded_at,
+        price: row.price,
+        previous: row.previous,
+      }))
+    ),
     query,
   };
 };
@@ -488,12 +494,9 @@ const adminChargerPrices = async (db, chargerId, now = Date.now()) => {
   if (!chargerId) {
     return { chargerId: null, chargerName: null, charger: null, users: null };
   }
-  const [source, ...rest] = chargerId.split(":");
-  const [row, charger, favorites, alerts, { results: channels }] = await Promise.all([
-    db
-      .prepare("SELECT name, operator FROM chargers WHERE source = ? AND source_id = ?")
-      .bind(source, rest.join(":"))
-      .first(),
+  // Its name as the map shows it: merged with its duplicates (#534).
+  const [merged, charger, favorites, alerts, { results: channels }] = await Promise.all([
+    mergedChargers(db, [chargerId]),
     priceHistory(db, chargerId, now),
     db
       .prepare("SELECT COUNT(*) AS count FROM favorites WHERE charger_id = ?")
@@ -512,7 +515,7 @@ const adminChargerPrices = async (db, chargerId, now = Date.now()) => {
   ]);
   return {
     chargerId,
-    chargerName: row?.name || row?.operator || null,
+    chargerName: displayName(merged.get(chargerId)),
     charger,
     users: {
       favorites: favorites?.count ?? 0,

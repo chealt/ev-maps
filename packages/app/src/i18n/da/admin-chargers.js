@@ -1,0 +1,35 @@
+// Danish: the admin area's Chargers section (#534). See ../index.js for
+// how the sections are put together and which pages get which.
+
+const adminChargers = {
+  page: {
+    adminChargers: "Ladere",
+    adminChargersSearch: "Søg",
+    adminChargersSearchLabel: "Laderens ID, navn, operatør eller adresse",
+    adminChargersSearchButton: "Søg",
+    adminChargersPrices: "Priser",
+    adminChargersChanges: "Prisændringer",
+    adminChargersBack: "Alle ladere",
+    adminChargerOperator: "Operatør",
+    adminChargerAddress: "Adresse",
+    adminChargerSources: "Kilder",
+    adminChargerStatus: "Status",
+    adminChargerPower: "Maks. effekt",
+    adminChargerLocation: "Placering",
+    adminChargerTabs: "Laderens data",
+    adminChargerTabPrices: "Priser",
+    adminChargerTabReports: "Rapporter",
+    adminChargerTabUnavailability: "Utilgængelighed",
+    adminChargerTabAlerts: "Prisadvarsler",
+  },
+  messages: {
+    adminChargersNotLoaded: "Laderne kunne ikke indlæses. Prøv igen.",
+    adminChargersHint: "Find en lader efter ID, navn, operatør eller adresse.",
+    adminChargersFound: "Ladere, der matcher “{query}”: {count}",
+    adminChargersNoMatches: "Ingen ladere matcher “{query}”.",
+    adminChargerGone: "Ingen kilde viser laderen nu: dens data ligger under dens ID.",
+    adminChargerNoPrices: "Laderens kilder har ingen priser.",
+  },
+};
+
+export { adminChargers };

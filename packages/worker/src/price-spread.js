@@ -6,7 +6,7 @@
 // charger-hours had it, so a year of thousands of chargers stays small.
 // One chart per unit: Polish and French prices aren't comparable.
 //
-// The admin page /{lang}/admin/prices/ is rendered on the server with it
+// The admin page /{lang}/admin/chargers/prices/ is rendered on the server with it
 // (src/admin-area.js); GET /api/admin/prices/spread gives the same.
 
 import { PRICE_SOURCES, hourOf, hourlyPrices } from "./charger-prices.js";

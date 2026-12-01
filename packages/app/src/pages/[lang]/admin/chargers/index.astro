@@ -1,0 +1,21 @@
+---
+import Layout from "../../../../layouts/Layout.astro";
+import AdminPage from "@ev-maps/admin/components/admin-page/AdminPage.astro";
+import AdminChargers from "@ev-maps/admin/components/admin-chargers/AdminChargers.astro";
+import { translations } from "../../../../i18n/index.js";
+import { pageData } from "../../../../lib/page-data.js";
+
+// Rendered on the server, per request: the Worker only serves it to admins,
+// with the chargers matching ?q= as its data (#534,
+// packages/worker/src/charger-admin.js).
+export const prerender = false;
+
+const { page, messages } = translations(Astro.currentLocale ?? "en");
+const data = await pageData(Astro, `/api/admin/chargers${Astro.url.search}`);
+---
+
+<Layout title={`EV Maps - ${page.adminChargers}`} noindex kind="admin">
+  <AdminPage current="chargers" currentChild="search" page={page}>
+    <AdminChargers pageData={data} page={page} messages={messages} />
+  </AdminPage>
+</Layout>

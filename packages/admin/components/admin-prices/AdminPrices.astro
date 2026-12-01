@@ -7,6 +7,7 @@ import Icon from "@ev-maps/ui/Icon.astro";
 import Stat from "@ev-maps/ui/Stat.astro";
 import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
+import { chargerPageUrl } from "../charger-page.js";
 import "./AdminPrices.css";
 
 // Rendered on the server: the chargers' price history (#463), gathered
@@ -28,8 +29,7 @@ const { data, failed } = Astro.props.pageData;
 const recent: any[] = data?.recent ?? [];
 const runs: any[] = data?.runs ?? [];
 const query: string = data?.query ?? "";
-const chargerPage = (id: string) =>
-  `/${lang}/admin/prices/charger/?charger=${encodeURIComponent(id)}`;
+const chargerPage = (id: string) => chargerPageUrl(lang, id, "prices");
 
 const number = (value: number) => new Intl.NumberFormat(lang).format(value);
 const price = (value: number | null, unit: string | null) =>

@@ -10,7 +10,8 @@ import { sponsorStats } from "./sponsor-stats.js";
 import { performancePage } from "@ev-maps/admin/performance-stats.js";
 import { createTestReports } from "@ev-maps/admin/test-reports.js";
 import { createUsage } from "@ev-maps/admin/usage.js";
-import { adminChargerPrices, chargerParam, listAdminPrices, queryParam } from "./charger-prices.js";
+import { listAdminPrices, queryParam } from "./charger-prices.js";
+import { adminCharger, idParam, searchChargers, searchParam } from "./charger-admin.js";
 import { priceSpread, spreadFilters } from "./price-spread.js";
 import { listAdminPriceAlerts } from "./price-alerts.js";
 import { listAdminFlags } from "./charger-unavailability.js";
@@ -88,37 +89,42 @@ const admin = createAdminArea({
   usageExtraStats: async (env) => ({ top: env.DB ? await mostFavorited(env.DB) : [] }),
   serverPages: [
     {
-      // The chargers reported unavailable, rendered on the server (#371).
-      path: "unavailability",
+      // The Chargers admin (#534): the search, ?q=, rendered on the server.
+      path: "chargers",
+      data: (env, url) => searchChargers(env.DB, searchParam(url)),
+    },
+    {
+      // A charger, ?id=: the merged charger and its prices, reports,
+      // unavailability flags and price alerts, rendered on the server.
+      path: "chargers/charger",
+      data: (env, url) => adminCharger(env.DB, idParam(url)),
+    },
+    {
+      // The chargers reported unavailable (#371), rendered on the server.
+      path: "chargers/unavailability",
       data: (env) => listAdminFlags(env.DB),
     },
     {
       // The spread of the filtered chargers' prices, as a chart (#518),
       // rendered on the server.
-      path: "prices",
+      path: "chargers/prices",
       data: (env, url) => priceSpread(env.DB, spreadFilters(url)),
     },
     {
       // The price changes (#463), of ?q='s chargers (#526), rendered on the
       // server.
-      path: "prices/changes",
+      path: "chargers/changes",
       data: (env, url) => listAdminPrices(env.DB, queryParam(url)),
     },
     {
-      // The cheap price alerts (#501), a page of their own, rendered on the
-      // server.
-      path: "prices/alerts",
+      // The cheap price alerts (#501), rendered on the server.
+      path: "chargers/alerts",
       data: (env) => listAdminPriceAlerts(env.DB),
-    },
-    {
-      // A charger's price history, ?charger= (#526), rendered on the server.
-      path: "prices/charger",
-      data: (env, url) => adminChargerPrices(env.DB, chargerParam(url)),
     },
     {
       // The charger reports, rendered on the server: ?status= pending (the
       // default), approved, rejected or all.
-      path: "charger-reports",
+      path: "chargers/reports",
       data: (env, url) => listAdminReports(env.DB, reviewStatusUrl(url)),
     },
     {
@@ -175,10 +181,53 @@ const admin = createAdminArea({
 
 const testReports = createTestReports({ locales: LOCALES, isAdmin: admin.isAdmin });
 
+// The charger pages' old URLs, before the Chargers admin (#534): their new
+// path under /{lang}/admin/, and how the query carries over.
+const MOVED_PAGES = {
+  "prices/": { to: "chargers/prices/" },
+  "prices/changes/": { to: "chargers/changes/" },
+  "prices/alerts/": { to: "chargers/alerts/" },
+  "prices/charger/": { to: "chargers/charger/", rename: { charger: "id" } },
+  "charger-reports/": { to: "chargers/reports/" },
+  "unavailability/": { to: "chargers/unavailability/" },
+};
+const movedPagePath = new RegExp(
+  `^/(${LOCALES.join("|")})/admin/(${Object.keys(MOVED_PAGES).join("|")})$`
+);
+
+// The moved page's new URL, with the query (its renamed parameters too).
+const movedPageUrl = (url) => {
+  const [, lang, path] = url.pathname.match(movedPagePath);
+  const { to, rename = {} } = MOVED_PAGES[path];
+  const target = new URL(`/${lang}/admin/${to}`, url);
+  for (const [key, value] of url.searchParams) {
+    target.searchParams.append(rename[key] ?? key, value);
+  }
+  return target;
+};
+
+// Admins go to the moved page; everyone else gets the admin area's 404.
+const movedPageRoutes = [
+  {
+    name: "moved admin page",
+    matches: (request, url) => movedPagePath.test(url.pathname),
+    handle: async ({ request, env, url, signedInUser }) => {
+      const user = await signedInUser();
+      if (!admin.isAdmin(env, user)) {
+        return admin.adminPageResponse(request, env, user);
+      }
+      return new Response(null, {
+        status: 301,
+        headers: { location: movedPageUrl(url).toString(), "cache-control": "private, no-store" },
+      });
+    },
+  },
+];
+
 const adminApiResponse = admin.adminApiResponse;
 const adminPageResponse = admin.adminPageResponse;
 const adminRoutes = admin.routes;
-const adminPageRoutes = admin.pageRoutes;
+const adminPageRoutes = [...movedPageRoutes, ...admin.pageRoutes];
 const countEvent = usage.countEvent;
 const isAdmin = admin.isAdmin;
 const isAdminPage = admin.isAdminPage;
@@ -197,6 +246,7 @@ export {
   isAdmin,
   isAdminPage,
   mostFavorited,
+  movedPageUrl,
   testReportsJobs,
   testReportsPageRoutes,
   testReportsRoutes,

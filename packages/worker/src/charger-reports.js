@@ -24,6 +24,7 @@ import {
   isPrice,
 } from "./charger-proof.js";
 import { statusId } from "./charger-values.js";
+import { withMergedNames } from "./merged-chargers.js";
 import { distanceMeters, trustInputs, trustScore } from "./trust-score.js";
 
 const REPORTS_PATH = "/api/charger-reports";
@@ -205,9 +206,20 @@ const toAdminReport = (row, photos) => ({
 
 // The reports with what the charger says now (its community values, else
 // its source's), so admins can compare; without the photos' data.
-const listAdminReports = async (db, url) => {
+// With `chargerIds`, only those chargers' reports (a charger's admin page,
+// src/charger-admin.js). Charger names are the merged charger's, as on the
+// map.
+const listAdminReports = async (db, url, { chargerIds = null } = {}) => {
   const status = url.searchParams.get("status") || "";
   const byStatus = STATUSES.includes(status);
+  const conditions = [
+    ...(byStatus ? ["r.status = ?"] : []),
+    ...(chargerIds ? ["r.charger_id IN (SELECT value FROM json_each(?))"] : []),
+  ];
+  const values = [
+    ...(byStatus ? [status] : []),
+    ...(chargerIds ? [JSON.stringify(chargerIds)] : []),
+  ];
   const reports = db.prepare(
     `SELECT r.*, c.community_status, c.status AS source_status,
             COALESCE(c.community_cost, c.usage_cost) AS current_cost
@@ -215,10 +227,10 @@ const listAdminReports = async (db, url) => {
      LEFT JOIN chargers c
        ON c.source = substr(r.charger_id, 1, instr(r.charger_id, ':') - 1)
        AND c.source_id = substr(r.charger_id, instr(r.charger_id, ':') + 1)
-     ${byStatus ? "WHERE r.status = ?" : ""}
+     ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
      ORDER BY r.created_at DESC, r.id DESC LIMIT 200`
   );
-  const { results } = await (byStatus ? reports.bind(status) : reports).all();
+  const { results } = await (values.length ? reports.bind(...values) : reports).all();
   const { results: photos } = await db
     .prepare(
       `SELECT report_id, position, kind FROM charger_report_photos
@@ -227,10 +239,13 @@ const listAdminReports = async (db, url) => {
     .bind(JSON.stringify(results.map((row) => row.id)))
     .all();
   return {
-    reports: results.map((row) =>
-      toAdminReport(
-        row,
-        photos.filter((photo) => photo.report_id === row.id)
+    reports: await withMergedNames(
+      db,
+      results.map((row) =>
+        toAdminReport(
+          row,
+          photos.filter((photo) => photo.report_id === row.id)
+        )
       )
     ),
   };

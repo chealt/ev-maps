@@ -14,7 +14,7 @@ const data = await pageData(Astro, "/api/admin/price-alerts");
 ---
 
 <Layout title={`EV Maps - ${page.adminPrices}: ${page.adminPriceAlerts}`} noindex kind="admin">
-  <AdminPage current="prices" currentChild="alerts" page={page}>
+  <AdminPage current="chargers" currentChild="alerts" page={page}>
     <AdminPriceAlerts pageData={data} page={page} messages={messages} />
   </AdminPage>
 </Layout>

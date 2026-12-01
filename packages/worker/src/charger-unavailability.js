@@ -20,6 +20,7 @@ import { isAdmin } from "./admin-area.js";
 import { PHOTO_PATTERN, isPhoto } from "./charger-proof.js";
 import { setCommunityValues } from "./charger-reports.js";
 import { statusId } from "./charger-values.js";
+import { withMergedNames } from "./merged-chargers.js";
 
 const FLAGS_PATH = "/api/charger-unavailability";
 const FLAG_PHOTO_PATH = /^\/api\/charger-unavailability\/(\d+)\/photo$/;
@@ -119,19 +120,22 @@ const photoResponse = async (env, id, userId, user) => {
 // The chargers with open flags: those more people flagged first, then those
 // with more photos, then the most recently flagged; each with its flags,
 // the ones with a photo first, without the photos' data.
-const listAdminFlags = async (db) => {
-  const { results } = await db
-    .prepare(
-      `SELECT f.id, f.user_email, f.charger_id, f.charger_name, f.created_at,
+// With `chargerIds`, only those chargers' flags (a charger's admin page,
+// src/charger-admin.js). Charger names are the merged charger's, as on the
+// map.
+const listAdminFlags = async (db, { chargerIds = null } = {}) => {
+  const flags = db.prepare(
+    `SELECT f.id, f.user_email, f.charger_id, f.charger_name, f.created_at,
               f.photo IS NOT NULL AS has_photo, c.community_status, c.status AS source_status
        FROM charger_unavailability f
        LEFT JOIN chargers c
          ON c.source = substr(f.charger_id, 1, instr(f.charger_id, ':') - 1)
          AND c.source_id = substr(f.charger_id, instr(f.charger_id, ':') + 1)
        WHERE f.status = 'pending'
+       ${chargerIds ? "AND f.charger_id IN (SELECT value FROM json_each(?))" : ""}
        ORDER BY has_photo DESC, f.created_at DESC, f.id DESC`
-    )
-    .all();
+  );
+  const { results } = await (chargerIds ? flags.bind(JSON.stringify(chargerIds)) : flags).all();
   const chargers = new Map();
   for (const row of results) {
     const charger = chargers.get(row.charger_id) ?? {
@@ -155,14 +159,18 @@ const listAdminFlags = async (db) => {
     chargers.set(row.charger_id, charger);
   }
   return {
-    chargers: [...chargers.values()]
-      .toSorted(
-        (a, b) =>
-          b.reporters - a.reporters ||
-          b.withPhoto - a.withPhoto ||
-          b.lastReportedAt - a.lastReportedAt
-      )
-      .slice(0, MAX_CHARGERS),
+    chargers: await withMergedNames(
+      db,
+      [...chargers.values()]
+
+        .toSorted(
+          (a, b) =>
+            b.reporters - a.reporters ||
+            b.withPhoto - a.withPhoto ||
+            b.lastReportedAt - a.lastReportedAt
+        )
+        .slice(0, MAX_CHARGERS)
+    ),
   };
 };
 

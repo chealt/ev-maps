@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Naposledy shromážděno",
     adminPricesLookup: "Najít historii nabíječky",
     adminPricesSearchLabel: "ID nebo název nabíječky",
-    adminPricesChargerPage: "Nabíječka",
-    adminPricesBack: "Všechny změny cen",
     adminPricesShow: "Zobrazit",
     adminPricesUsual: "Obvykle",
     adminPricesMin: "Nejnižší",

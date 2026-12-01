@@ -1,0 +1,140 @@
+import { describe, expect, test } from "bun:test";
+import { adminCharger, idParam, searchChargers, searchParam } from "./charger-admin.js";
+import { upsertChargers } from "./db.js";
+import { mergedChargers, withMergedNames } from "./merged-chargers.js";
+import { testD1 } from "./test-d1.js";
+
+const NOW = Date.UTC(2026, 10, 2, 12);
+
+// EIPA's record has no name (its importer drops address-like names); the
+// OpenStreetMap record of the same charger, 20 m away, has one (#534).
+const createDb = async () => {
+  const db = testD1(
+    "../migrations/0001_chargers.sql",
+    "../migrations/0002_auth.sql",
+    "../migrations/0005_favorites.sql",
+    "../migrations/0008_charger_suggestions.sql",
+    "../migrations/0009_charger_suggestions_photos.sql",
+    "../migrations/0010_charger_reports.sql",
+    "../migrations/0011_charger_unavailability.sql",
+    "../migrations/0014_charger_prices.sql",
+    "../migrations/0016_price_alerts.sql",
+    "../migrations/0020_charger_price_schedules.sql"
+  );
+  await upsertChargers(
+    db,
+    [
+      {
+        source: "eipa",
+        sourceId: "95424",
+        lat: 50.06,
+        lng: 19.94,
+        operator: "EKOEN",
+        address: "ul. Reduta 1",
+        connectors: [{ type: "IEC-62196-T2-COMBO", powerKw: 50 }],
+      },
+      {
+        source: "osm",
+        sourceId: "way/1465662019",
+        name: "EKOEN CH Reduta",
+        lat: 50.06018,
+        lng: 19.94,
+        connectors: [],
+      },
+      { source: "osm", sourceId: "node/9", name: "Far away", lat: 51, lng: 20, connectors: [] },
+    ],
+    NOW
+  );
+  return db;
+};
+
+describe("merged chargers", () => {
+  test("have the name the map shows, from their duplicates", async () => {
+    const db = await createDb();
+    const merged = await mergedChargers(db, ["eipa:95424", "osm:way/1465662019", "osm:node/9"]);
+    expect(merged.get("eipa:95424")).toMatchObject({
+      id: "eipa:95424",
+      name: "EKOEN CH Reduta",
+      operator: "EKOEN",
+      ids: ["eipa:95424", "osm:way/1465662019"],
+      sources: ["eipa", "osm"],
+    });
+    expect(merged.get("osm:way/1465662019").id).toBe("eipa:95424");
+    expect(merged.get("osm:node/9")).toMatchObject({ ids: ["osm:node/9"], sources: ["osm"] });
+  });
+
+  test("name list items, keeping theirs when the charger is gone", async () => {
+    const db = await createDb();
+    expect(
+      await withMergedNames(db, [
+        { chargerId: "eipa:95424", chargerName: "" },
+        { chargerId: "eipa:1", chargerName: "Gone" },
+      ])
+    ).toEqual([
+      { chargerId: "eipa:95424", chargerName: "EKOEN CH Reduta" },
+      { chargerId: "eipa:1", chargerName: "Gone" },
+    ]);
+  });
+});
+
+describe("searchChargers", () => {
+  test("finds chargers by ID, name, operator or address, a merged one once", async () => {
+    const db = await createDb();
+    for (const query of ["eipa:95424", "Reduta", "ekoen"]) {
+      const { chargers } = await searchChargers(db, query);
+      expect(chargers.map(({ id, name }) => [id, name])).toEqual([
+        ["eipa:95424", "EKOEN CH Reduta"],
+      ]);
+    }
+    expect((await searchChargers(db, "nothing")).chargers).toEqual([]);
+    expect(await searchChargers(db, null)).toEqual({ query: null, chargers: [] });
+  });
+});
+
+describe("adminCharger", () => {
+  test("has the merged charger and the data of each of its IDs", async () => {
+    const db = await createDb();
+    db.sqlite.exec(`
+      INSERT INTO "user" VALUES ('u1', 'Ada', 'ada@example.com', 1, NULL, 0, 0);
+      INSERT INTO charger_reports (user_id, user_email, charger_id, availability, device_lat,
+        device_lng, distance_m, trust_score, status, created_at)
+      VALUES ('u1', 'ada@example.com', 'osm:way/1465662019', 'operational', 50.06, 19.94, 5, 80,
+        'approved', 1);
+      INSERT INTO charger_reports (user_id, user_email, charger_id, availability, device_lat,
+        device_lng, distance_m, trust_score, status, created_at)
+      VALUES ('u1', 'ada@example.com', 'osm:node/9', 'operational', 51, 20, 5, 80, 'pending', 2);
+      INSERT INTO charger_unavailability (user_id, charger_id, status, created_at)
+      VALUES ('u1', 'eipa:95424', 'pending', 3);
+      INSERT INTO price_alerts (user_id, charger_id, channel, created_at)
+      VALUES ('u1', 'eipa:95424', 'email', 4);
+    `);
+    for (const id of ["eipa:95424", "osm:way/1465662019"]) {
+      const data = await adminCharger(db, id, NOW);
+      expect(data.chargerId).toBe(id);
+      expect(data.charger).toMatchObject({ id: "eipa:95424", name: "EKOEN CH Reduta" });
+      expect(data.reports.reports.map((report) => report.chargerName)).toEqual(["EKOEN CH Reduta"]);
+      expect(data.unavailability.chargers.map((charger) => charger.chargerId)).toEqual([
+        "eipa:95424",
+      ]);
+      expect(data.alerts).toMatchObject({ total: 1, users: 1 });
+      expect(data.prices).toMatchObject({ chargerId: "eipa:95424", charger: null });
+    }
+    expect(await adminCharger(db, null)).toEqual({ chargerId: null, charger: null });
+  });
+
+  test("shows a gone charger's data under its ID", async () => {
+    const db = await createDb();
+    const data = await adminCharger(db, "ocm:1", NOW);
+    expect(data).toMatchObject({ chargerId: "ocm:1", charger: null, prices: null });
+    expect(data.reports.reports).toEqual([]);
+  });
+});
+
+describe("params", () => {
+  test("take a search and a charger ID", () => {
+    expect(searchParam(new URL("https://x/?q=%20Reduta%20"))).toBe("Reduta");
+    expect(searchParam(new URL("https://x/"))).toBeNull();
+    expect(idParam(new URL("https://x/?id=osm:way/1"))).toBe("osm:way/1");
+    expect(idParam(new URL("https://x/?id=nope"))).toBeNull();
+  });
+});

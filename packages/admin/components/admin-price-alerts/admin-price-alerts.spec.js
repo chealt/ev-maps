@@ -47,7 +47,7 @@ test.describe("admin", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await fakePageData(page, PRICE_ALERTS_PAGE, { data: alerts });
-      await page.goto("/en/admin/prices/alerts/");
+      await page.goto("/en/admin/chargers/alerts/");
 
       const section = page.getByRole("region", { name: "Price alerts" });
       await expect(section.getByText("Users with alerts")).toBeVisible();
@@ -61,26 +61,26 @@ test.describe("admin", () => {
 
       await expect(section.getByRole("link", { name: "Rondo ONZ" })).toHaveAttribute(
         "href",
-        "/en/admin/prices/charger/?charger=eipa%3A1"
+        "/en/admin/chargers/charger/?id=eipa%3A1&tab=alerts"
       );
     }
   );
 
   test("says when there are no price alerts", async ({ page }) => {
     await fakePageData(page, PRICE_ALERTS_PAGE, { data: { ...alerts, alerts: [] } });
-    await page.goto("/en/admin/prices/alerts/");
+    await page.goto("/en/admin/chargers/alerts/");
     await expect(page.getByText("No price alerts yet.")).toBeVisible();
   });
 
   test("says when the alerts couldn't be loaded", async ({ page }) => {
     await fakePageData(page, PRICE_ALERTS_PAGE, { failed: true });
-    await page.goto("/en/admin/prices/alerts/");
+    await page.goto("/en/admin/chargers/alerts/");
     await expect(page.getByText("The price history couldn't be loaded. Try again.")).toBeVisible();
   });
 
   test("is a page of its own in the Prices section", async ({ page }) => {
     await fakePageData(page, PRICE_ALERTS_PAGE, { data: alerts });
-    await page.goto("/en/admin/prices/alerts/");
+    await page.goto("/en/admin/chargers/alerts/");
     await expect(page.getByRole("link", { name: "Price alerts" })).toHaveAttribute(
       "aria-current",
       "page"

@@ -215,7 +215,8 @@
       ],
       "tests": [
         "admin",
-        "admin-charger-prices",
+        "admin-charger",
+        "admin-chargers",
         "admin-charger-reports",
         "admin-errors",
         "admin-performance",

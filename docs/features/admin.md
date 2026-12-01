@@ -24,6 +24,27 @@ The charts are `components/bar-chart`, shared with the usage page: the Astro
 component renders the chart's frame, and `renderBarChart` fills in a bar per
 day.
 
+## Chargers
+
+**Chargers** (Community, #534) is the place for a charger's data, all
+rendered on the server (`packages/worker/src/charger-admin.js`). Its search,
+`/{lang}/admin/chargers/` (`?q=`, `GET /api/admin/chargers`), finds chargers
+by ID, name, operator or address. A charger's page,
+`/{lang}/admin/chargers/charger/?id=` (`GET /api/admin/chargers/charger`),
+shows it as the map does, and has a tab each (`&tab=`) for its prices,
+reported changes, unavailability flags and price alerts. Its other sub-pages
+list all chargers' reported changes (`chargers/reports/`), unavailability
+flags (`chargers/unavailability/`), prices (`chargers/prices/` and
+`chargers/changes/`, see [Price history](price-history.md#admin)) and price
+alerts (`chargers/alerts/`). Each charger in them links to its page.
+
+The admin pages name a charger as the map does: a charger with duplicates in
+other sources is merged with them by `mergeDuplicates`
+(`packages/worker/src/duplicates.js`, through `merged-chargers.js`), so an
+EIPA charger without a name gets its OpenStreetMap duplicate's, and either
+ID opens the same page. The old pages (`admin/prices/`,
+`admin/charger-reports/`, `admin/unavailability/`) redirect to the new ones.
+
 ## Suggested chargers
 
 Signed-in users can open **Suggest a charger** from the account menu

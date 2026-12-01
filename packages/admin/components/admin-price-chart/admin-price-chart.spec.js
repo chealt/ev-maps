@@ -73,7 +73,8 @@ test.describe("admin", () => {
     async ({ page }, testInfo) => {
       await fakePageData(page, PRICES_PAGE, pageData);
       await page.goto("/en/admin/");
-      await page.getByRole("link", { name: "Price history" }).click();
+      await page.getByRole("link", { name: "Chargers", exact: true }).click();
+      await page.getByRole("link", { name: "Prices", exact: true }).click();
 
       await expect(page.getByRole("heading", { level: 2, name: "Chart" })).toBeVisible();
       await expect(page.getByText("Chargers matching: 42")).toBeVisible();
@@ -96,16 +97,16 @@ test.describe("admin", () => {
 
   test("says when no charger has prices for the filters", async ({ page }) => {
     await fakePageData(page, PRICES_PAGE, pageData);
-    await page.goto("/en/admin/prices/?country=FR");
+    await page.goto("/en/admin/chargers/prices/?country=FR");
     await expect(page.getByText("No prices for these chargers in this period.")).toBeVisible();
     await page.getByRole("link", { name: "Clear" }).click();
-    await expect(page).toHaveURL(/\/admin\/prices\/$/);
+    await expect(page).toHaveURL(/\/admin\/chargers\/prices\/$/);
   });
 
   test("links to the price changes", async ({ page }) => {
     await fakePageData(page, PRICES_PAGE, pageData);
-    await page.goto("/en/admin/prices/");
-    await page.getByRole("link", { name: "Changes", exact: true }).click();
-    await expect(page).toHaveURL(/\/admin\/prices\/changes\/$/);
+    await page.goto("/en/admin/chargers/prices/");
+    await page.getByRole("link", { name: "Price changes", exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/chargers\/changes\/$/);
   });
 });

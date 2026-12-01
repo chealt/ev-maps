@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Utolsó gyűjtés",
     adminPricesLookup: "Töltő előzményeinek keresése",
     adminPricesSearchLabel: "Töltő azonosító vagy név",
-    adminPricesChargerPage: "Töltő",
-    adminPricesBack: "Összes árváltozás",
     adminPricesShow: "Mutasd",
     adminPricesUsual: "Szokásos",
     adminPricesMin: "Legalacsonyabb",

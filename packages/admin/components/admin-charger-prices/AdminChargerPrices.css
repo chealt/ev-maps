@@ -3,14 +3,6 @@ ev-admin-charger-prices {
 
   display: block;
 
-  .back-link {
-    margin-block-end: var(--spacing-sm);
-  }
-
-  .charger-id {
-    margin-block-end: var(--spacing-md);
-  }
-
   .subtitle {
     margin-block-start: var(--spacing-md);
   }

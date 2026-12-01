@@ -73,9 +73,10 @@ currency). Changing the currency re-renders an open charger's history.
 
 ## Admin
 
-**Price history** (Insights) has two sub-pages, rendered on the server.
+The **Chargers** section ([Admin area](admin.md#chargers)) has three
+price pages, rendered on the server.
 
-**Chart**, `/{lang}/admin/prices/` (#518), with
+**Prices**, `/{lang}/admin/chargers/prices/` (#518), with
 `GET /api/admin/prices/spread` (`packages/worker/src/price-spread.js`):
 the chargers with a history are filtered as on the map (country, charging
 power, connector, operator or name, or a list of charger IDs) and their
@@ -85,16 +86,16 @@ are a scatter plot, a dot per price at each hour of the day or of the week
 the spread over the day and the week shows. A chart per unit (PLN, EUR):
 the filters are the query, so a chart is a link.
 
-**Changes**, `/{lang}/admin/prices/changes/`, with
+**Price changes**, `/{lang}/admin/chargers/changes/`, with
 `GET /api/admin/prices`: how many chargers have a price, how many changed in
 the last day, when prices were last gathered, and the latest 50 changes. A
-change's charger links to its own page, `/{lang}/admin/prices/charger/`
-(`?charger=eipa:1`): how many users have it as a favorite and a price alert
-on it (per channel), and its last 30 days: its usual, lowest, highest and
-current price, its averages by hour and by day (much cheaper green, much
-pricier red), and its changes.
+change's charger links to its page's Prices tab,
+`/{lang}/admin/chargers/charger/?id=eipa:1`: how many users have it as a
+favorite and a price alert on it (per channel), and its last 30 days: its
+usual, lowest, highest and current price, its averages by hour and by day
+(much cheaper green, much pricier red), and its changes.
 
-**Price alerts**, `/{lang}/admin/prices/alerts/`, with
+**Price alerts**, `/{lang}/admin/chargers/alerts/`, with
 `GET /api/admin/price-alerts`: the users with an alert, the notifications
 sent today, the alerts per channel, and each alert, newest first, with its
 user, charger, channel and when it last notified.

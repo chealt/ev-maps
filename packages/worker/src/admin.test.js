@@ -6,6 +6,8 @@ import {
   isAdmin,
   isAdminPage,
   mostFavorited,
+  adminPageRoutes,
+  movedPageUrl,
 } from "./admin-area.js";
 import { testD1 } from "./test-d1.js";
 
@@ -116,7 +118,7 @@ describe("the unavailable chargers page", () => {
       }),
     };
     const response = await adminPageResponse(
-      new Request("https://ev.chealt.com/en/admin/unavailability/"),
+      new Request("https://ev.chealt.com/en/admin/chargers/unavailability/"),
       { ...env, DB: db },
       { id: "1", email: "grace@chealt.com" },
       { render }
@@ -152,7 +154,7 @@ describe("the charger reports page", () => {
     const pageEnv = { ...env, DB: spyDb(queries) };
     for (const query of ["", "?status=approved", "?status=all"]) {
       await adminPageResponse(
-        new Request(`https://ev.chealt.com/en/admin/charger-reports/${query}`),
+        new Request(`https://ev.chealt.com/en/admin/chargers/reports/${query}`),
         pageEnv,
         admin,
         { render: render(seen) }
@@ -573,5 +575,44 @@ describe("mostFavorited", () => {
       { id: "irve:3", name: null, count: 1 },
     ]);
     expect(await mostFavorited(db, 1)).toHaveLength(1);
+  });
+});
+
+describe("the charger pages' old URLs (#534)", () => {
+  test("move under the Chargers admin, with their query", () => {
+    const moved = (path) => movedPageUrl(new URL(`https://ev.chealt.com${path}`)).toString();
+    expect(moved("/en/admin/prices/")).toBe("https://ev.chealt.com/en/admin/chargers/prices/");
+    expect(moved("/hu/admin/prices/changes/?q=Rondo")).toBe(
+      "https://ev.chealt.com/hu/admin/chargers/changes/?q=Rondo"
+    );
+    expect(moved("/en/admin/prices/alerts/")).toBe(
+      "https://ev.chealt.com/en/admin/chargers/alerts/"
+    );
+    expect(moved("/en/admin/prices/charger/?charger=eipa%3A1")).toBe(
+      "https://ev.chealt.com/en/admin/chargers/charger/?id=eipa%3A1"
+    );
+    expect(moved("/pl/admin/charger-reports/?status=all")).toBe(
+      "https://ev.chealt.com/pl/admin/chargers/reports/?status=all"
+    );
+    expect(moved("/en/admin/unavailability/")).toBe(
+      "https://ev.chealt.com/en/admin/chargers/unavailability/"
+    );
+  });
+
+  test("redirect admins only", async () => {
+    const url = new URL("https://ev.chealt.com/en/admin/unavailability/");
+    const request = new Request(url);
+    const route = adminPageRoutes.find((candidate) => candidate.matches(request, url));
+    const response = (user) => route.handle({ request, env, url, signedInUser: async () => user });
+    const redirect = await response({ id: "1", email: "grace@chealt.com" });
+    expect(redirect.status).toBe(301);
+    expect(redirect.headers.get("location")).toBe(
+      "https://ev.chealt.com/en/admin/chargers/unavailability/"
+    );
+    expect((await response(null)).status).toBe(404);
+    const newUrl = new URL("https://ev.chealt.com/en/admin/chargers/");
+    expect(
+      adminPageRoutes.find((candidate) => candidate.matches(new Request(newUrl), newUrl)).name
+    ).toBe("admin page");
   });
 });

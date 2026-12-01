@@ -9,18 +9,21 @@ const ADMIN_GROUPS = [
     label: "adminGroupCommunity",
     sections: [
       {
-        id: "charger-reports",
-        path: "charger-reports",
-        label: "adminChargerReports",
-        icon: "Flag",
+        // A charger's page, ?id=, is under it too, as "charger" (#534).
+        id: "chargers",
+        path: "chargers",
+        label: "adminChargers",
+        icon: "EvCharger",
+        children: [
+          { id: "search", path: "", label: "adminChargersSearch" },
+          { id: "reports", path: "reports", label: "adminChargerReports" },
+          { id: "unavailability", path: "unavailability", label: "adminUnavailability" },
+          { id: "prices", path: "prices", label: "adminChargersPrices" },
+          { id: "changes", path: "changes", label: "adminChargersChanges" },
+          { id: "alerts", path: "alerts", label: "adminPriceAlerts" },
+        ],
       },
       { id: "suggestions", path: "suggestions", label: "adminSuggestions", icon: "MapPinPlus" },
-      {
-        id: "unavailability",
-        path: "unavailability",
-        label: "adminUnavailability",
-        icon: "Ban",
-      },
     ],
   },
   {
@@ -28,17 +31,6 @@ const ADMIN_GROUPS = [
     label: "adminGroupInsights",
     sections: [
       { id: "performance", path: "performance", label: "adminPerformance", icon: "Gauge" },
-      {
-        id: "prices",
-        path: "prices",
-        label: "adminPrices",
-        icon: "ChartLine",
-        children: [
-          { id: "chart", path: "", label: "adminPriceChart" },
-          { id: "changes", path: "changes", label: "adminPricesChangesPage" },
-          { id: "alerts", path: "alerts", label: "adminPriceAlerts" },
-        ],
-      },
       { id: "sponsors", path: "sponsors", label: "adminSponsors", icon: "HandHeart" },
       {
         id: "usage",

@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Last gathered",
     adminPricesLookup: "Find a charger's history",
     adminPricesSearchLabel: "Charger ID or name",
-    adminPricesChargerPage: "Charger",
-    adminPricesBack: "All price changes",
     adminPricesShow: "Show",
     adminPricesUsual: "Usual",
     adminPricesMin: "Lowest",
