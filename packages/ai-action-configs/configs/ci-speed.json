@@ -1,0 +1,9 @@
+{
+  "cron": "weekly",
+  "prompt": "Find a way to make this repository's CI faster without testing less. Read the workflows in .github/workflows (app.yml, worker.yml and the others), the Playwright config and the end-to-end test selection (packages/app/scripts/select-e2e.js, packages/app/e2e-domains.json), and the recent runs' timings (`gh run list`, `gh run view --log` or the jobs API) to see where the time goes: slow or serial jobs and steps, missing or ineffective caching (Bun, Playwright browsers, builds), work repeated across jobs, tests that wait on fixed timeouts, and jobs that run when nothing they check changed. Keep every check CI runs today and what it catches; don't skip, weaken or delete tests to save time. The ai-*.yml workflows are generated from packages/ai-action-configs, so change them there. Only real, specific improvements whose saving you can point to count, not general advice.",
+  "model": "claude-opus-5-5",
+  "fixes": {
+    "labels": ["devops", "performance"],
+    "prefix": "CI speed"
+  }
+}
