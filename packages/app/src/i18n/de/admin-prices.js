@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Zuletzt erfasst",
     adminPricesLookup: "Verlauf einer Ladestation finden",
     adminPricesSearchLabel: "Ladestations-ID oder Name",
-    adminPricesChargerPage: "Ladestation",
-    adminPricesBack: "Alle Preisänderungen",
     adminPricesShow: "Anzeigen",
     adminPricesUsual: "Üblich",
     adminPricesMin: "Niedrigster",

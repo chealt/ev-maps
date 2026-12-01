@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Ultima raccolta",
     adminPricesLookup: "Trova lo storico di una colonnina",
     adminPricesSearchLabel: "ID o nome della colonnina",
-    adminPricesChargerPage: "Colonnina",
-    adminPricesBack: "Tutte le variazioni di prezzo",
     adminPricesShow: "Mostra",
     adminPricesUsual: "Di solito",
     adminPricesMin: "Minimo",

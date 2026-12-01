@@ -4,12 +4,12 @@ ev-admin-prices {
   .lookup {
     display: flex;
     margin-block-end: var(--spacing-lg);
-  }
 
-  /* The button next to the field's input, stretched to its height (#502). */
-  .lookup .field-control-wrap {
-    flex-direction: row;
-    align-items: stretch;
-    gap: var(--spacing-sm);
+    /* The button next to the field's input, stretched to its height (#502). */
+    .field-control-wrap {
+      flex-direction: row;
+      align-items: stretch;
+      gap: var(--spacing-sm);
+    }
   }
 }

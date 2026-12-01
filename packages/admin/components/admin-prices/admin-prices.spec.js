@@ -1,10 +1,6 @@
 import { captureUi, expect, test } from "@ev-maps/e2e/test.js";
 import { fakeAuthApi } from "@ev-maps/e2e/fixtures/auth-api.js";
-import {
-  CHARGER_PRICES_PAGE,
-  PRICE_CHANGES_PAGE,
-  fakePageData,
-} from "@ev-maps/e2e/fixtures/page-data.js";
+import { CHARGER_PAGE, PRICE_CHANGES_PAGE, fakePageData } from "@ev-maps/e2e/fixtures/page-data.js";
 
 const GRACE = { id: "user-2", name: "Grace Hopper", email: "grace@chealt.com", image: null };
 const HOUR = 60 * 60 * 1000;
@@ -50,7 +46,7 @@ const pageData = (url) => {
   };
 };
 
-const CHARGER_PAGE = /\/en\/admin\/prices\/charger\/\?charger=eipa%3A1$/;
+const CHARGER_PAGE_URL = /\/en\/admin\/chargers\/charger\/\?id=eipa%3A1&tab=prices$/;
 
 test.describe("admin", () => {
   test.beforeEach(async ({ page }) => {
@@ -65,10 +61,17 @@ test.describe("admin", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await fakePageData(page, PRICE_CHANGES_PAGE, pageData);
-      await fakePageData(page, CHARGER_PRICES_PAGE, {
-        data: { chargerId: "eipa:1", chargerName: "Rondo ONZ", charger: null },
+      await fakePageData(page, CHARGER_PAGE, {
+        data: {
+          chargerId: "eipa:1",
+          charger: null,
+          prices: { chargerId: "eipa:1", chargerName: "Rondo ONZ", charger: null },
+          reports: { reports: [] },
+          unavailability: { chargers: [] },
+          alerts: { total: 0, byChannel: {}, users: 0, notifiedToday: 0, alerts: [] },
+        },
       });
-      await page.goto("/en/admin/prices/changes/");
+      await page.goto("/en/admin/chargers/changes/");
 
       await expect(page.getByRole("heading", { level: 2, name: "Price history" })).toBeVisible();
       await expect(page.getByText("1,234 chargers with a price, gathered hourly")).toBeVisible();
@@ -78,14 +81,14 @@ test.describe("admin", () => {
       await captureUi(page, testInfo, "admin viewing the latest price changes");
 
       await recent.getByRole("link", { name: "Rondo ONZ" }).click();
-      await expect(page).toHaveURL(CHARGER_PAGE);
-      await expect(page.getByRole("heading", { level: 2, name: "Rondo ONZ" })).toBeVisible();
+      await expect(page).toHaveURL(CHARGER_PAGE_URL);
+      await expect(page.getByText("No price history for eipa:1.")).toBeVisible();
     }
   );
 
   test("searches the changes by a charger's ID or name", async ({ page }) => {
     await fakePageData(page, PRICE_CHANGES_PAGE, pageData);
-    await page.goto("/en/admin/prices/changes/");
+    await page.goto("/en/admin/chargers/changes/");
     const search = page.getByRole("searchbox", { name: "Charger ID or name" });
     const recent = page.getByRole("region", { name: "Latest changes" });
     await expect(recent.getByRole("link")).toHaveCount(2);
@@ -106,7 +109,7 @@ test.describe("admin", () => {
 
   test("says when the prices couldn't be loaded", async ({ page }) => {
     await fakePageData(page, PRICE_CHANGES_PAGE, { failed: true });
-    await page.goto("/en/admin/prices/changes/");
+    await page.goto("/en/admin/chargers/changes/");
     await expect(page.getByText("The price history couldn't be loaded. Try again.")).toBeVisible();
   });
 });

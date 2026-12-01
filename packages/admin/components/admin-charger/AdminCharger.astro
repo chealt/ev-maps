@@ -1,0 +1,192 @@
+---
+import { ArrowLeft, ExternalLink } from "lucide-static";
+import Badge from "@ev-maps/ui/Badge.astro";
+import EmptyState from "@ev-maps/ui/EmptyState.astro";
+import Icon from "@ev-maps/ui/Icon.astro";
+import AdminChargerPrices from "../admin-charger-prices/AdminChargerPrices.astro";
+import AdminChargerReports from "../admin-charger-reports/AdminChargerReports.astro";
+import AdminPriceAlerts from "../admin-price-alerts/AdminPriceAlerts.astro";
+import AdminUnavailability from "../admin-unavailability/AdminUnavailability.astro";
+import { chargerPageUrl } from "../charger-page.js";
+import "./AdminCharger.css";
+
+// Rendered on the server: a charger in the Chargers admin (#534), ?id=, as
+// the map shows it (merged with its duplicates, packages/worker's
+// src/merged-chargers.js), and a tab, ?tab=, for each kind of its data:
+// its price history, reports, unavailability flags and price alerts, of
+// all of its sources' IDs.
+interface Props {
+  // { data } or { failed: true } (the host's page data)
+  pageData: { data?: any; failed?: boolean };
+  // The page's strings, runtime message templates and value labels (the
+  // host's translations).
+  page: Record<string, any>;
+  messages: Record<string, any>;
+  values: Record<string, any>;
+}
+
+const TABS = ["prices", "reports", "unavailability", "alerts"];
+
+const { page, messages, values } = Astro.props;
+const lang = Astro.currentLocale ?? "en";
+const { data, failed } = Astro.props.pageData;
+const chargerId: string | null = data?.chargerId ?? null;
+const charger = data?.charger ?? null;
+const requestedTab = Astro.url.searchParams.get("tab") ?? "";
+const tab = TABS.includes(requestedTab) ? requestedTab : TABS[0];
+
+const reports: any[] = data?.reports?.reports ?? [];
+const flagged: any[] = data?.unavailability?.chargers ?? [];
+const counts: Record<string, number | null> = {
+  prices: data?.prices?.charger ? data.prices.charger.changes.length : null,
+  reports: reports.length,
+  unavailability: flagged.reduce((sum, item) => sum + item.reporters, 0),
+  alerts: data?.alerts?.total ?? 0,
+};
+const labels: Record<string, string> = {
+  prices: page.adminChargerTabPrices,
+  reports: page.adminChargerTabReports,
+  unavailability: page.adminChargerTabUnavailability,
+  alerts: page.adminChargerTabAlerts,
+};
+const number = (value: number) => new Intl.NumberFormat(lang).format(value);
+const mapUrl = (location: { lat: number; lng: number }) =>
+  `https://www.openstreetmap.org/?mlat=${location.lat}&mlon=${location.lng}#map=19/${location.lat}/${location.lng}`;
+---
+
+<!-- A charger's page: who it is, then its data a tab at a time. The tabs
+     are links (?tab=), so every tab has a URL and needs no script. -->
+<ev-admin-charger>
+  <section aria-labelledby="admin-charger-title">
+    <a class="back-link" href={`/${lang}/admin/chargers/`}>
+      <Icon icon={ArrowLeft} size="sm" />
+      {page.adminChargersBack}
+    </a>
+    <h2 class="section-title" id="admin-charger-title">
+      {charger?.name ?? chargerId ?? page.adminChargers}
+    </h2>
+
+    {failed && (
+      <p class="summary" role="status">
+        {messages.adminChargersNotLoaded}
+      </p>
+    )}
+    {data && !chargerId && (
+      <EmptyState class="no-charger">{messages.adminPricesNoCharger}</EmptyState>
+    )}
+    {data && chargerId && !charger && (
+      <p class="summary gone" role="status">
+        {messages.adminChargerGone}
+      </p>
+    )}
+
+    {charger && (
+      <dl class="facts">
+        <div>
+          <dt class="fact-label">{page.adminChargerSources}</dt>
+          <dd class="fact-value source-ids">
+            {charger.ids.map((id: string, index: number) => (
+              <span class="source-id">
+                <Badge>{charger.sources[index]}</Badge>
+                <code>{id}</code>
+              </span>
+            ))}
+          </dd>
+        </div>
+        {charger.operator && (
+          <div>
+            <dt class="fact-label">{page.adminChargerOperator}</dt>
+            <dd class="fact-value">{charger.operator}</dd>
+          </div>
+        )}
+        {charger.address && (
+          <div>
+            <dt class="fact-label">{page.adminChargerAddress}</dt>
+            <dd class="fact-value">{charger.address}</dd>
+          </div>
+        )}
+        {charger.status && (
+          <div>
+            <dt class="fact-label">{page.adminChargerStatus}</dt>
+            <dd class="fact-value">{values.status?.[charger.status] ?? charger.status}</dd>
+          </div>
+        )}
+        {charger.maxPowerKw && (
+          <div>
+            <dt class="fact-label">{page.adminChargerPower}</dt>
+            <dd class="fact-value">{`${number(charger.maxPowerKw)} kW`}</dd>
+          </div>
+        )}
+        <div>
+          <dt class="fact-label">{page.adminChargerLocation}</dt>
+          <dd class="fact-value">
+            <a href={mapUrl(charger.location)} target="_blank" rel="noopener">
+              {`${charger.location.lat}, ${charger.location.lng}`}
+              <Icon icon={ExternalLink} size="sm" />
+            </a>
+          </dd>
+        </div>
+      </dl>
+    )}
+
+    {data && chargerId && (
+      <>
+        <nav class="tabs" aria-label={page.adminChargerTabs}>
+          <ul class="tab-list">
+            {TABS.map((id) => (
+              <li>
+                <a
+                  class="tab"
+                  href={chargerPageUrl(lang, chargerId, id)}
+                  aria-current={id === tab ? "page" : undefined}
+                  data-tab={id}
+                >
+                  {labels[id]}
+                  {counts[id] !== null && <Badge>{number(counts[id])}</Badge>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="tab-panel" data-tab={tab}>
+          {tab === "prices" &&
+            (data.prices ? (
+              <AdminChargerPrices
+                pageData={{ data: data.prices }}
+                page={page}
+                messages={messages}
+              />
+            ) : (
+              <EmptyState class="no-prices">{messages.adminChargerNoPrices}</EmptyState>
+            ))}
+          {tab === "reports" && (
+            <AdminChargerReports
+              pageData={{ data: data.reports }}
+              page={page}
+              messages={messages}
+              values={values}
+              embedded
+            />
+          )}
+          {tab === "unavailability" && (
+            <AdminUnavailability
+              pageData={{ data: data.unavailability }}
+              page={page}
+              messages={messages}
+              values={values}
+              embedded
+            />
+          )}
+          {tab === "alerts" && (
+            <AdminPriceAlerts
+              pageData={{ data: data.alerts }}
+              page={page}
+              messages={messages}
+              embedded
+            />
+          )}
+        </div>
+      </>
+    )}
+  </section>
+</ev-admin-charger>

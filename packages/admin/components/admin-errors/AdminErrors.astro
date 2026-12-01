@@ -125,8 +125,8 @@ const occurrenceFacts = (occurrence: any) => [
             <dl class="facts">
               {occurrenceFacts(occurrence).map(([label, value]) => (
                 <div>
-                  <dt>{label}</dt>
-                  <dd>{value || none}</dd>
+                  <dt class="fact-label">{label}</dt>
+                  <dd class="fact-value">{value || none}</dd>
                 </div>
               ))}
             </dl>

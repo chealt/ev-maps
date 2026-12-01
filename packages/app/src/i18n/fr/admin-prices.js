@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Dernière collecte",
     adminPricesLookup: "Trouver l’historique d’une borne",
     adminPricesSearchLabel: "ID ou nom de la borne",
-    adminPricesChargerPage: "Borne",
-    adminPricesBack: "Tous les changements de prix",
     adminPricesShow: "Afficher",
     adminPricesUsual: "Habituel",
     adminPricesMin: "Le plus bas",

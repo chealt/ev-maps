@@ -87,6 +87,7 @@ test.describe("admin", () => {
     async ({ page }, testInfo) => {
       const actions = await fakeUnavailabilityApi(page);
       await page.goto("/en/admin/");
+      await page.getByRole("link", { name: "Chargers", exact: true }).click();
       await page.getByRole("link", { name: "Unavailable chargers" }).click();
 
       await expect(
@@ -125,7 +126,7 @@ test.describe("admin", () => {
       route.fulfill({ json: { admin: true, email: GRACE.email } })
     );
     await fakePageData(page, UNAVAILABILITY_PAGE, { failed: true });
-    await page.goto("/en/admin/unavailability/");
+    await page.goto("/en/admin/chargers/unavailability/");
 
     await expect(
       page.getByText("The unavailability reports couldn't be loaded. Try again.")

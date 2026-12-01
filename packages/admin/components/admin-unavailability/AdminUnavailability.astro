@@ -5,6 +5,7 @@ import Badge from "@ev-maps/ui/Badge.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import Card from "@ev-maps/ui/Card.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
+import { chargerPageUrl } from "../charger-page.js";
 import "@ev-maps/ui/ProofPhotos.css";
 import "./AdminUnavailability.css";
 
@@ -18,9 +19,11 @@ interface Props {
   page: Record<string, any>;
   messages: Record<string, any>;
   values: Record<string, any>;
+  // On a charger's page (#534): without its own title.
+  embedded?: boolean;
 }
 
-const { page, messages, values } = Astro.props;
+const { page, messages, values, embedded = false } = Astro.props;
 const lang = Astro.currentLocale ?? "en";
 const { data, failed } = Astro.props.pageData;
 const chargers: any[] = data?.chargers ?? [];
@@ -43,7 +46,10 @@ const summary = failed
      buttons need the script. -->
 <ev-admin-unavailability>
   <section aria-labelledby="admin-unavailability-title">
-    <h2 class="section-title" id="admin-unavailability-title">
+    <h2
+      class:list={["section-title", { "visually-hidden": embedded }]}
+      id="admin-unavailability-title"
+    >
       {page.adminUnavailability}
     </h2>
     <p class="summary" role="status">
@@ -54,7 +60,15 @@ const summary = failed
         <Card as="article" class="charger-card" data-charger-id={charger.chargerId}>
           <div class="card-header">
             <div>
-              <h3 class="charger-name">{charger.chargerName || charger.chargerId}</h3>
+              <h3 class="charger-name">
+                {embedded ? (
+                  charger.chargerName || charger.chargerId
+                ) : (
+                  <a href={chargerPageUrl(lang, charger.chargerId, "unavailability")}>
+                    {charger.chargerName || charger.chargerId}
+                  </a>
+                )}
+              </h3>
               <p class="counts">
                 {formatMessage(lang, messages.adminUnavailabilityReporters, {
                   count: charger.reporters,

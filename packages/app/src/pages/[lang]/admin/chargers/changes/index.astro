@@ -18,7 +18,7 @@ const data = await pageData(Astro, `/api/admin/prices${Astro.url.search}`);
   noindex
   kind="admin"
 >
-  <AdminPage current="prices" currentChild="changes" page={page}>
+  <AdminPage current="chargers" currentChild="changes" page={page}>
     <AdminPrices pageData={data} page={page} messages={messages} />
   </AdminPage>
 </Layout>

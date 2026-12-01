@@ -1,6 +1,4 @@
 ---
-import { ArrowLeft } from "lucide-static";
-import Icon from "@ev-maps/ui/Icon.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Stat from "@ev-maps/ui/Stat.astro";
 import Table from "@ev-maps/ui/Table.astro";
@@ -9,7 +7,7 @@ import "./AdminChargerPrices.css";
 
 // Rendered on the server: a charger's price history (#526), its last 30
 // days as the Worker gathers them (packages/worker/src/charger-prices.js),
-// on a page of its own, ?charger=.
+// the Prices tab of its page in the Chargers admin (#534).
 interface Props {
   // { data } or { failed: true } (the host's page data)
   pageData: { data?: any; failed?: boolean };
@@ -24,7 +22,6 @@ const lang = Astro.currentLocale ?? "en";
 const { data, failed } = Astro.props.pageData;
 const charger = data?.charger ?? null;
 const chargerId: string | null = data?.chargerId ?? null;
-const name: string = data?.chargerName ?? chargerId ?? "";
 // How many users have it as a favorite and a price alert on it.
 const users = data?.users ?? null;
 const number = (value: number) => new Intl.NumberFormat(lang).format(value);
@@ -62,18 +59,12 @@ const levelOf = (value: number | null, usual: number) => {
 };
 ---
 
-<!-- A charger's price history (#526): the Price changes page's charger
-     names link here. -->
+<!-- A charger's price history (#526), on the charger's page. -->
 <ev-admin-charger-prices>
   <section aria-labelledby="admin-charger-prices-title">
-    <a class="back-link" href={`/${lang}/admin/prices/changes/`}>
-      <Icon icon={ArrowLeft} size="sm" />
-      {page.adminPricesBack}
-    </a>
-    <h2 class="section-title" id="admin-charger-prices-title">
-      {name || page.adminPricesChargerPage}
+    <h2 class="visually-hidden" id="admin-charger-prices-title">
+      {page.adminPrices}
     </h2>
-    {data?.chargerName && <p class="charger-id">{chargerId}</p>}
 
     {failed && (
       <p class="summary" role="status">

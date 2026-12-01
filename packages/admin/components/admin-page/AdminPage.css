@@ -318,6 +318,24 @@
     font-weight: var(--font-weight-semibold);
   }
 
+  /* A list of facts (a dl): label over value, in columns (#534). */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--admin-item-min-width), 1fr));
+    gap: var(--spacing-sm) var(--spacing-lg);
+    font-size: var(--font-size-sm);
+  }
+
+  .fact-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+
+  /* Long IDs and addresses wrap anywhere. */
+  .fact-value {
+    overflow-wrap: anywhere;
+  }
+
   /* A charger's or item's ID under its name. */
   .charger-id {
     display: block;

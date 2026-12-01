@@ -12,6 +12,7 @@ const HOUR = Date.UTC(2026, 10, 25, 12);
 
 const environment = () => {
   const db = testD1(
+    "../migrations/0001_chargers.sql",
     "../migrations/0002_auth.sql",
     "../migrations/0013_sponsorships.sql",
     "../migrations/0014_charger_prices.sql",

@@ -78,6 +78,7 @@ test.describe("admin", () => {
     async ({ page }, testInfo) => {
       await fakeReportsApi(page);
       await page.goto("/en/admin/");
+      await page.getByRole("link", { name: "Chargers", exact: true }).click();
       await page.getByRole("link", { name: "Reported changes" }).click();
 
       await expect(page.getByRole("heading", { level: 2, name: "Reported changes" })).toBeVisible();
@@ -120,7 +121,7 @@ test.describe("admin", () => {
       route.fulfill({ json: { admin: true, email: GRACE.email } })
     );
     await fakePageData(page, CHARGER_REPORTS_PAGE, { failed: true });
-    await page.goto("/en/admin/charger-reports/");
+    await page.goto("/en/admin/chargers/reports/");
 
     await expect(page.getByText("The reports couldn't be loaded. Try again.")).toBeVisible();
     await expect(page.getByRole("article")).toHaveCount(0);

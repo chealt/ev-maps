@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Sist hentet",
     adminPricesLookup: "Finn en laders historikk",
     adminPricesSearchLabel: "Lader-ID eller navn",
-    adminPricesChargerPage: "Lader",
-    adminPricesBack: "Alle prisendringer",
     adminPricesShow: "Vis",
     adminPricesUsual: "Vanlig",
     adminPricesMin: "Lavest",

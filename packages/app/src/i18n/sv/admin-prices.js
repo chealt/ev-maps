@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Senast hämtat",
     adminPricesLookup: "Hitta en laddares historik",
     adminPricesSearchLabel: "Laddar-ID eller namn",
-    adminPricesChargerPage: "Laddare",
-    adminPricesBack: "Alla prisändringar",
     adminPricesShow: "Visa",
     adminPricesUsual: "Vanligt",
     adminPricesMin: "Lägst",

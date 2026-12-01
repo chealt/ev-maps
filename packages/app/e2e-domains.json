@@ -204,6 +204,7 @@
     "admin": {
       "paths": [
         "packages/admin/components/admin-*/**",
+        "packages/admin/components/charger-page.js",
         "packages/admin/components/charger-proof/**",
         "packages/admin/components/review-list/**",
         "packages/app/src/lib/day-count.js",
@@ -215,7 +216,8 @@
       ],
       "tests": [
         "admin",
-        "admin-charger-prices",
+        "admin-charger",
+        "admin-chargers",
         "admin-charger-reports",
         "admin-errors",
         "admin-performance",

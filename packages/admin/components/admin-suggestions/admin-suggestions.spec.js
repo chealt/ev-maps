@@ -88,7 +88,7 @@ test.describe("admin", () => {
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await fakeSuggestionsApi(page);
-      await page.goto("/en/admin/suggestions/");
+      await page.goto("/en/admin/chargers/suggestions/");
 
       await expect(
         page.getByRole("heading", { level: 2, name: "Suggested chargers" })
@@ -131,7 +131,7 @@ test.describe("admin", () => {
       route.fulfill({ json: { admin: true, email: GRACE.email } })
     );
     await fakePageData(page, SUGGESTIONS_PAGE, { failed: true });
-    await page.goto("/en/admin/suggestions/");
+    await page.goto("/en/admin/chargers/suggestions/");
 
     await expect(page.getByRole("article")).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "couldn't be loaded" })).toBeVisible();

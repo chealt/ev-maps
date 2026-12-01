@@ -47,6 +47,7 @@ const PAGE_SECTIONS = {
     "common",
     "admin",
     "admin-charger-reports",
+    "admin-chargers",
     "admin-dashboard",
     "admin-errors",
     "admin-performance",

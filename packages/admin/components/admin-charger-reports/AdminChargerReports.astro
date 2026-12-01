@@ -7,6 +7,7 @@ import Card from "@ev-maps/ui/Card.astro";
 import SegmentedControl from "@ev-maps/ui/SegmentedControl.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import ChargerProof from "../charger-proof/ChargerProof.astro";
+import { chargerPageUrl } from "../charger-page.js";
 import "@ev-maps/ui/ProofPhotos.css";
 import "./AdminChargerReports.css";
 
@@ -21,13 +22,16 @@ interface Props {
   page: Record<string, any>;
   messages: Record<string, any>;
   values: Record<string, any>;
+  // On a charger's page (#534): without its own title and status filter: every
+  // status.
+  embedded?: boolean;
 }
 
-const { page, messages, values } = Astro.props;
+const { page, messages, values, embedded = false } = Astro.props;
 const lang = Astro.currentLocale ?? "en";
 const { data, failed } = Astro.props.pageData;
 const reports: any[] = data?.reports ?? [];
-const status = Astro.url.searchParams.get("status") ?? "pending";
+const status = embedded ? "all" : (Astro.url.searchParams.get("status") ?? "pending");
 
 const STATUS_MESSAGES: Record<string, string> = {
   pending: "adminSuggestionPending",
@@ -64,21 +68,26 @@ const summary = failed
      need the script. -->
 <ev-admin-charger-reports>
   <section aria-labelledby="admin-charger-reports-title">
-    <h2 class="section-title" id="admin-charger-reports-title">
+    <h2
+      class:list={["section-title", { "visually-hidden": embedded }]}
+      id="admin-charger-reports-title"
+    >
       {page.adminChargerReports}
     </h2>
-    <SegmentedControl
-      class="status-filter"
-      legend={page.adminSuggestionStatusFilter}
-      name="status"
-      value={status}
-      options={[
-        { value: "pending", label: page.adminSuggestionsPending },
-        { value: "all", label: page.adminSuggestionsAll },
-        { value: "approved", label: page.adminSuggestionsApproved },
-        { value: "rejected", label: page.adminSuggestionsRejected },
-      ]}
-    />
+    {!embedded && (
+      <SegmentedControl
+        class="status-filter"
+        legend={page.adminSuggestionStatusFilter}
+        name="status"
+        value={status}
+        options={[
+          { value: "pending", label: page.adminSuggestionsPending },
+          { value: "all", label: page.adminSuggestionsAll },
+          { value: "approved", label: page.adminSuggestionsApproved },
+          { value: "rejected", label: page.adminSuggestionsRejected },
+        ]}
+      />
+    )}
     <p class="summary" role="status">
       {summary}
     </p>
@@ -87,7 +96,15 @@ const summary = failed
         <Card as="article" class="report-card" data-review-id={report.id}>
           <div class="card-header">
             <div>
-              <h3 class="charger-name">{report.chargerName || report.chargerId}</h3>
+              <h3 class="charger-name">
+                {embedded ? (
+                  report.chargerName || report.chargerId
+                ) : (
+                  <a href={chargerPageUrl(lang, report.chargerId, "reports")}>
+                    {report.chargerName || report.chargerId}
+                  </a>
+                )}
+              </h3>
               <p class="reported-by">
                 {formatMessage(lang, messages.adminReportedBy, {
                   email: report.userEmail ?? "?",

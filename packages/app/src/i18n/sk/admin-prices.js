@@ -25,8 +25,6 @@ const adminPrices = {
     adminPricesLastGathered: "Naposledy zozbierané",
     adminPricesLookup: "Nájsť históriu nabíjačky",
     adminPricesSearchLabel: "ID alebo názov nabíjačky",
-    adminPricesChargerPage: "Nabíjačka",
-    adminPricesBack: "Všetky zmeny cien",
     adminPricesShow: "Zobraziť",
     adminPricesUsual: "Zvyčajne",
     adminPricesMin: "Najnižšia",
