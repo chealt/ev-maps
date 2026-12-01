@@ -18,10 +18,19 @@ const CHARGERS = [
   },
 ];
 const pageData = (url) => {
-  const query = url.searchParams.get("q");
-  return {
-    data: { query, chargers: query && /reduta|ekoen/i.test(query) ? CHARGERS : [] },
+  const query = url.searchParams.get("q") || null;
+  const filters = {
+    power: url.searchParams.get("power") || null,
+    connector: url.searchParams.get("connector") || null,
+    nearby: url.searchParams.get("nearby") || null,
+    operator: url.searchParams.get("operator") || null,
   };
+  const matches =
+    (!query || /reduta|ekoen/i.test(query)) &&
+    [null, "50-150"].includes(filters.power) &&
+    [null, "ccs"].includes(filters.connector) &&
+    (query || Object.values(filters).some(Boolean));
+  return { data: { query, filters, chargers: matches ? CHARGERS : [] } };
 };
 
 test.describe("admin", () => {
@@ -48,7 +57,7 @@ test.describe("admin", () => {
         .getByRole("searchbox", { name: "Charger ID, name, operator or address" })
         .fill("Reduta");
       await page.getByRole("button", { name: "Search" }).click();
-      await expect(page).toHaveURL(/\/en\/admin\/chargers\/\?q=Reduta$/);
+      await expect(page).toHaveURL(/\/en\/admin\/chargers\/\?q=Reduta&/);
       await expect(page.getByText("Chargers matching “Reduta”: 1")).toBeVisible();
       const row = page.getByRole("row", { name: /EKOEN CH Reduta/ });
       await expect(row).toContainText("eipa:95424, osm:way/1465662019");
@@ -61,6 +70,27 @@ test.describe("admin", () => {
       );
     }
   );
+
+  test("filters the chargers as the map does", async ({ page }) => {
+    await fakePageData(page, CHARGERS_PAGE, pageData);
+    await page.goto("/en/admin/chargers/");
+    const search = page.getByRole("search", { name: "Search" });
+    await search.getByLabel("Charging power").selectOption("50-150");
+    await search.getByLabel("Connectors").selectOption("ccs");
+    await search.getByRole("combobox", { name: "Nearby" }).selectOption("coffee");
+    await search.getByRole("button", { name: "Search" }).click();
+    await expect(page).toHaveURL(/power=50-150&connector=ccs&nearby=coffee/);
+    await expect(page.getByText("Chargers matching: 1")).toBeVisible();
+    await expect(page.getByRole("link", { name: "EKOEN CH Reduta" })).toBeVisible();
+    await expect(search.getByLabel("Charging power")).toHaveValue("50-150");
+
+    await search.getByLabel("Connectors").selectOption("chademo");
+    await search.getByRole("button", { name: "Search" }).click();
+    await expect(page.getByText("No chargers match these filters.")).toBeVisible();
+
+    await page.getByRole("link", { name: "Clear filters" }).click();
+    await expect(page).toHaveURL(/\/en\/admin\/chargers\/$/);
+  });
 
   test("says when no charger matches", async ({ page }) => {
     await fakePageData(page, CHARGERS_PAGE, pageData);

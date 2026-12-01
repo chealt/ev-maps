@@ -11,9 +11,15 @@ import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
 
 // Rendered on the server: the Chargers admin's search (#534), ?q=, the
-// chargers whose ID is it or whose name, operator or address has it, merged
-// as the map shows them (packages/worker/src/charger-admin.js). Each opens
-// its page.
+// chargers whose ID is it or whose name, operator or address has it, and
+// the map's filters (charging power, connectors, places nearby, operator),
+// merged as the map shows them (packages/worker/src/charger-admin.js). Each
+// opens its page.
+interface Option {
+  value: string;
+  label: string;
+}
+
 interface Props {
   // { data } or { failed: true } (the host's page data)
   pageData: { data?: any; failed?: boolean };
@@ -21,19 +27,34 @@ interface Props {
   // translations).
   page: Record<string, any>;
   messages: Record<string, any>;
+  // The map's charging power ranges, connector groups and kinds of places
+  // nearby (the host's).
+  powerOptions: Option[];
+  connectorOptions: Option[];
+  nearbyOptions: Option[];
 }
 
-const { page, messages } = Astro.props;
+const { page, messages, powerOptions, connectorOptions, nearbyOptions } = Astro.props;
 const lang = Astro.currentLocale ?? "en";
 const { data, failed } = Astro.props.pageData;
 const chargers: any[] = data?.chargers ?? [];
 const query: string = data?.query ?? Astro.url.searchParams.get("q") ?? "";
+const filters = data?.filters ?? {};
+const filtering = Boolean(filters.power || filters.connector || filters.nearby || filters.operator);
+const searched = Boolean(query || filtering);
 
 const summary = failed
   ? messages.adminChargersNotLoaded
   : query
     ? formatMessage(lang, messages.adminChargersFound, { count: chargers.length, query })
-    : messages.adminChargersHint;
+    : filtering
+      ? formatMessage(lang, messages.adminPriceChartSummary, { count: chargers.length })
+      : messages.adminChargersHint;
+const selects = [
+  { name: "power", label: page.chargingPower, options: powerOptions },
+  { name: "connector", label: page.connectors, options: connectorOptions },
+  { name: "nearby", label: page.nearby, options: nearbyOptions },
+];
 ---
 
 <!-- The search is a plain form: the page is rendered again with ?q=. -->
@@ -42,8 +63,13 @@ const summary = failed
     <h2 class="section-title" id="admin-chargers-title">
       {page.adminChargers}
     </h2>
-    <form class="lookup" method="get" role="search" aria-label={page.adminChargersSearch}>
-      <Field label={page.adminChargersSearchLabel} for="admin-chargers-search" size="small">
+    <form class="filters" method="get" role="search" aria-label={page.adminChargersSearch}>
+      <Field
+        label={page.adminChargersSearchLabel}
+        for="admin-chargers-search"
+        size="small"
+        class="search"
+      >
         <input
           id="admin-chargers-search"
           class="field-control"
@@ -52,11 +78,31 @@ const summary = failed
           placeholder="eipa:123"
           value={query}
         />
-        <Button type="submit" variant="secondary" size="small">
-          <Icon icon={Search} size="sm" />
-          {page.adminChargersSearchButton}
-        </Button>
       </Field>
+      {selects.map(({ name, label, options }) => (
+        <Field label={label} size="small">
+          <select class="field-control" name={name}>
+            <option value="">{page.adminFilterAll}</option>
+            {options.map(({ value, label: optionLabel }) => (
+              <option value={value} selected={filters[name] === value}>
+                {optionLabel}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ))}
+      <Field label={page.adminPriceChartOperator} size="small" class="search">
+        <input type="search" class="field-control" name="operator" value={filters.operator ?? ""} />
+      </Field>
+      <Button type="submit" variant="secondary" size="small" class="apply">
+        <Icon icon={Search} size="sm" />
+        {page.adminChargersSearchButton}
+      </Button>
+      {searched && (
+        <a class="clear" href={Astro.url.pathname}>
+          {page.adminFilterClear}
+        </a>
+      )}
     </form>
     <p class="summary" role="status">
       {summary}
@@ -92,9 +138,11 @@ const summary = failed
         </tbody>
       </Table>
     )}
-    {data && query && chargers.length === 0 && (
+    {data && searched && chargers.length === 0 && (
       <EmptyState class="empty">
-        {formatMessage(lang, messages.adminChargersNoMatches, { query })}
+        {query
+          ? formatMessage(lang, messages.adminChargersNoMatches, { query })
+          : messages.adminChargersNoFilterMatches}
       </EmptyState>
     )}
   </section>

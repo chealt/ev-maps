@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Najděte nabíječku podle ID, názvu, provozovatele nebo adresy.",
     adminChargersFound: "Nabíječky odpovídající „{query}“: {count}",
     adminChargersNoMatches: "Žádná nabíječka neodpovídá „{query}“.",
+    adminChargersNoFilterMatches: "Těmto filtrům neodpovídá žádná nabíječka.",
     adminChargerGone: "Žádný zdroj teď tuto nabíječku neuvádí: její údaje jsou pod jejím ID.",
     adminChargerNoPrices: "Zdroje této nabíječky nemají ceny.",
   },

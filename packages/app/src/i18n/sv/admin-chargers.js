@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Hitta en laddare efter ID, namn, operatör eller adress.",
     adminChargersFound: "Laddare som matchar ”{query}”: {count}",
     adminChargersNoMatches: "Inga laddare matchar ”{query}”.",
+    adminChargersNoFilterMatches: "Inga laddare matchar de här filtren.",
     adminChargerGone: "Ingen källa listar laddaren nu: dess data finns under dess ID.",
     adminChargerNoPrices: "Laddarens källor har inga priser.",
   },

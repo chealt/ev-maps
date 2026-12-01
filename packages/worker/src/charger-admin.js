@@ -4,7 +4,10 @@
 // rows of each of its sources' IDs.
 //
 // - GET /api/admin/chargers?q=Reduta: the chargers whose ID is q, or whose
-//   name, operator or address has it, merged, a duplicate pair once
+//   name, operator or address has it, merged, a duplicate pair once; and
+//   the map's filters (#534): &power= (a charging power range), &connector=
+//   (a connector group), &nearby= (a kind of place next to it) and
+//   &operator= (in its operator or name)
 // - GET /api/admin/chargers/charger?id=eipa:1: a charger and its data
 //
 // The admin pages /{lang}/admin/chargers/ and /{lang}/admin/chargers/charger/
@@ -14,12 +17,17 @@ import { PRICE_SOURCES, adminChargerPrices } from "./charger-prices.js";
 import { listAdminReports } from "./charger-reports.js";
 import { listAdminFlags } from "./charger-unavailability.js";
 import { displayName, mergedChargers } from "./merged-chargers.js";
+import { AMENITIES } from "./amenities.js";
 import { listAdminPriceAlerts } from "./price-alerts.js";
+import { CONNECTOR_GROUPS, POWER_RANGES, connectorTypes } from "./price-spread.js";
 
 const ADMIN_CHARGERS_PATH = "/api/admin/chargers";
 const ADMIN_CHARGER_PATH = "/api/admin/chargers/charger";
 const MAX_MATCHES = 50;
 const MAX_QUERY = 200;
+// The rows a filtered search looks through for its matches: the connector
+// filter is applied to them, as the connectors are JSON.
+const MAX_CANDIDATES = 1000;
 
 const json = (data) =>
   new Response(JSON.stringify(data), {
@@ -48,23 +56,76 @@ const summaryOf = (charger) => ({
   numberOfPoints: charger.numberOfPoints ?? null,
 });
 
-// The chargers matching `query`, merged: each merged charger once, under its
-// best record's ID. Searching scans the chargers' names, an admin's search.
-const searchChargers = async (db, query) => {
-  if (!query) {
-    return { query: null, chargers: [] };
+// The search's filters, as the map's (packages/app GoogleMap.astro), each
+// null when not set (or not valid).
+const searchFilters = (url) => {
+  const params = url.searchParams;
+  const pick = (name, values) => (values.includes(params.get(name)) ? params.get(name) : null);
+  const operator = params.get("operator")?.trim();
+  return {
+    power: pick("power", Object.keys(POWER_RANGES)),
+    connector: pick("connector", Object.keys(CONNECTOR_GROUPS)),
+    nearby: pick(
+      "nearby",
+      AMENITIES.map(({ id }) => id)
+    ),
+    operator: operator ? operator.slice(0, 100) : null,
+  };
+};
+
+const NO_FILTERS = { power: null, connector: null, nearby: null, operator: null };
+
+// The SQL conditions of the query and the filters but the connector's.
+const conditionsOf = (query, filters) => {
+  const conditions = [];
+  const params = [];
+  if (query) {
+    const pattern = containsPattern(query);
+    conditions.push(`((source || ':' || source_id) = ?
+      OR name LIKE ? ESCAPE '\\' OR operator LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\')`);
+    params.push(query, pattern, pattern, pattern);
   }
-  const pattern = containsPattern(query);
+  if (filters.power) {
+    const { minKw, maxKw } = POWER_RANGES[filters.power];
+    conditions.push(
+      maxKw === undefined ? "max_power_kw >= ?" : "max_power_kw >= ? AND max_power_kw < ?"
+    );
+    params.push(...(maxKw === undefined ? [minKw] : [minKw, maxKw]));
+  }
+  if (filters.nearby) {
+    const { bit } = AMENITIES.find(({ id }) => id === filters.nearby);
+    conditions.push("(amenities & ?) != 0");
+    params.push(bit);
+  }
+  if (filters.operator) {
+    const pattern = containsPattern(filters.operator);
+    conditions.push("(operator LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')");
+    params.push(pattern, pattern);
+  }
+  return { where: conditions.join(" AND ") || "TRUE", params };
+};
+
+// The chargers matching `query` and the filters, merged: each merged charger
+// once, under its best record's ID. Searching scans the chargers' names, an
+// admin's search.
+const searchChargers = async (db, query, filters = NO_FILTERS) => {
+  const filtering = Object.values(filters).some(Boolean);
+  if (!query && !filtering) {
+    return { query: null, filters, chargers: [] };
+  }
+  const { where, params } = conditionsOf(query, filters);
   const { results } = await db
     .prepare(
-      `SELECT source, source_id FROM chargers
-       WHERE (source || ':' || source_id) = ?
-         OR name LIKE ? ESCAPE '\\' OR operator LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\'
+      `SELECT source, source_id, connectors FROM chargers WHERE ${where}
        ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id LIMIT ?`
     )
-    .bind(query, pattern, pattern, pattern, query, MAX_MATCHES)
+    .bind(...params, query ?? "", filters.connector ? MAX_CANDIDATES : MAX_MATCHES)
     .all();
-  const ids = results.map((row) => `${row.source}:${row.source_id}`);
+  const types = filters.connector && CONNECTOR_GROUPS[filters.connector];
+  const ids = results
+    .filter((row) => !types || connectorTypes(row.connectors).some((type) => types.includes(type)))
+    .slice(0, MAX_MATCHES)
+    .map((row) => `${row.source}:${row.source_id}`);
   const merged = await mergedChargers(db, ids);
   const seen = new Set();
   const chargers = [];
@@ -75,7 +136,7 @@ const searchChargers = async (db, query) => {
       chargers.push(summaryOf(charger));
     }
   }
-  return { query, chargers };
+  return { query, filters, chargers };
 };
 
 // The price history of the first of the IDs with one (only some sources
@@ -133,7 +194,8 @@ const routes = [
     signedIn: true,
     admin: true,
     matches: (request, url) => request.method === "GET" && url.pathname === ADMIN_CHARGERS_PATH,
-    handle: async ({ env, url }) => json(await searchChargers(env.DB, searchParam(url))),
+    handle: async ({ env, url }) =>
+      json(await searchChargers(env.DB, searchParam(url), searchFilters(url))),
   },
   {
     name: "admin-charger",
@@ -145,4 +207,4 @@ const routes = [
   },
 ];
 
-export { adminCharger, idParam, routes, searchChargers, searchParam };
+export { adminCharger, idParam, routes, searchChargers, searchFilters, searchParam };

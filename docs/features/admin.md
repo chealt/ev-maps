@@ -29,7 +29,9 @@ day.
 **Chargers** (Community, #534) is the place for a charger's data, all
 rendered on the server (`packages/worker/src/charger-admin.js`). Its search,
 `/{lang}/admin/chargers/` (`?q=`, `GET /api/admin/chargers`), finds chargers
-by ID, name, operator or address. A charger's page,
+by ID, name, operator or address, and has the map's filters: charging power,
+connectors, places nearby and operator (`&power=`, `&connector=`,
+`&nearby=`, `&operator=`). A charger's page,
 `/{lang}/admin/chargers/charger/?id=` (`GET /api/admin/chargers/charger`),
 shows it as the map does, and has a tab each (`&tab=`) for its prices,
 reported changes, unavailability flags and price alerts. Its other sub-pages

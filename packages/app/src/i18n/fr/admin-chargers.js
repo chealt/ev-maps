@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Trouvez une borne par son ID, son nom, son opérateur ou son adresse.",
     adminChargersFound: "Bornes correspondant à « {query} » : {count}",
     adminChargersNoMatches: "Aucune borne ne correspond à « {query} ».",
+    adminChargersNoFilterMatches: "Aucune borne ne correspond à ces filtres.",
     adminChargerGone: "Aucune source ne liste plus cette borne : ses données sont sous son ID.",
     adminChargerNoPrices: "Les sources de cette borne n’ont pas de prix.",
   },

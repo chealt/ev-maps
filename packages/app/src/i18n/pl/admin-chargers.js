@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Znajdź ładowarkę po ID, nazwie, operatorze lub adresie.",
     adminChargersFound: "Ładowarki pasujące do „{query}”: {count}",
     adminChargersNoMatches: "Żadna ładowarka nie pasuje do „{query}”.",
+    adminChargersNoFilterMatches: "Żadna ładowarka nie pasuje do tych filtrów.",
     adminChargerGone: "Żadne źródło nie podaje teraz tej ładowarki: jej dane są pod jej ID.",
     adminChargerNoPrices: "Źródła tej ładowarki nie mają cen.",
   },

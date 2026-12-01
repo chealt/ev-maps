@@ -28,6 +28,7 @@ const adminChargers = {
       "Finde eine Ladestation über ihre ID, ihren Namen, Betreiber oder ihre Adresse.",
     adminChargersFound: "Ladestationen zu „{query}“: {count}",
     adminChargersNoMatches: "Keine Ladestation passt zu „{query}“.",
+    adminChargersNoFilterMatches: "Keine Ladestation passt zu diesen Filtern.",
     adminChargerGone:
       "Keine Quelle führt diese Ladestation mehr: Ihre Daten stehen unter ihrer ID.",
     adminChargerNoPrices: "Die Quellen dieser Ladestation haben keine Preise.",

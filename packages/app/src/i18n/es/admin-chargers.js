@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Busca un cargador por su ID, nombre, operador o dirección.",
     adminChargersFound: "Cargadores que coinciden con «{query}»: {count}",
     adminChargersNoMatches: "Ningún cargador coincide con «{query}».",
+    adminChargersNoFilterMatches: "Ningún cargador coincide con estos filtros.",
     adminChargerGone: "Ninguna fuente lista ahora este cargador: sus datos están bajo su ID.",
     adminChargerNoPrices: "Las fuentes de este cargador no tienen precios.",
   },

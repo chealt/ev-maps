@@ -11,7 +11,13 @@ import { performancePage } from "@ev-maps/admin/performance-stats.js";
 import { createTestReports } from "@ev-maps/admin/test-reports.js";
 import { createUsage } from "@ev-maps/admin/usage.js";
 import { listAdminPrices, queryParam } from "./charger-prices.js";
-import { adminCharger, idParam, searchChargers, searchParam } from "./charger-admin.js";
+import {
+  adminCharger,
+  idParam,
+  searchChargers,
+  searchFilters,
+  searchParam,
+} from "./charger-admin.js";
 import { priceSpread, spreadFilters } from "./price-spread.js";
 import { listAdminPriceAlerts } from "./price-alerts.js";
 import { listAdminFlags } from "./charger-unavailability.js";
@@ -91,7 +97,7 @@ const admin = createAdminArea({
     {
       // The Chargers admin (#534): the search, ?q=, rendered on the server.
       path: "chargers",
-      data: (env, url) => searchChargers(env.DB, searchParam(url)),
+      data: (env, url) => searchChargers(env.DB, searchParam(url), searchFilters(url)),
     },
     {
       // A charger, ?id=: the merged charger and its prices, reports,

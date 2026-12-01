@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Trova una colonnina per ID, nome, operatore o indirizzo.",
     adminChargersFound: "Colonnine per «{query}»: {count}",
     adminChargersNoMatches: "Nessuna colonnina corrisponde a «{query}».",
+    adminChargersNoFilterMatches: "Nessuna colonnina corrisponde a questi filtri.",
     adminChargerGone:
       "Nessuna fonte elenca ora questa colonnina: i suoi dati sono sotto il suo ID.",
     adminChargerNoPrices: "Le fonti di questa colonnina non hanno prezzi.",

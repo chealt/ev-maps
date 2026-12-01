@@ -3,19 +3,32 @@ import Layout from "../../../../layouts/Layout.astro";
 import AdminPage from "@ev-maps/admin/components/admin-page/AdminPage.astro";
 import AdminChargers from "@ev-maps/admin/components/admin-chargers/AdminChargers.astro";
 import { translations } from "../../../../i18n/index.js";
+import { connectorGroups } from "../../../../lib/connector-groups.js";
 import { pageData } from "../../../../lib/page-data.js";
+import { POWER_RANGES } from "../../../../lib/power-ranges.js";
+
+// The kinds of places next to chargers, as the map's Nearby filter
+// (packages/worker/src/amenities.js).
+const AMENITIES = ["coffee", "toilets", "restaurant", "playground"];
 
 // Rendered on the server, per request: the Worker only serves it to admins,
 // with the chargers matching ?q= as its data (#534,
 // packages/worker/src/charger-admin.js).
 export const prerender = false;
 
-const { page, messages } = translations(Astro.currentLocale ?? "en");
+const { page, messages, values } = translations(Astro.currentLocale ?? "en");
 const data = await pageData(Astro, `/api/admin/chargers${Astro.url.search}`);
 ---
 
 <Layout title={`EV Maps - ${page.adminChargers}`} noindex kind="admin">
   <AdminPage current="chargers" currentChild="search" page={page}>
-    <AdminChargers pageData={data} page={page} messages={messages} />
+    <AdminChargers
+      pageData={data}
+      page={page}
+      messages={messages}
+      powerOptions={POWER_RANGES.map(({ value, label }) => ({ value, label }))}
+      connectorOptions={connectorGroups(page).map(({ value, label }) => ({ value, label }))}
+      nearbyOptions={AMENITIES.map((id) => ({ value: id, label: values.amenities[id] }))}
+    />
   </AdminPage>
 </Layout>

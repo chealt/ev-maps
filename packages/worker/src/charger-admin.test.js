@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { adminCharger, idParam, searchChargers, searchParam } from "./charger-admin.js";
+import {
+  adminCharger,
+  idParam,
+  searchChargers,
+  searchFilters,
+  searchParam,
+} from "./charger-admin.js";
 import { upsertChargers } from "./db.js";
 import { mergedChargers, withMergedNames } from "./merged-chargers.js";
 import { testD1 } from "./test-d1.js";
@@ -12,6 +18,7 @@ const createDb = async () => {
   const db = testD1(
     "../migrations/0001_chargers.sql",
     "../migrations/0002_auth.sql",
+    "../migrations/0006_charger_amenities.sql",
     "../migrations/0005_favorites.sql",
     "../migrations/0008_charger_suggestions.sql",
     "../migrations/0009_charger_suggestions_photos.sql",
@@ -31,6 +38,7 @@ const createDb = async () => {
         lng: 19.94,
         operator: "EKOEN",
         address: "ul. Reduta 1",
+        maxPowerKw: 50,
         connectors: [{ type: "IEC-62196-T2-COMBO", powerKw: 50 }],
       },
       {
@@ -87,7 +95,23 @@ describe("searchChargers", () => {
       ]);
     }
     expect((await searchChargers(db, "nothing")).chargers).toEqual([]);
-    expect(await searchChargers(db, null)).toEqual({ query: null, chargers: [] });
+    expect((await searchChargers(db, null)).chargers).toEqual([]);
+  });
+
+  test("filters as the map does, with or without a search", async () => {
+    const db = await createDb();
+    await db.prepare("UPDATE chargers SET amenities = 1 WHERE source = 'eipa'").run();
+    const filters = { power: null, connector: null, nearby: null, operator: null };
+    const names = async (query, filter) =>
+      (await searchChargers(db, query, { ...filters, ...filter })).chargers.map(({ name }) => name);
+    expect(await names(null, { power: "50-150" })).toEqual(["EKOEN CH Reduta"]);
+    expect(await names(null, { power: "300-plus" })).toEqual([]);
+    expect(await names(null, { connector: "ccs" })).toEqual(["EKOEN CH Reduta"]);
+    expect(await names(null, { connector: "chademo" })).toEqual([]);
+    expect(await names(null, { nearby: "coffee" })).toEqual(["EKOEN CH Reduta"]);
+    expect(await names(null, { nearby: "toilets" })).toEqual([]);
+    expect(await names(null, { operator: "far" })).toEqual(["Far away"]);
+    expect(await names("Reduta", { operator: "far" })).toEqual([]);
   });
 });
 
@@ -136,5 +160,16 @@ describe("params", () => {
     expect(searchParam(new URL("https://x/"))).toBeNull();
     expect(idParam(new URL("https://x/?id=osm:way/1"))).toBe("osm:way/1");
     expect(idParam(new URL("https://x/?id=nope"))).toBeNull();
+    expect(
+      searchFilters(
+        new URL("https://x/?power=50-150&connector=ccs&nearby=coffee&operator=%20Orlen")
+      )
+    ).toEqual({ power: "50-150", connector: "ccs", nearby: "coffee", operator: "Orlen" });
+    expect(searchFilters(new URL("https://x/?power=9&connector=x&nearby=zoo"))).toEqual({
+      power: null,
+      connector: null,
+      nearby: null,
+      operator: null,
+    });
   });
 });

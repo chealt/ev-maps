@@ -272,4 +272,4 @@ const routes = [
   },
 ];
 
-export { CONNECTOR_GROUPS, POWER_RANGES, priceSpread, routes, spreadFilters };
+export { CONNECTOR_GROUPS, POWER_RANGES, connectorTypes, priceSpread, routes, spreadFilters };

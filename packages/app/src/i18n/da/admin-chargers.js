@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Find en lader efter ID, navn, operatør eller adresse.",
     adminChargersFound: "Ladere, der matcher “{query}”: {count}",
     adminChargersNoMatches: "Ingen ladere matcher “{query}”.",
+    adminChargersNoFilterMatches: "Ingen ladere matcher disse filtre.",
     adminChargerGone: "Ingen kilde viser laderen nu: dens data ligger under dens ID.",
     adminChargerNoPrices: "Laderens kilder har ingen priser.",
   },

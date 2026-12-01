@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Find a charger by its ID, name, operator or address.",
     adminChargersFound: "Chargers matching “{query}”: {count}",
     adminChargersNoMatches: "No chargers match “{query}”.",
+    adminChargersNoFilterMatches: "No chargers match these filters.",
     adminChargerGone: "No source lists this charger now: its data is under its ID.",
     adminChargerNoPrices: "This charger's sources have no prices.",
   },

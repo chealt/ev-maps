@@ -27,6 +27,7 @@ const adminChargers = {
     adminChargersHint: "Keress töltőt azonosító, név, üzemeltető vagy cím alapján.",
     adminChargersFound: "„{query}” találatai: {count}",
     adminChargersNoMatches: "Nincs „{query}” keresésnek megfelelő töltő.",
+    adminChargersNoFilterMatches: "Nincs ezeknek a szűrőknek megfelelő töltő.",
     adminChargerGone:
       "Most egyik forrás sem listázza ezt a töltőt: az adatai az azonosítója alatt vannak.",
     adminChargerNoPrices: "A töltő forrásainak nincsenek árai.",
