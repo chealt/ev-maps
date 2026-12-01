@@ -1,10 +1,6 @@
 ev-admin-suggestions {
   display: block;
 
-  .summary {
-    margin-block: var(--spacing-sm) var(--spacing-md);
-  }
-
   .suggestion-list {
     display: flex;
     flex-direction: column;

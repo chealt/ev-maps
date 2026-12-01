@@ -1,10 +1,6 @@
 ev-admin-charger-reports {
   display: block;
 
-  .summary {
-    margin-block: var(--spacing-sm) var(--spacing-md);
-  }
-
   .report-list {
     display: flex;
     flex-direction: column;

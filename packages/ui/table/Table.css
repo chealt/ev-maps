@@ -2,6 +2,13 @@
   overflow-x: auto;
 }
 
+/* A table's caption, its title above it; :where keeps it easy to restyle. */
+:where(.table) caption {
+  padding-block-end: var(--spacing-xs);
+  text-align: start;
+  font-weight: var(--font-weight-semibold);
+}
+
 .table {
   --table-cell-padding: var(--spacing-sm);
 

@@ -306,7 +306,7 @@
   }
 
   .summary {
-    margin-block-end: var(--spacing-md);
+    margin-block: var(--spacing-sm) var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }

@@ -22,12 +22,6 @@ ev-admin-charger-prices {
     gap: var(--spacing-md);
   }
 
-  caption {
-    text-align: start;
-    font-weight: var(--font-weight-semibold);
-    padding-block-end: var(--spacing-xs);
-  }
-
   /* Much cheaper than usual green, much pricier red. */
   [data-level="lower"] {
     color: var(--color-primary-light-text);
