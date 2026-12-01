@@ -146,6 +146,9 @@ const ROUTE_PADDING = 48;
 const PICK_ZOOM = 18;
 // The route: a line over a wider casing in the opposite lightness, both
 // opaque, so it stands out on any part of either theme's map.
+// Above the chargers' and the saved places' pins, which keep the default
+// stacking (or less), so the user's location is never hidden.
+const USER_LOCATION_Z_INDEX = 1_000_000;
 const ROUTE_LINE = { strokeOpacity: 1, strokeWeight: 5, zIndex: 2 };
 const ROUTE_CASING = { strokeOpacity: 1, strokeWeight: 9, zIndex: 1 };
 
@@ -840,8 +843,8 @@ class GoogleMapElement extends HTMLElement {
       position,
       title: message("yourLocation"),
       content: this.cloneTemplate(".user-location-marker-template"),
-      // Below the chargers' and the saved places' pins.
-      zIndex: -2,
+      // Above every other pin (the chargers' and the saved places').
+      zIndex: USER_LOCATION_Z_INDEX,
     });
     this.userLocationMarker.position = position;
   }
