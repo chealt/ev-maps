@@ -95,11 +95,6 @@ ev-admin-performance {
     font-size: var(--font-size-xs);
   }
 
-  .back-link {
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-  }
-
   /* One row per span: its label, a bar placed by its start and length
      within the trace, and its duration. */
   .waterfall {

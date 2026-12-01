@@ -92,11 +92,6 @@
     font-size: var(--font-size-sm);
   }
 
-  .back-link {
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-  }
-
   .occurrences {
     list-style: none;
     display: flex;

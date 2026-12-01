@@ -5,7 +5,6 @@ ev-admin-charger-prices {
 
   .back-link {
     margin-block-end: var(--spacing-sm);
-    font-size: var(--font-size-sm);
   }
 
   .charger-id,

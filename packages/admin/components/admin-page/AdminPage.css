@@ -314,6 +314,19 @@
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
+
+  /* A charger's or item's ID under its name. */
+  .charger-id {
+    display: block;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+
+  /* The pages' links back to a list (global.css's .back-link). */
+  .back-link {
+    margin-block-end: var(--spacing-md);
+    font-size: var(--font-size-sm);
+  }
 }
 
 :where(.admin-page) a {

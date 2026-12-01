@@ -4,10 +4,4 @@ ev-admin-price-alerts {
   .summary {
     margin-block-end: var(--spacing-md);
   }
-
-  .charger-id {
-    display: block;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
 }

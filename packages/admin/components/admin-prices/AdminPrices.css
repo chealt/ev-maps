@@ -20,10 +20,4 @@ ev-admin-prices {
     align-items: stretch;
     gap: var(--spacing-sm);
   }
-
-  .charger-id {
-    display: block;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
 }
