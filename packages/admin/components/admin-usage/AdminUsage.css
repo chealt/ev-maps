@@ -18,7 +18,7 @@ ev-admin-usage {
   }
 
   .summary {
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -27,17 +27,17 @@ ev-admin-usage {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--total-min-width), 1fr));
     gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
   }
 
   .subtitle {
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
 
   .bar-chart {
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
   }
 
   .breakdowns {

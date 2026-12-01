@@ -18,11 +18,11 @@
 
   .options {
     position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
     z-index: var(--z-dropdown);
-    margin-top: var(--spacing-xs);
+    margin-block-start: var(--spacing-xs);
     padding: var(--spacing-xs);
     list-style: none;
     border: var(--border-width) solid var(--color-border);

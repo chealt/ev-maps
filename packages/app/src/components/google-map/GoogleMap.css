@@ -77,8 +77,8 @@ ev-google-map {
 
 .map-status {
   position: absolute;
-  top: var(--header-offset);
-  left: 50%;
+  inset-block-start: var(--header-offset);
+  inset-inline-start: 50%;
   translate: -50% 0;
   z-index: var(--z-dropdown);
   display: flex;
@@ -176,8 +176,8 @@ ev-google-map {
 /* Toolbar */
 .map-controls {
   position: absolute;
-  bottom: var(--toolbar-offset);
-  left: 50%;
+  inset-block-end: var(--toolbar-offset);
+  inset-inline-start: 50%;
   translate: -50% 0;
   z-index: var(--z-dropdown);
   display: flex;
@@ -291,7 +291,7 @@ ev-google-map {
   }
 
   .hint {
-    margin-top: calc(-1 * var(--spacing-sm));
+    margin-block-start: calc(-1 * var(--spacing-sm));
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -303,7 +303,7 @@ ev-google-map {
   }
 
   .no-operators {
-    margin-top: 0;
+    margin-block-start: 0;
 
     &:not(:has(~ .operator-options:empty)) {
       display: none;
@@ -381,7 +381,7 @@ ev-google-map {
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--spacing-sm);
-    padding-bottom: var(--spacing-lg);
+    padding-block-end: var(--spacing-lg);
 
     .button {
       min-width: var(--filter-option-min-width);
@@ -578,7 +578,7 @@ ev-google-map {
   .route-visual-node {
     width: var(--route-node-size);
     height: var(--route-node-size);
-    margin-bottom: -0.1875rem;
+    margin-block-end: -0.1875rem;
     border-radius: var(--border-radius-full);
     flex-shrink: 0;
     z-index: 2;
@@ -604,17 +604,17 @@ ev-google-map {
      dashed bypass shows, much less visible (#250). */
   .route-visual-segment {
     position: absolute;
-    bottom: 0.0625rem;
+    inset-block-end: 0.0625rem;
     height: var(--route-road-weight);
     background: var(--color-route, var(--color-primary));
 
     &.before {
-      left: 0;
+      inset-inline-start: 0;
       width: calc((100% - var(--route-bend-width)) * var(--route-ratio, 0.5));
     }
 
     &.after {
-      right: 0;
+      inset-inline-end: 0;
       width: calc((100% - var(--route-bend-width)) * (1 - var(--route-ratio, 0.5)));
     }
   }
@@ -623,8 +623,8 @@ ev-google-map {
      the charger pin at its crest and the +X km / m detour nested inside. */
   .route-visual-bend {
     position: absolute;
-    bottom: 0;
-    left: calc(
+    inset-block-end: 0;
+    inset-inline-start: calc(
       var(--route-bend-width) / 2 + (100% - var(--route-bend-width)) * var(--route-ratio, 0.5)
     );
     z-index: 1;
@@ -658,8 +658,8 @@ ev-google-map {
 
   .route-visual-pin {
     position: absolute;
-    top: 0.4375rem;
-    left: 50%;
+    inset-block-start: 0.4375rem;
+    inset-inline-start: 50%;
     z-index: 3;
     display: grid;
     place-items: center;
@@ -681,8 +681,8 @@ ev-google-map {
 
   .route-visual-detour {
     position: absolute;
-    bottom: 0.5rem;
-    left: 50%;
+    inset-block-end: 0.5rem;
+    inset-inline-start: 50%;
     transform: translateX(-50%);
     color: var(--color-primary-light-text);
     font-weight: var(--font-weight-bold);
@@ -707,8 +707,8 @@ ev-google-map {
 
 .charger-details {
   position: absolute;
-  top: var(--header-offset);
-  left: var(--spacing-md);
+  inset-block-start: var(--header-offset);
+  inset-inline-start: var(--spacing-md);
   z-index: var(--z-fixed);
   max-height: calc(100% - var(--header-offset) - var(--spacing-md));
   width: var(--details-panel-width);
@@ -760,7 +760,7 @@ ev-google-map {
     align-items: flex-start;
     gap: var(--spacing-xs);
     width: fit-content;
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
     color: var(--color-text-muted);
     text-decoration: none;
 
@@ -770,19 +770,19 @@ ev-google-map {
 
     .icon {
       flex: none;
-      margin-top: var(--spacing-2xs);
+      margin-block-start: var(--spacing-2xs);
     }
   }
 
   .route-distances {
-    margin-top: var(--spacing-xs);
+    margin-block-start: var(--spacing-xs);
   }
 
   /* The actions on one line: their labels end in "…" when it's narrow. */
   .directions {
     display: flex;
     gap: var(--spacing-xs);
-    margin-top: var(--spacing-md);
+    margin-block-start: var(--spacing-md);
 
     .button {
       flex: 0 1 auto;
@@ -803,7 +803,7 @@ ev-google-map {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
 
     .report-change[aria-disabled="true"],
     .report-unavailable[aria-disabled="true"] {
@@ -813,7 +813,7 @@ ev-google-map {
   }
 
   .section {
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
 
     /* A list section without items; not the price history, whose chips
        list is empty while a history has no cheap or pricey hours. */
@@ -825,7 +825,7 @@ ev-google-map {
       display: flex;
       align-items: center;
       gap: var(--spacing-xs);
-      margin-bottom: var(--spacing-sm);
+      margin-block-end: var(--spacing-sm);
       font-size: var(--font-size-xs);
       font-weight: var(--font-weight-semibold);
       letter-spacing: var(--letter-spacing-wide);
@@ -837,7 +837,7 @@ ev-google-map {
   /* Connectors with the live availability in one section: its text, and
      the connectors green when a point is free, red when none is. */
   .availability-status {
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
 
     .free {
       font-size: var(--font-size-base);
@@ -859,7 +859,7 @@ ev-google-map {
     }
 
     .sign-in-button {
-      margin-top: var(--spacing-sm);
+      margin-block-start: var(--spacing-sm);
     }
   }
 
@@ -914,7 +914,7 @@ ev-google-map {
       display: inline-flex;
       align-items: center;
       gap: var(--spacing-2xs);
-      margin-left: auto;
+      margin-inline-start: auto;
       align-self: center;
       padding: var(--spacing-2xs) var(--spacing-sm);
       border-radius: var(--border-radius-full);
@@ -954,8 +954,8 @@ ev-google-map {
     .price-gauge-usual,
     .price-gauge-now {
       position: absolute;
-      left: var(--at, 50%);
-      top: 50%;
+      inset-inline-start: var(--at, 50%);
+      inset-block-start: 50%;
       translate: -50% -50%;
     }
 
@@ -1106,8 +1106,8 @@ ev-google-map {
         &::after {
           content: "";
           position: absolute;
-          bottom: calc(100% + 0.25rem);
-          left: 50%;
+          inset-block-end: calc(100% + 0.25rem);
+          inset-inline-start: 50%;
           width: 0.3125rem;
           height: 0.3125rem;
           translate: -50% 0;
@@ -1120,7 +1120,7 @@ ev-google-map {
     .price-chart-axis {
       display: flex;
       justify-content: space-between;
-      margin-top: var(--spacing-2xs);
+      margin-block-start: var(--spacing-2xs);
     }
   }
 
@@ -1161,11 +1161,11 @@ ev-google-map {
 
       /* Only a live status gets a colored edge: green would look free. */
       &:is([data-state="free"], [data-state="occupied"], [data-state="out-of-service"]) {
-        border-top-width: var(--border-width-marker);
+        border-block-start-width: var(--border-width-marker);
       }
 
       &[data-state="free"] {
-        border-top-color: var(--color-success, var(--color-primary));
+        border-block-start-color: var(--color-success, var(--color-primary));
         background: color-mix(
           in srgb,
           var(--color-success, var(--color-primary)) 10%,
@@ -1174,20 +1174,20 @@ ev-google-map {
       }
 
       &[data-state="occupied"] {
-        border-top-color: var(--color-warning);
+        border-block-start-color: var(--color-warning);
         background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface-muted));
       }
 
       &[data-state="out-of-service"] {
-        border-top-color: var(--color-danger);
+        border-block-start-color: var(--color-danger);
         background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface-muted));
       }
     }
 
     .connector-info-wrapper {
       position: absolute;
-      top: var(--spacing-2xs);
-      right: var(--spacing-2xs);
+      inset-block-start: var(--spacing-2xs);
+      inset-inline-end: var(--spacing-2xs);
       z-index: 2;
     }
 
@@ -1317,7 +1317,7 @@ ev-google-map {
       color: var(--color-text-muted);
 
       & + li {
-        border-top: var(--border-width) solid var(--color-border);
+        border-block-start: var(--border-width) solid var(--color-border);
       }
     }
   }
@@ -1327,7 +1327,7 @@ ev-google-map {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs) var(--spacing-md);
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
 
@@ -1351,7 +1351,7 @@ ev-google-map {
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-sm);
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
   }
 
   .sort-basis {
@@ -1360,7 +1360,7 @@ ev-google-map {
   }
 
   .sort-options {
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
   }
 
   /* The chargers as cards. */
@@ -1457,8 +1457,8 @@ ev-google-map {
      account menu) instead of floating below it over the map, so more of the
      map stays in view; long texts wrap inside the space the bar leaves. */
   .map-status {
-    top: var(--spacing-md);
-    left: var(--spacing-md);
+    inset-block-start: var(--spacing-md);
+    inset-inline-start: var(--spacing-md);
     translate: none;
     max-width: calc(100% - 2 * var(--spacing-md) - var(--top-bar-menu-width) - var(--spacing-sm));
     /* One line, as tall as the account menu's box next to it: the two read
@@ -1477,9 +1477,9 @@ ev-google-map {
   }
 
   .map-controls {
-    left: var(--spacing-md);
-    right: var(--spacing-md);
-    bottom: var(--spacing-xl);
+    inset-inline-start: var(--spacing-md);
+    inset-inline-end: var(--spacing-md);
+    inset-block-end: var(--spacing-xl);
     translate: none;
     border-radius: var(--border-radius-xl);
 
@@ -1513,30 +1513,28 @@ ev-google-map {
   }
 
   .charger-details {
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    inset-block-start: auto;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    inset-block-end: 0;
     width: auto;
     max-width: none;
     max-height: var(--details-sheet-max-height);
     border-radius: var(--border-radius-xl) var(--border-radius-xl) 0 0;
-    border-bottom: none;
+    border-block-end: none;
     animation-name: sheet-up;
+  }
+
+  /* "Clear filters" and "Done" side by side, sharing the width. */
+  .filter-dialog .footer > .button {
+    flex: 1;
+    min-width: 0;
   }
 }
 
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
-  }
-}
-
-@media (width < 40em) {
-  /* "Clear filters" and "Done" side by side, sharing the width. */
-  .filter-dialog .footer > .button {
-    flex: 1;
-    min-width: 0;
   }
 }
 
@@ -1549,8 +1547,8 @@ ev-google-map.picking :is(.map-controls, .map-status) {
 .pick-location {
   .pick-pin {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
     z-index: var(--z-dropdown);
     display: grid;
     translate: -50% -100%;
@@ -1562,8 +1560,8 @@ ev-google-map.picking :is(.map-controls, .map-status) {
 
   .pick-bar {
     position: absolute;
-    bottom: var(--toolbar-offset);
-    left: 50%;
+    inset-block-end: var(--toolbar-offset);
+    inset-inline-start: 50%;
     translate: -50% 0;
     z-index: var(--z-dropdown);
     display: flex;

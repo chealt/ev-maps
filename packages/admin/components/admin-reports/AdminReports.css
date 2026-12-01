@@ -12,7 +12,7 @@ ev-admin-reports {
   }
 
   .summary {
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -61,7 +61,7 @@ ev-admin-reports {
     align-items: center;
     justify-content: center;
     gap: var(--spacing-md);
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
     font-size: var(--font-size-sm);
   }
 }

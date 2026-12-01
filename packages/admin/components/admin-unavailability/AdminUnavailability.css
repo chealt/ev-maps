@@ -1,7 +1,4 @@
 ev-admin-unavailability {
-  --proof-photo-max-width: 18rem;
-  --proof-photo-max-height: 14rem;
-
   display: block;
 
   .section-title {
@@ -40,7 +37,7 @@ ev-admin-unavailability {
 
   .flags {
     margin: var(--spacing-sm) 0;
-    padding-left: var(--spacing-md);
+    padding-inline-start: var(--spacing-md);
     font-size: var(--font-size-sm);
   }
 
@@ -48,25 +45,6 @@ ev-admin-unavailability {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-    margin-top: var(--spacing-sm);
-  }
-
-  .proof-photos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .proof-photo {
-    max-width: var(--proof-photo-max-width);
-    max-height: var(--proof-photo-max-height);
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    border-radius: var(--border-radius-md);
-    border: var(--border-width) solid var(--color-border);
+    margin-block-start: var(--spacing-sm);
   }
 }

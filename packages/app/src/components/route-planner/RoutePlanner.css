@@ -41,7 +41,7 @@
     display: flex;
     justify-content: center;
     gap: var(--spacing-sm);
-    padding-bottom: var(--spacing-lg);
+    padding-block-end: var(--spacing-lg);
 
     /* On a phone, Clear and Show share the width left by Share, on one
        line each, cut short if they still don't fit (#331). */
@@ -75,7 +75,7 @@
 
     /* Snug above the first stop, like an input's label. */
     .label {
-      margin-bottom: calc(var(--spacing-xs) - var(--route-leg-gap));
+      margin-block-end: calc(var(--spacing-xs) - var(--route-leg-gap));
       font-weight: var(--font-weight-semibold);
       font-size: var(--font-size-sm);
     }
@@ -259,7 +259,7 @@
   background: none;
   color: var(--color-text);
   font: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   .route-ends {
@@ -291,7 +291,7 @@
 
   .favorite-route {
     flex-shrink: 0;
-    margin-right: var(--spacing-xs);
+    margin-inline-end: var(--spacing-xs);
   }
 
   /* Saved as a favorite: a filled heart, as on a charger's details, also

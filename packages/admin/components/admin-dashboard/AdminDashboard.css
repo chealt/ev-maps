@@ -2,7 +2,7 @@ ev-admin-dashboard {
   --card-min-width: 18rem;
 
   display: block;
-  margin-bottom: var(--spacing-xl);
+  margin-block-end: var(--spacing-xl);
 
   .section-title {
     font-size: var(--font-size-xl);
@@ -17,7 +17,7 @@ ev-admin-dashboard {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--card-min-width), 1fr));
     gap: var(--spacing-lg);
-    margin-top: var(--spacing-md);
+    margin-block-start: var(--spacing-md);
   }
 
   /* Errors in red, so they don't read as usage. */
@@ -26,7 +26,7 @@ ev-admin-dashboard {
   }
 
   .top-pages {
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
 
     .chart-title {
       font-size: var(--font-size-lg);
@@ -78,7 +78,7 @@ ev-admin-dashboard {
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--spacing-xs);
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
     font-size: var(--font-size-sm);
 
     a {

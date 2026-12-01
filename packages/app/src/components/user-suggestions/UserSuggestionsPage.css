@@ -1,7 +1,5 @@
 .user-suggestions-page {
   --suggestions-content-width: 56rem;
-  --proof-photo-max-width: 18rem;
-  --proof-photo-max-height: 14rem;
 
   max-width: var(--suggestions-content-width);
   margin: 0 auto;
@@ -12,7 +10,7 @@
   .links {
     display: flex;
     align-items: center;
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
     font-size: var(--font-size-sm);
 
     a {
@@ -28,7 +26,7 @@
   }
 
   .header {
-    margin-bottom: var(--spacing-lg);
+    margin-block-end: var(--spacing-lg);
   }
 
   .title {
@@ -38,7 +36,7 @@
   }
 
   .subtitle {
-    margin-top: var(--spacing-2xs);
+    margin-block-start: var(--spacing-2xs);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -94,24 +92,5 @@
     margin: var(--spacing-xs) 0;
     padding-inline-start: var(--spacing-lg);
     font-size: var(--font-size-sm);
-  }
-
-  .proof-photos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .proof-photo {
-    max-width: var(--proof-photo-max-width);
-    max-height: var(--proof-photo-max-height);
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    border-radius: var(--border-radius-md);
-    border: var(--border-width) solid var(--color-border);
   }
 }

@@ -229,11 +229,11 @@ img {
 }
 
 .mt-4 {
-  margin-top: var(--spacing-lg);
+  margin-block-start: var(--spacing-lg);
 }
 
 .mb-4 {
-  margin-bottom: var(--spacing-lg);
+  margin-block-end: var(--spacing-lg);
 }
 
 /* Motion (src/lib/motion.js). Animations are on unless the user turned them

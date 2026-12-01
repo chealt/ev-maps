@@ -16,7 +16,7 @@
   th,
   td {
     padding: var(--table-cell-padding);
-    border-bottom: var(--border-width) solid var(--color-border);
+    border-block-end: var(--border-width) solid var(--color-border);
     text-align: start;
     vertical-align: top;
   }
@@ -44,7 +44,7 @@ ev-table {
   align-items: center;
   gap: var(--spacing-xs);
   max-width: 20rem;
-  margin-bottom: var(--spacing-sm);
+  margin-block-end: var(--spacing-sm);
   padding: var(--spacing-xs) var(--spacing-sm);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--border-radius-md);
