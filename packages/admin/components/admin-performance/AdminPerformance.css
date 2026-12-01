@@ -23,7 +23,7 @@ ev-admin-performance {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
   }
 
   .summary,
@@ -33,15 +33,15 @@ ev-admin-performance {
   }
 
   .summary {
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
   }
 
   .hint {
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
   }
 
   .subtitle {
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
@@ -50,23 +50,23 @@ ev-admin-performance {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--vital-min-width), 1fr));
     gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
   }
 
   /* Colored by the P75's rating: good, needs improvement, poor. */
   .vital {
-    border-left-width: var(--border-width-marker);
+    border-inline-start-width: var(--border-width-marker);
 
     &[data-rating="good"] {
-      border-left-color: var(--color-primary);
+      border-inline-start-color: var(--color-primary);
     }
 
     &[data-rating="needs-improvement"] {
-      border-left-color: var(--color-warning);
+      border-inline-start-color: var(--color-warning);
     }
 
     &[data-rating="poor"] {
-      border-left-color: var(--color-danger);
+      border-inline-start-color: var(--color-danger);
     }
 
     .count {
@@ -76,7 +76,7 @@ ev-admin-performance {
   }
 
   .timings {
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
   }
 
   tbody th {
@@ -108,7 +108,7 @@ ev-admin-performance {
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-xs);
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
   }
 
@@ -128,14 +128,14 @@ ev-admin-performance {
     align-items: center;
     gap: var(--spacing-xs) var(--spacing-sm);
     padding: var(--spacing-2xs) 0;
-    border-bottom: var(--border-width) solid var(--color-border);
+    border-block-end: var(--border-width) solid var(--color-border);
   }
 
   .span-label {
     display: flex;
     gap: var(--spacing-xs);
     min-width: 0;
-    padding-left: calc(var(--depth, 0) * var(--spacing-md));
+    padding-inline-start: calc(var(--depth, 0) * var(--spacing-md));
   }
 
   .service {
@@ -158,9 +158,9 @@ ev-admin-performance {
 
   .bar {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: calc(var(--offset, 0) * 100%);
+    inset-block-start: 0;
+    inset-block-end: 0;
+    inset-inline-start: calc(var(--offset, 0) * 100%);
     width: max(var(--border-width-thick), calc(var(--width, 0) * 100%));
     border-radius: var(--border-radius-sm);
     background: var(--color-primary);

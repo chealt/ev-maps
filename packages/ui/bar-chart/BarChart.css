@@ -2,7 +2,7 @@
   --chart-height: 10rem;
 
   .chart-title {
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
@@ -14,8 +14,8 @@
     align-items: flex-end;
     gap: var(--border-width-thick);
     height: var(--chart-height);
-    padding-bottom: var(--border-width);
-    border-bottom: var(--border-width) solid var(--color-border-strong);
+    padding-block-end: var(--border-width);
+    border-block-end: var(--border-width) solid var(--color-border-strong);
   }
 
   .bar {

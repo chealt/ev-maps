@@ -6,7 +6,7 @@ ev-admin-price-chart {
   .section-title {
     font-size: var(--font-size-xl);
     font-weight: var(--font-weight-bold);
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
   }
 
   .filters {
@@ -14,7 +14,7 @@ ev-admin-price-chart {
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
   }
 
   .search {
@@ -35,7 +35,7 @@ ev-admin-price-chart {
   }
 
   .summary {
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -51,7 +51,7 @@ ev-admin-price-chart {
   figcaption {
     display: flex;
     flex-direction: column;
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
   }
 
   .chart-title {

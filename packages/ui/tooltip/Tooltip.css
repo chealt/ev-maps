@@ -26,11 +26,11 @@
   }
 
   &[data-placement="top"] .tooltip {
-    bottom: calc(100% + var(--tooltip-offset));
+    inset-block-end: calc(100% + var(--tooltip-offset));
   }
 
   &[data-placement="bottom"] .tooltip {
-    top: calc(100% + var(--tooltip-offset));
+    inset-block-start: calc(100% + var(--tooltip-offset));
   }
 
   &[data-align="start"] .tooltip {
@@ -38,7 +38,7 @@
   }
 
   &[data-align="center"] .tooltip {
-    left: 50%;
+    inset-inline-start: 50%;
     translate: -50% 0;
   }
 

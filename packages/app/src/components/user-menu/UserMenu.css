@@ -15,8 +15,8 @@
   }
 
   position: absolute;
-  top: var(--spacing-md);
-  right: var(--spacing-md);
+  inset-block-start: var(--spacing-md);
+  inset-inline-end: var(--spacing-md);
   z-index: var(--z-sticky);
 
   /* The map's actions (Locate Me, Zoom to route), icon-only: on wide
@@ -26,7 +26,7 @@
   .map-actions {
     position: absolute;
     inset-inline-end: calc(100% + var(--spacing-sm));
-    top: 50%;
+    inset-block-start: 50%;
     translate: 0 -50%;
     display: flex;
     gap: var(--spacing-sm);
@@ -87,7 +87,7 @@
     /* Locate Me right below the menu, Zoom to route below it. */
     .map-actions {
       inset-inline-end: 0;
-      top: calc(100% + var(--spacing-sm));
+      inset-block-start: calc(100% + var(--spacing-sm));
       translate: none;
       flex-direction: column-reverse;
 
@@ -127,7 +127,7 @@
 
     /* Room for the avatar (or its placeholder) next to the name. */
     .bar:has(.avatar:not([hidden]), .loading:not([hidden])) & {
-      padding-right: calc(var(--spacing-sm) + var(--overlay-gap) + var(--avatar-size));
+      padding-inline-end: calc(var(--spacing-sm) + var(--overlay-gap) + var(--avatar-size));
     }
   }
 
@@ -203,8 +203,8 @@
   /* A heart on the avatar's corner for sponsors (#436). */
   .sponsor-badge {
     position: absolute;
-    right: calc(-1 * var(--spacing-2xs));
-    bottom: calc(-1 * var(--spacing-2xs));
+    inset-inline-end: calc(-1 * var(--spacing-2xs));
+    inset-block-end: calc(-1 * var(--spacing-2xs));
     display: grid;
     place-items: center;
     padding: var(--spacing-2xs);
@@ -222,8 +222,10 @@
   /* Popovers render in the top layer, so this is positioned against the viewport. */
   .account-menu {
     inset: auto;
-    top: calc(var(--spacing-md) + var(--brand-mark-size) + var(--spacing-md) + var(--spacing-sm));
-    right: var(--spacing-md);
+    inset-block-start: calc(
+      var(--spacing-md) + var(--brand-mark-size) + var(--spacing-md) + var(--spacing-sm)
+    );
+    inset-inline-end: var(--spacing-md);
     width: var(--account-menu-width);
     max-width: calc(100vw - 2 * var(--spacing-md));
     /* Taller than the screen (a short window, many settings), it scrolls. */
@@ -243,7 +245,7 @@
     /* Full width on narrow screens (#424): the screen's width less the
        overlay's margin on both sides, not a box squeezed to one side. */
     @media (width < 40em) {
-      left: var(--spacing-md);
+      inset-inline-start: var(--spacing-md);
       width: auto;
     }
 
@@ -254,8 +256,8 @@
     }
 
     .profile {
-      padding-bottom: var(--spacing-md);
-      border-bottom: var(--border-width) solid var(--color-border);
+      padding-block-end: var(--spacing-md);
+      border-block-end: var(--border-width) solid var(--color-border);
       overflow-wrap: anywhere;
     }
 
@@ -277,7 +279,7 @@
       display: flex;
       align-items: center;
       gap: var(--spacing-xs);
-      margin-top: var(--spacing-sm);
+      margin-block-start: var(--spacing-sm);
       font-size: var(--font-size-sm);
       font-weight: var(--font-weight-semibold);
 
@@ -292,8 +294,8 @@
       display: flex;
       flex-direction: column;
       gap: var(--spacing-xs);
-      padding-bottom: var(--spacing-md);
-      border-bottom: var(--border-width) solid var(--color-border);
+      padding-block-end: var(--spacing-md);
+      border-block-end: var(--border-width) solid var(--color-border);
 
       /* The Worker has no provider with credentials, e.g. locally. */
       &.unavailable {
@@ -302,7 +304,7 @@
     }
 
     .legend {
-      margin-bottom: var(--spacing-xs);
+      margin-block-end: var(--spacing-xs);
       font-size: var(--font-size-xs);
       font-weight: var(--font-weight-semibold);
       letter-spacing: var(--letter-spacing-wide);
@@ -311,7 +313,7 @@
     }
 
     .divider {
-      margin-top: var(--spacing-xs);
+      margin-block-start: var(--spacing-xs);
       font-size: var(--font-size-xs);
       color: var(--color-text-muted);
       text-align: center;
@@ -342,7 +344,7 @@
       display: flex;
       flex-direction: column;
       gap: var(--spacing-xs);
-      margin-top: var(--spacing-sm);
+      margin-block-start: var(--spacing-sm);
     }
 
     .passkey-status {
@@ -461,8 +463,8 @@
       display: flex;
       flex-direction: column;
       gap: var(--spacing-xs);
-      padding-top: var(--spacing-sm);
-      border-top: var(--border-width) solid var(--color-border);
+      padding-block-start: var(--spacing-sm);
+      border-block-start: var(--border-width) solid var(--color-border);
 
       .legend {
         display: flex;
@@ -505,8 +507,8 @@
       display: flex;
       flex-wrap: wrap;
       gap: var(--spacing-xs) var(--spacing-md);
-      padding-top: var(--spacing-sm);
-      border-top: var(--border-width) solid var(--color-border);
+      padding-block-start: var(--spacing-sm);
+      border-block-start: var(--border-width) solid var(--color-border);
       font-size: var(--font-size-xs);
 
       a {

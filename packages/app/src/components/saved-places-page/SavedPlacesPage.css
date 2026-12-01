@@ -11,7 +11,7 @@
   .links {
     display: flex;
     align-items: center;
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
     font-size: var(--font-size-sm);
 
     a {
@@ -27,7 +27,7 @@
   }
 
   .header {
-    margin-bottom: var(--spacing-lg);
+    margin-block-end: var(--spacing-lg);
   }
 
   .title {
@@ -44,7 +44,7 @@
   }
 
   .subtitle {
-    margin-top: var(--spacing-2xs);
+    margin-block-start: var(--spacing-2xs);
   }
 
   .summary {
@@ -59,7 +59,7 @@
   }
 
   .place-form {
-    margin-top: var(--spacing-md);
+    margin-block-start: var(--spacing-md);
   }
 
   .card-header {

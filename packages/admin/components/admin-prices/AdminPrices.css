@@ -19,18 +19,18 @@ ev-admin-prices {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--total-min-width), 1fr));
     gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-lg);
+    margin-block-end: var(--spacing-lg);
   }
 
   .subtitle {
-    margin-bottom: var(--spacing-sm);
+    margin-block-end: var(--spacing-sm);
     font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
 
   .lookup {
     display: flex;
-    margin-bottom: var(--spacing-lg);
+    margin-block-end: var(--spacing-lg);
   }
 
   /* The button next to the field's input, stretched to its height (#502). */
@@ -42,7 +42,7 @@ ev-admin-prices {
 
   .charger-history,
   .no-history {
-    margin-bottom: var(--spacing-xl);
+    margin-block-end: var(--spacing-xl);
   }
 
   .patterns {
@@ -53,7 +53,7 @@ ev-admin-prices {
   }
 
   .alerts {
-    margin-top: var(--spacing-xl);
+    margin-block-start: var(--spacing-xl);
   }
 
   .charger-id {
@@ -69,7 +69,7 @@ ev-admin-prices {
   caption {
     text-align: start;
     font-weight: var(--font-weight-semibold);
-    padding-bottom: var(--spacing-xs);
+    padding-block-end: var(--spacing-xs);
   }
 
   /* Much cheaper than usual green, much pricier red. */

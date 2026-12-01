@@ -24,7 +24,8 @@
     "./EmptyState.astro": "./empty-state/EmptyState.astro",
     "./Tooltip.astro": "./tooltip/Tooltip.astro",
     "./Stat.astro": "./stat/Stat.astro",
-    "./Table.astro": "./table/Table.astro"
+    "./Table.astro": "./table/Table.astro",
+    "./ProofPhotos.css": "./proof-photos/ProofPhotos.css"
   },
   "scripts": {
     "lint": "oxlint -c ../dev-config/oxlint.json .",

@@ -32,8 +32,8 @@
     &::before {
       content: "";
       position: absolute;
-      top: var(--switch-thumb-gap);
-      left: var(--switch-thumb-gap);
+      inset-block-start: var(--switch-thumb-gap);
+      inset-inline-start: var(--switch-thumb-gap);
       width: var(--switch-thumb-size);
       height: var(--switch-thumb-size);
       border-radius: 50%;

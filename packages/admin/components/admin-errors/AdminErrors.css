@@ -8,7 +8,7 @@
   }
 
   .summary {
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
@@ -23,7 +23,7 @@
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
   }
 
   .search {
@@ -92,7 +92,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--spacing-md);
-    margin-top: var(--spacing-lg);
+    margin-block-start: var(--spacing-lg);
     font-size: var(--font-size-sm);
   }
 
@@ -100,7 +100,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--spacing-xs);
-    margin-bottom: var(--spacing-md);
+    margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
     color: var(--color-primary-light-text);
   }
@@ -129,7 +129,7 @@
   }
 
   .stack-details {
-    margin-top: var(--spacing-sm);
+    margin-block-start: var(--spacing-sm);
     font-size: var(--font-size-sm);
 
     summary {
@@ -139,7 +139,7 @@
   }
 
   .stack {
-    margin-top: var(--spacing-xs);
+    margin-block-start: var(--spacing-xs);
     padding: var(--spacing-sm);
     overflow-x: auto;
     border-radius: var(--border-radius-sm);

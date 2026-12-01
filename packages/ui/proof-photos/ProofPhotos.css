@@ -1,0 +1,24 @@
+/* A list of proof photos (`<ul class="proof-photos">` with an
+   `<img class="proof-photo">` in each item), shared by the pages that show
+   a charger suggestion's or report's photos. */
+.proof-photos {
+  --proof-photo-max-width: 18rem;
+  --proof-photo-max-height: 14rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+
+  .proof-photo {
+    max-width: var(--proof-photo-max-width);
+    max-height: var(--proof-photo-max-height);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--border-radius-md);
+    border: var(--border-width) solid var(--color-border);
+  }
+}

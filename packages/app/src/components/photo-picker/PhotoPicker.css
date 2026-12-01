@@ -67,8 +67,8 @@ ev-photo-picker {
 
     .remove-photo {
       position: absolute;
-      top: var(--spacing-2xs);
-      right: var(--spacing-2xs);
+      inset-block-start: var(--spacing-2xs);
+      inset-inline-end: var(--spacing-2xs);
       padding: var(--spacing-2xs);
       border-radius: var(--border-radius-full);
       background: var(--color-surface-glass);
