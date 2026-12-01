@@ -286,3 +286,21 @@
   margin: 0 auto;
   padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-2xl);
 }
+
+/* What the admin pages share: a section's title, and the grid of totals
+   above it. :where keeps them easy for a page to override. */
+:where(.admin-shell) {
+  --total-min-width: 10rem;
+
+  .section-title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--total-min-width), 1fr));
+    gap: var(--spacing-sm);
+    margin-block-end: var(--spacing-lg);
+  }
+}

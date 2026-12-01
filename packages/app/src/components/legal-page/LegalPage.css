@@ -26,10 +26,7 @@
     }
   }
 
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
+  .back-link {
     margin-inline-end: auto;
     font-weight: var(--font-weight-semibold);
   }

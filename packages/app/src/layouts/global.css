@@ -224,6 +224,13 @@ img {
   white-space: nowrap;
 }
 
+/* A link back to the previous page, with its arrow icon beside the text. */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
 .text-center {
   text-align: center;
 }
