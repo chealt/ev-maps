@@ -1,0 +1,22 @@
+---
+import Layout from "../../../../../layouts/Layout.astro";
+import AdminPage from "@ev-maps/admin/components/admin-page/AdminPage.astro";
+import AdminChargerPrices from "@ev-maps/admin/components/admin-charger-prices/AdminChargerPrices.astro";
+import { translations } from "../../../../../i18n/index.js";
+import { pageData } from "../../../../../lib/page-data.js";
+
+// Rendered on the server, per request: the Worker only serves it to admins,
+// with ?charger='s price history as its data (#526,
+// packages/worker/src/charger-prices.js).
+export const prerender = false;
+
+const { page, messages } = translations(Astro.currentLocale ?? "en");
+const data = await pageData(Astro, `/api/admin/prices/charger${Astro.url.search}`);
+const name = data.data?.chargerName ?? data.data?.chargerId ?? page.adminPricesChargerPage;
+---
+
+<Layout title={`EV Maps - ${page.adminPrices}: ${name}`} noindex kind="admin">
+  <AdminPage current="prices" currentChild="changes" page={page}>
+    <AdminChargerPrices pageData={data} page={page} messages={messages} />
+  </AdminPage>
+</Layout>

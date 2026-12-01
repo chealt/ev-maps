@@ -49,10 +49,15 @@ const PRICES_PAGE = /\/admin\/prices\/(\?.*)?$/;
 // The admin price changes page, /{lang}/admin/prices/changes/ with any query.
 const PRICE_CHANGES_PAGE = /\/admin\/prices\/changes\/(\?.*)?$/;
 
+// A charger's admin price history page, /{lang}/admin/prices/charger/ with
+// any query (#526).
+const CHARGER_PRICES_PAGE = /\/admin\/prices\/charger\/(\?.*)?$/;
+
 // The admin performance page, /{lang}/admin/performance/ with any query.
 const PERFORMANCE_PAGE = /\/admin\/performance\/(\?.*)?$/;
 
 export {
+  CHARGER_PRICES_PAGE,
   CHARGER_REPORTS_PAGE,
   ERRORS_PAGE,
   OVERVIEW_PAGE,

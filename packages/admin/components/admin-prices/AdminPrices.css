@@ -1,6 +1,5 @@
 ev-admin-prices {
   --total-min-width: 10rem;
-  --pattern-min-width: 14rem;
 
   display: block;
 
@@ -40,18 +39,6 @@ ev-admin-prices {
     gap: var(--spacing-sm);
   }
 
-  .charger-history,
-  .no-history {
-    margin-block-end: var(--spacing-xl);
-  }
-
-  .patterns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(var(--pattern-min-width), 1fr));
-    align-items: start;
-    gap: var(--spacing-md);
-  }
-
   .alerts {
     margin-block-start: var(--spacing-xl);
   }
@@ -64,20 +51,5 @@ ev-admin-prices {
 
   a {
     color: var(--color-primary-light-text);
-  }
-
-  caption {
-    text-align: start;
-    font-weight: var(--font-weight-semibold);
-    padding-block-end: var(--spacing-xs);
-  }
-
-  /* Much cheaper than usual green, much pricier red. */
-  [data-level="lower"] {
-    color: var(--color-primary-light-text);
-  }
-
-  [data-level="higher"] {
-    color: var(--color-danger-light-text);
   }
 }

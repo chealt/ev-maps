@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  adminChargerPrices,
   chargerParam,
   cleanUpPrices,
   eipaPrices,
@@ -10,6 +11,7 @@ import {
   priceHistory,
   pricePattern,
   pricesResponse,
+  queryParam,
   recordPrices,
   recordSchedules,
 } from "./charger-prices.js";
@@ -260,13 +262,36 @@ describe("priceHistory and the API", () => {
       [{ source: "eipa", sourceId: "1", name: "Rondo", lat: 52, lng: 21, connectors: [] }],
       MONDAY
     );
-    const data = await listAdminPrices(db, "eipa:1", MONDAY + 7 * 24 * HOUR);
+    const data = await listAdminPrices(db, null, MONDAY + 7 * 24 * HOUR);
     expect(data.tracked).toBe(1);
     expect(data.runs).toEqual([
       { source: "eipa", unit: "PLN/kWh", recordedAt: MONDAY + (7 * 24 - 1) * HOUR },
     ]);
     expect(data.recent[0]).toMatchObject({ chargerId: "eipa:1", chargerName: "Rondo", price: 3 });
+    const byName = await listAdminPrices(db, "ond", MONDAY + 7 * 24 * HOUR);
+    expect(byName.recent.length).toBeGreaterThan(0);
+    expect(byName.recent.every((change) => change.chargerId === "eipa:1")).toBe(true);
+    expect((await listAdminPrices(db, "eipa:1")).recent.length).toBeGreaterThan(0);
+    expect((await listAdminPrices(db, "eipa:9")).recent).toEqual([]);
+    expect((await listAdminPrices(db, "%")).recent).toEqual([]);
+  });
+
+  test("answers a charger's admin page with its name and history", async () => {
+    const db = await seed();
+    await upsertChargers(
+      db,
+      [{ source: "eipa", sourceId: "1", name: "Rondo", lat: 52, lng: 21, connectors: [] }],
+      MONDAY
+    );
+    const data = await adminChargerPrices(db, "eipa:1", MONDAY + 7 * 24 * HOUR);
+    expect(data).toMatchObject({ chargerId: "eipa:1", chargerName: "Rondo" });
     expect(data.charger.id).toBe("eipa:1");
+    expect((await adminChargerPrices(db, null)).charger).toBeNull();
+  });
+
+  test("takes the changes page's ?q=", () => {
+    expect(queryParam(new URL("https://x/?q=%20Rondo%20"))).toBe("Rondo");
+    expect(queryParam(new URL("https://x/?q="))).toBeNull();
   });
 
   test("takes only a charger ID as ?charger=", () => {
