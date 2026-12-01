@@ -2,15 +2,11 @@
   display: block;
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     overflow-wrap: anywhere;
   }
 
   .summary {
     margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   /* The filter and order choices; a plain GET form, working without
@@ -96,13 +92,9 @@
     font-size: var(--font-size-sm);
   }
 
-  .all-errors {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
+  .back-link {
     margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
-    color: var(--color-primary-light-text);
   }
 
   .occurrences {

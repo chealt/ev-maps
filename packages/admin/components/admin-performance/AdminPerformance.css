@@ -14,8 +14,6 @@ ev-admin-performance {
   }
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     overflow-wrap: anywhere;
   }
 
@@ -42,8 +40,6 @@ ev-admin-performance {
 
   .subtitle {
     margin-block-end: var(--spacing-sm);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
   }
 
   .vitals {
@@ -99,15 +95,7 @@ ev-admin-performance {
     font-size: var(--font-size-xs);
   }
 
-  .trace-link,
-  .all-performance {
-    color: var(--color-primary-light-text);
-  }
-
-  .all-performance {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
+  .back-link {
     margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
   }

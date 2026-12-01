@@ -3,14 +3,10 @@ ev-admin-prices {
 
   .summary {
     margin-block: var(--spacing-sm) var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .subtitle {
     margin-block-end: var(--spacing-sm);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
   }
 
   .lookup {
@@ -33,9 +29,5 @@ ev-admin-prices {
     display: block;
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
-  }
-
-  a {
-    color: var(--color-primary-light-text);
   }
 }

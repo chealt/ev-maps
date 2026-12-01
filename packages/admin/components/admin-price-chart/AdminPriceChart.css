@@ -4,8 +4,6 @@ ev-admin-price-chart {
   display: block;
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     margin-block-end: var(--spacing-md);
   }
 
@@ -36,8 +34,6 @@ ev-admin-price-chart {
 
   .summary {
     margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .summary.failed {

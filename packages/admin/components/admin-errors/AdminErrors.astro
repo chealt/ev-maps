@@ -111,7 +111,7 @@ const occurrenceFacts = (occurrence: any) => [
 <div class="admin-errors">
   {isGroup ? (
     <section class="group-view" aria-labelledby="admin-error-title">
-      <a class="all-errors" href={Astro.url.pathname}>
+      <a class="back-link" href={Astro.url.pathname}>
         <Icon icon={ArrowLeft} size="sm" />
         {page.adminAllErrors}
       </a>

@@ -4,11 +4,6 @@ ev-admin-dashboard {
   display: block;
   margin-block-end: var(--spacing-xl);
 
-  .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-  }
-
   .not-loaded {
     color: var(--color-danger-light-text);
   }

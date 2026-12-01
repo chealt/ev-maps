@@ -11,14 +11,10 @@ ev-admin-charger-prices {
   .charger-id,
   .summary {
     margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .subtitle {
     margin-block: var(--spacing-md) var(--spacing-sm);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
   }
 
   .patterns {
@@ -26,10 +22,6 @@ ev-admin-charger-prices {
     grid-template-columns: repeat(auto-fit, minmax(var(--pattern-min-width), 1fr));
     align-items: start;
     gap: var(--spacing-md);
-  }
-
-  a {
-    color: var(--color-primary-light-text);
   }
 
   caption {
