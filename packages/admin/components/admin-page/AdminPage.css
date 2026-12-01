@@ -325,6 +325,18 @@
     color: var(--color-text-muted);
   }
 
+  /* A search: one field, its button next to its input, stretched to its
+     height (#502, #534). */
+  .lookup {
+    display: flex;
+
+    .field-control-wrap {
+      flex-direction: row;
+      align-items: stretch;
+      gap: var(--spacing-sm);
+    }
+  }
+
   /* A page's filters: a plain GET form of fields, its button and the link
      that clears them, one height, aligned at the bottom. */
   .filters {

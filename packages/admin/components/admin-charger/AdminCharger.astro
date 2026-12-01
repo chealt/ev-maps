@@ -83,7 +83,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
     {charger && (
       <dl class="charger-facts">
         <div>
-          <dt>{page.adminChargerSources}</dt>
+          <dt class="fact-label">{page.adminChargerSources}</dt>
           <dd class="source-ids">
             {charger.ids.map((id: string, index: number) => (
               <span class="source-id">
@@ -95,30 +95,30 @@ const mapUrl = (location: { lat: number; lng: number }) =>
         </div>
         {charger.operator && (
           <div>
-            <dt>{page.adminChargerOperator}</dt>
+            <dt class="fact-label">{page.adminChargerOperator}</dt>
             <dd>{charger.operator}</dd>
           </div>
         )}
         {charger.address && (
           <div>
-            <dt>{page.adminChargerAddress}</dt>
+            <dt class="fact-label">{page.adminChargerAddress}</dt>
             <dd>{charger.address}</dd>
           </div>
         )}
         {charger.status && (
           <div>
-            <dt>{page.adminChargerStatus}</dt>
+            <dt class="fact-label">{page.adminChargerStatus}</dt>
             <dd>{values.status?.[charger.status] ?? charger.status}</dd>
           </div>
         )}
         {charger.maxPowerKw && (
           <div>
-            <dt>{page.adminChargerPower}</dt>
+            <dt class="fact-label">{page.adminChargerPower}</dt>
             <dd>{`${number(charger.maxPowerKw)} kW`}</dd>
           </div>
         )}
         <div>
-          <dt>{page.adminChargerLocation}</dt>
+          <dt class="fact-label">{page.adminChargerLocation}</dt>
           <dd>
             <a href={mapUrl(charger.location)} target="_blank" rel="noopener">
               {`${charger.location.lat}, ${charger.location.lng}`}
@@ -132,7 +132,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
     {data && chargerId && (
       <>
         <nav class="tabs" aria-label={page.adminChargerTabs}>
-          <ul>
+          <ul class="tab-list">
             {TABS.map((id) => (
               <li>
                 <a
