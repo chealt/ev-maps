@@ -372,6 +372,31 @@ test.describe("map", () => {
     await captureUi(page, testInfo, "the cheap price alert's push blocked");
   });
 
+  test("shows a short history, without cheap or pricey hours yet", async ({ page }) => {
+    await fakeAuthApi(page, { signedIn: true });
+    await page.route("**/api/chargers/prices?*", (route) =>
+      route.fulfill({
+        json: {
+          history: {
+            ...history,
+            pricedHours: 16,
+            byHour: null,
+            byWeekday: null,
+            cheapHours: [],
+            expensiveHours: [],
+            cheapDays: [],
+            expensiveDays: [],
+          },
+        },
+      })
+    );
+    await page.goto("/");
+    const details = await openCharger(page, "Rondo station");
+    const prices = details.getByRole("region", { name: "Price history" });
+    await expect(prices).toBeVisible();
+    await expect(prices.locator(".price-now-value")).toHaveText("3.00");
+  });
+
   test("shows no price history for chargers without live prices", async ({ page }) => {
     await fakeAuthApi(page, { signedIn: true });
     const requests = await fakePricesApi(page);

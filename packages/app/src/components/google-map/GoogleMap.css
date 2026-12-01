@@ -843,7 +843,9 @@ ev-google-map {
   .section {
     margin-top: var(--spacing-lg);
 
-    &:has(ul:empty) {
+    /* A list section without items; not the price history, whose chips
+       list is empty while a history has no cheap or pricey hours. */
+    &:not(.price-history):has(ul:empty) {
       display: none;
     }
 
@@ -901,6 +903,11 @@ ev-google-map {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
+
+    /* Its display would otherwise win over the attribute. */
+    &[hidden] {
+      display: none;
+    }
 
     .price-now {
       padding: var(--spacing-sm) var(--spacing-md);
