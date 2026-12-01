@@ -39,7 +39,9 @@ button. Set up each account, then enable it:
    - Optionally set the suggested amount ("coffee" price) and currency (EUR).
 3. **buycoffee.to.** Sign up at <https://buycoffee.to>, choose `chealt` as the
    profile name (the URL is `buycoffee.to/chealt`), and verify your identity
-   and bank account (they need a Polish or EU IBAN for PLN payouts).
+   and bank account (they need a Polish or EU IBAN for PLN payouts). The
+   profile's copy and images are in
+   [buycoffee.to Profile Assets](../assets/buycoffee-to/README.md).
 4. **Check the links.** Open the three URLs above in a private window: each
    should show a donation page, not a 404 or a sign-in page.
 5. **Enable it** (see below), for each platform that works.
