@@ -193,28 +193,33 @@ test.describe("admin", () => {
     await expect(page.getByRole("alert")).toHaveText("The errors couldn't be loaded. Try again.");
   });
 
-  test("shows an error's occurrences with their details", async ({ page }) => {
-    await fakeErrorsData(page, 3);
-    await page.goto("/en/admin/errors/");
+  test(
+    "shows an error's occurrences with their details",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeErrorsData(page, 3);
+      await page.goto("/en/admin/errors/");
 
-    await page.getByRole("link", { name: "TypeError: Error number 0" }).click();
+      await page.getByRole("link", { name: "TypeError: Error number 0" }).click();
 
-    await expect(page).toHaveURL("/en/admin/errors/?error=00000000");
-    await expect(
-      page.getByRole("heading", { level: 2, name: "TypeError: Error number 0" })
-    ).toBeVisible();
-    await expect(page.getByText("Happened 2 times in the last 30 days")).toBeVisible();
-    const [first] = await page.getByRole("listitem").filter({ hasText: "Firefox" }).all();
-    await expect(first).toContainText("https://ev.chealt.com/hu/hu/");
-    await expect(first).toContainText("user-1");
-    await expect(first).toContainText("HU");
-    await first.getByText("Stack trace").click();
-    await expect(first.getByText("at show (GoogleMap.js:10:5)")).toBeVisible();
+      await expect(page).toHaveURL("/en/admin/errors/?error=00000000");
+      await expect(
+        page.getByRole("heading", { level: 2, name: "TypeError: Error number 0" })
+      ).toBeVisible();
+      await expect(page.getByText("Happened 2 times in the last 30 days")).toBeVisible();
+      const [first] = await page.getByRole("listitem").filter({ hasText: "Firefox" }).all();
+      await expect(first).toContainText("https://ev.chealt.com/hu/hu/");
+      await expect(first).toContainText("user-1");
+      await expect(first).toContainText("HU");
+      await first.getByText("Stack trace").click();
+      await expect(first.getByText("at show (GoogleMap.js:10:5)")).toBeVisible();
+      await captureUi(page, testInfo, "admin viewing an error's occurrences");
 
-    await page.getByRole("link", { name: "All errors" }).click();
-    await expect(page).toHaveURL("/en/admin/errors/");
-    await expect(page.getByText("3 kinds of errors in the last 30 days")).toBeVisible();
-  });
+      await page.getByRole("link", { name: "All errors" }).click();
+      await expect(page).toHaveURL("/en/admin/errors/");
+      await expect(page.getByText("3 kinds of errors in the last 30 days")).toBeVisible();
+    }
+  );
 
   test("says when there are no errors", async ({ page }) => {
     await fakeErrorsData(page, 0);

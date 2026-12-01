@@ -179,31 +179,36 @@ test.describe("admin", () => {
     }
   );
 
-  test("opens a slow request's trace as a waterfall, and goes back", async ({ page }) => {
-    await fakePerformanceApi(page);
-    await page.goto("/en/admin/performance/");
-    const slowest = page.getByRole("region", { name: "Slowest requests" });
+  test(
+    "opens a slow request's trace as a waterfall, and goes back",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakePerformanceApi(page);
+      await page.goto("/en/admin/performance/");
+      const slowest = page.getByRole("region", { name: "Slowest requests" });
 
-    await slowest.getByRole("link", { name: "POST route" }).click();
+      await slowest.getByRole("link", { name: "POST route" }).click();
 
-    await expect(page).toHaveURL(`/en/admin/performance/?trace=${TRACE}`);
-    await expect(
-      page.getByRole("heading", { level: 2, name: "POST /api/chargers/route" })
-    ).toBeVisible();
-    const waterfall = page.getByRole("list", { name: "Spans of the trace" });
-    await expect(waterfall.getByRole("listitem")).toHaveCount(3);
-    const query = waterfall.getByRole("listitem").nth(2);
-    await expect(query).toContainText("d1");
-    await expect(query).toContainText("1.2 s");
-    await expect(query).toContainText("SELECT * FROM chargers_rtree WHERE ?");
-    // Indented by depth: page → worker → d1.
-    await expect(query).toHaveAttribute("style", /--depth: 2/);
-    await expect(query.locator(".bar")).toHaveAttribute("style", /--width: 0\.5/);
+      await expect(page).toHaveURL(`/en/admin/performance/?trace=${TRACE}`);
+      await expect(
+        page.getByRole("heading", { level: 2, name: "POST /api/chargers/route" })
+      ).toBeVisible();
+      const waterfall = page.getByRole("list", { name: "Spans of the trace" });
+      await expect(waterfall.getByRole("listitem")).toHaveCount(3);
+      const query = waterfall.getByRole("listitem").nth(2);
+      await expect(query).toContainText("d1");
+      await expect(query).toContainText("1.2 s");
+      await expect(query).toContainText("SELECT * FROM chargers_rtree WHERE ?");
+      // Indented by depth: page → worker → d1.
+      await expect(query).toHaveAttribute("style", /--depth: 2/);
+      await expect(query.locator(".bar")).toHaveAttribute("style", /--width: 0\.5/);
+      await captureUi(page, testInfo, "admin viewing a trace's waterfall");
 
-    await page.getByRole("link", { name: "All performance" }).click();
-    await expect(page).toHaveURL("/en/admin/performance/");
-    await expect(page.locator('[data-vital="LCP"] .value')).toHaveText("2.1 s");
-  });
+      await page.getByRole("link", { name: "All performance" }).click();
+      await expect(page).toHaveURL("/en/admin/performance/");
+      await expect(page.locator('[data-vital="LCP"] .value')).toHaveText("2.1 s");
+    }
+  );
 
   test("switches the period, and is in the admin navigation", async ({ page }) => {
     const requests = await fakePerformanceApi(page);
