@@ -23,6 +23,7 @@ import { routes as exchangeRates } from "./exchange-rates.js";
 import { routes as errors } from "@ev-maps/admin/errors.js";
 import { routes as favorites } from "./favorites.js";
 import { routes as priceAlerts } from "./price-alerts.js";
+import { routes as priceSpread } from "./price-spread.js";
 import { routes as preferenceStats } from "./preference-stats.js";
 import { routes as liveStatus } from "./live-status.js";
 import { routes as performance } from "@ev-maps/admin/performance-stats.js";
@@ -49,6 +50,7 @@ const API_ROUTES = [
   ...favorites,
   ...preferenceStats,
   ...priceAlerts,
+  ...priceSpread,
   ...liveStatus,
   ...performance,
   ...routeChargers,

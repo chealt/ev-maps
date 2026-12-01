@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Graphique",
+    adminPricesChangesPage: "Modifications",
+    adminPriceChartFilters: "Filtrer les bornes",
+    adminPriceChartOperator: "Opérateur ou nom",
+    adminPriceChartIds: "ID des bornes",
+    adminPriceChartPeriod: "Période",
+    adminPriceChartPeriods: {
+      1: "Dernier jour",
+      7: "7 derniers jours",
+      30: "30 derniers jours",
+      90: "90 derniers jours",
+      365: "Dernière année",
+    },
+    adminPriceChartAxis: "Répartition par",
+    adminPriceChartByHour: "Heure de la journée",
+    adminPriceChartByWeek: "Heure de la semaine",
     adminPrices: "Historique des prix",
     adminPricesTracked: "Bornes avec un prix",
     adminPricesChangedToday: "Changements sur le dernier jour",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Jamais",
   },
   messages: {
+    adminPriceChartSummary: "Bornes correspondantes : {count}",
+    adminPriceChartEmpty: "Aucun prix pour ces bornes sur cette période.",
+    adminPriceChartTitle: "{unit}, Bornes : {count}",
+    adminPriceChartDetail: "De {min} à {max}, heures-bornes : {hours}, heure de {timeZone}",
+    adminPriceChartDot: "{time} : {price} (heures-bornes : {count})",
     adminNoPriceAlerts: "Aucune alerte de prix pour l’instant.",
     adminPricesNotLoaded: "L’historique des prix n’a pas pu être chargé. Réessayez.",
     adminNoPrices: "Aucun prix collecté pour l’instant.",

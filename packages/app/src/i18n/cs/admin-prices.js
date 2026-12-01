@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Graf",
+    adminPricesChangesPage: "Změny",
+    adminPriceChartFilters: "Filtrovat nabíječky",
+    adminPriceChartOperator: "Provozovatel nebo název",
+    adminPriceChartIds: "ID nabíječek",
+    adminPriceChartPeriod: "Období",
+    adminPriceChartPeriods: {
+      1: "Poslední den",
+      7: "Posledních 7 dní",
+      30: "Posledních 30 dní",
+      90: "Posledních 90 dní",
+      365: "Poslední rok",
+    },
+    adminPriceChartAxis: "Rozložení podle",
+    adminPriceChartByHour: "Hodina dne",
+    adminPriceChartByWeek: "Hodina týdne",
     adminPrices: "Historie cen",
     adminPricesTracked: "Nabíječky s cenou",
     adminPricesChangedToday: "Změny za poslední den",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Nikdy",
   },
   messages: {
+    adminPriceChartSummary: "Odpovídající nabíječky: {count}",
+    adminPriceChartEmpty: "Pro tyto nabíječky v tomto období nejsou ceny.",
+    adminPriceChartTitle: "{unit}, Nabíječky: {count}",
+    adminPriceChartDetail: "Od {min} do {max}, nabíječko-hodiny: {hours}, čas {timeZone}",
+    adminPriceChartDot: "{time}: {price} (nabíječko-hodiny: {count})",
     adminNoPriceAlerts: "Zatím žádná cenová upozornění.",
     adminPricesNotLoaded: "Historii cen se nepodařilo načíst. Zkuste to znovu.",
     adminNoPrices: "Zatím žádné shromážděné ceny.",

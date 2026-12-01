@@ -73,7 +73,19 @@ currency). Changing the currency re-renders an open charger's history.
 
 ## Admin
 
-`/{lang}/admin/prices/` (Insights), rendered on the server with
+**Price history** (Insights) has two sub-pages, rendered on the server.
+
+**Chart**, `/{lang}/admin/prices/` (#518), with
+`GET /api/admin/prices/spread` (`packages/worker/src/price-spread.js`):
+the chargers with a history are filtered as on the map (country, charging
+power, connector, operator or name, or a list of charger IDs) and their
+hourly prices of the period (the last day, 7, 30 or 90 days, or a year)
+are a scatter plot, a dot per price at each hour of the day or of the week
+(in the source's time zone), bigger where more charger-hours had it, so
+the spread over the day and the week shows. A chart per unit (PLN, EUR):
+the filters are the query, so a chart is a link.
+
+**Changes**, `/{lang}/admin/prices/changes/`, with
 `GET /api/admin/prices`: how many chargers have a price, how many changed in
 the last day, when prices were last gathered, and the latest 50 changes. A
 charger's ID (`?charger=eipa:1`, or a change's link) shows its last 30 days:

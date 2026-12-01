@@ -1,20 +1,29 @@
 ---
 import Layout from "../../../../layouts/Layout.astro";
 import AdminPage from "@ev-maps/admin/components/admin-page/AdminPage.astro";
-import AdminPrices from "@ev-maps/admin/components/admin-prices/AdminPrices.astro";
+import AdminPriceChart from "@ev-maps/admin/components/admin-price-chart/AdminPriceChart.astro";
 import { translations } from "../../../../i18n/index.js";
+import { connectorGroups } from "../../../../lib/connector-groups.js";
 import { pageData } from "../../../../lib/page-data.js";
+import { POWER_RANGES } from "../../../../lib/power-ranges.js";
 
 // Rendered on the server, per request: the Worker only serves it to admins,
-// with the price history as its data (packages/worker/src/charger-prices.js).
+// with the filtered chargers' price spread as its data
+// (packages/worker/src/price-spread.js).
 export const prerender = false;
 
 const { page, messages } = translations(Astro.currentLocale ?? "en");
-const data = await pageData(Astro, `/api/admin/prices${Astro.url.search}`);
+const data = await pageData(Astro, `/api/admin/prices/spread${Astro.url.search}`);
 ---
 
 <Layout title={`EV Maps - ${page.adminPrices}`} noindex kind="admin">
-  <AdminPage current="prices" page={page}>
-    <AdminPrices pageData={data} page={page} messages={messages} />
+  <AdminPage current="prices" currentChild="chart" page={page}>
+    <AdminPriceChart
+      pageData={data}
+      powerOptions={POWER_RANGES.map(({ value, label }) => ({ value, label }))}
+      connectorOptions={connectorGroups(page).map(({ value, label }) => ({ value, label }))}
+      page={page}
+      messages={messages}
+    />
   </AdminPage>
 </Layout>

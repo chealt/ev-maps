@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Diagram",
+    adminPricesChangesPage: "Változások",
+    adminPriceChartFilters: "Töltők szűrése",
+    adminPriceChartOperator: "Üzemeltető vagy név",
+    adminPriceChartIds: "Töltőazonosítók",
+    adminPriceChartPeriod: "Időszak",
+    adminPriceChartPeriods: {
+      1: "Utolsó nap",
+      7: "Utolsó 7 nap",
+      30: "Utolsó 30 nap",
+      90: "Utolsó 90 nap",
+      365: "Utolsó év",
+    },
+    adminPriceChartAxis: "Eloszlás",
+    adminPriceChartByHour: "A nap órája",
+    adminPriceChartByWeek: "A hét órája",
     adminPrices: "Árelőzmények",
     adminPricesTracked: "Töltők árral",
     adminPricesChangedToday: "Változások az elmúlt napban",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Soha",
   },
   messages: {
+    adminPriceChartSummary: "Megfelelő töltők: {count}",
+    adminPriceChartEmpty: "Nincs ár ezekhez a töltőkhöz ebben az időszakban.",
+    adminPriceChartTitle: "{unit}, Töltők: {count}",
+    adminPriceChartDetail: "{min} – {max}, töltőórák: {hours}, {timeZone} idő szerint",
+    adminPriceChartDot: "{time}: {price} (töltőórák: {count})",
     adminNoPriceAlerts: "Még nincs árértesítés.",
     adminPricesNotLoaded: "Az árelőzményeket nem sikerült betölteni. Próbáld újra.",
     adminNoPrices: "Még nincs begyűjtött ár.",

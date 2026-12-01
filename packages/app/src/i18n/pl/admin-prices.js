@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Wykres",
+    adminPricesChangesPage: "Zmiany",
+    adminPriceChartFilters: "Filtruj ładowarki",
+    adminPriceChartOperator: "Operator lub nazwa",
+    adminPriceChartIds: "ID ładowarek",
+    adminPriceChartPeriod: "Okres",
+    adminPriceChartPeriods: {
+      1: "Ostatnia doba",
+      7: "Ostatnie 7 dni",
+      30: "Ostatnie 30 dni",
+      90: "Ostatnie 90 dni",
+      365: "Ostatni rok",
+    },
+    adminPriceChartAxis: "Rozkład według",
+    adminPriceChartByHour: "Godzina dnia",
+    adminPriceChartByWeek: "Godzina tygodnia",
     adminPrices: "Historia cen",
     adminPricesTracked: "Ładowarki z ceną",
     adminPricesChangedToday: "Zmiany w ostatniej dobie",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Nigdy",
   },
   messages: {
+    adminPriceChartSummary: "Pasujące ładowarki: {count}",
+    adminPriceChartEmpty: "Brak cen tych ładowarek w tym okresie.",
+    adminPriceChartTitle: "{unit}, Ładowarki: {count}",
+    adminPriceChartDetail: "Od {min} do {max}, ładowarko-godziny: {hours}, czas {timeZone}",
+    adminPriceChartDot: "{time}: {price} (ładowarko-godziny: {count})",
     adminNoPriceAlerts: "Brak alertów cenowych.",
     adminPricesNotLoaded: "Nie udało się wczytać historii cen. Spróbuj ponownie.",
     adminNoPrices: "Nie zebrano jeszcze cen.",

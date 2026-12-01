@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Diagram",
+    adminPricesChangesPage: "Endringer",
+    adminPriceChartFilters: "Filtrer ladere",
+    adminPriceChartOperator: "Operatør eller navn",
+    adminPriceChartIds: "Lader-ID-er",
+    adminPriceChartPeriod: "Periode",
+    adminPriceChartPeriods: {
+      1: "Siste døgn",
+      7: "Siste 7 dager",
+      30: "Siste 30 dager",
+      90: "Siste 90 dager",
+      365: "Siste år",
+    },
+    adminPriceChartAxis: "Fordeling etter",
+    adminPriceChartByHour: "Time på døgnet",
+    adminPriceChartByWeek: "Time i uken",
     adminPrices: "Prishistorikk",
     adminPricesTracked: "Ladere med pris",
     adminPricesChangedToday: "Endringer siste døgn",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Aldri",
   },
   messages: {
+    adminPriceChartSummary: "Treff blant ladere: {count}",
+    adminPriceChartEmpty: "Ingen priser for disse laderne i perioden.",
+    adminPriceChartTitle: "{unit}, Ladere: {count}",
+    adminPriceChartDetail: "{min} til {max}, ladertimer: {hours}, {timeZone}-tid",
+    adminPriceChartDot: "{time}: {price} (ladertimer: {count})",
     adminNoPriceAlerts: "Ingen prisvarsler ennå.",
     adminPricesNotLoaded: "Prishistorikken kunne ikke lastes. Prøv igjen.",
     adminNoPrices: "Ingen priser hentet ennå.",
