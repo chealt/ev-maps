@@ -80,6 +80,29 @@ test.describe("saved places", () => {
     }
   );
 
+  test.describe("with geolocation", () => {
+    test.use({
+      geolocation: { latitude: 47.51, longitude: 19.03 },
+      permissions: ["geolocation"],
+    });
+
+    test("shows the user's location above the saved places' pins", async ({ page }) => {
+      await fakeGoogleMaps(page);
+      await fakeAuthApi(page, { signedIn: true });
+      await fakeChargersApi(page);
+      await fakeSettingsApi(page, { savedPlaces });
+      await page.goto("/");
+
+      const map = page.getByRole("region", { name: "EV charging station map" });
+      const gymPin = map.getByRole("button", { name: "Gym", exact: true });
+      const userPin = map.getByRole("button", { name: "Your location" });
+      await expect(gymPin).toBeAttached();
+      await expect(userPin).toBeAttached();
+      const zIndex = (pin) => pin.evaluate((element) => Number(element.style.zIndex));
+      expect(await zIndex(userPin)).toBeGreaterThan(await zIndex(gymPin));
+    });
+  });
+
   test(
     "opens a saved place's menu from its pin: a route from or to it, or removing it",
     { tag: "@ui" },
