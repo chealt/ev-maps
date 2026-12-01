@@ -113,6 +113,7 @@
       "paths": [
         "packages/app/src/components/saved-places-page/**",
         "packages/app/src/components/saved-places-setting/**",
+        "packages/app/src/components/saved-place-pin/**",
         "packages/app/src/components/google-map/saved-places-layer.js",
         "packages/app/src/lib/saved-places-on-map.js"
       ],
