@@ -43,7 +43,8 @@ other sources is merged with them by `mergeDuplicates`
 (`packages/worker/src/duplicates.js`, through `merged-chargers.js`), so an
 EIPA charger without a name gets its OpenStreetMap duplicate's, and either
 ID opens the same page. The old pages (`admin/prices/`,
-`admin/charger-reports/`, `admin/unavailability/`, `admin/suggestions/`) redirect to the new ones.
+`admin/charger-reports/`, `admin/unavailability/`, `admin/suggestions/`)
+redirect to the new ones.
 
 ## Suggested chargers
 
