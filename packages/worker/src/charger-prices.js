@@ -11,7 +11,7 @@
 // - GET /api/admin/prices?q=Rondo: what's tracked and the latest changes,
 //   of the chargers whose ID is q or whose name has it (admin)
 // - GET /api/admin/prices/charger?charger=eipa:1: a charger's name and
-//   history (admin); the admin pages /{lang}/admin/prices/changes/ and
+//   history, and its favorites and price alerts (admin); the admin pages /{lang}/admin/prices/changes/ and
 //   /{lang}/admin/prices/charger/ are rendered on the server with the same data
 //   (listAdminPrices, src/admin-area.js)
 
@@ -482,20 +482,44 @@ const listAdminPrices = async (db, query = null, now = Date.now()) => {
   };
 };
 
-// A charger's admin page (#526): its name and its history.
+// A charger's admin page (#526): its name, its history, and how many users
+// have it as a favorite and have a price alert on it, per channel.
 const adminChargerPrices = async (db, chargerId, now = Date.now()) => {
   if (!chargerId) {
-    return { chargerId: null, chargerName: null, charger: null };
+    return { chargerId: null, chargerName: null, charger: null, users: null };
   }
   const [source, ...rest] = chargerId.split(":");
-  const [row, charger] = await Promise.all([
+  const [row, charger, favorites, alerts, { results: channels }] = await Promise.all([
     db
       .prepare("SELECT name, operator FROM chargers WHERE source = ? AND source_id = ?")
       .bind(source, rest.join(":"))
       .first(),
     priceHistory(db, chargerId, now),
+    db
+      .prepare("SELECT COUNT(*) AS count FROM favorites WHERE charger_id = ?")
+      .bind(chargerId)
+      .first(),
+    db
+      .prepare("SELECT COUNT(DISTINCT user_id) AS count FROM price_alerts WHERE charger_id = ?")
+      .bind(chargerId)
+      .first(),
+    db
+      .prepare(
+        "SELECT channel, COUNT(*) AS count FROM price_alerts WHERE charger_id = ? GROUP BY channel"
+      )
+      .bind(chargerId)
+      .all(),
   ]);
-  return { chargerId, chargerName: row?.name || row?.operator || null, charger };
+  return {
+    chargerId,
+    chargerName: row?.name || row?.operator || null,
+    charger,
+    users: {
+      favorites: favorites?.count ?? 0,
+      alerts: alerts?.count ?? 0,
+      byChannel: Object.fromEntries(channels.map((channel) => [channel.channel, channel.count])),
+    },
+  };
 };
 
 const chargerParam = (url) => {

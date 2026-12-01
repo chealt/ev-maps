@@ -21,10 +21,6 @@ ev-admin-prices {
     gap: var(--spacing-sm);
   }
 
-  .alerts {
-    margin-block-start: var(--spacing-xl);
-  }
-
   .charger-id {
     display: block;
     font-size: var(--font-size-xs);

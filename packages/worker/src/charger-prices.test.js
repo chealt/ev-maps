@@ -25,7 +25,10 @@ const MONDAY = Date.UTC(2026, 10, 1, 23);
 const createDb = () =>
   testD1(
     "../migrations/0001_chargers.sql",
+    "../migrations/0002_auth.sql",
+    "../migrations/0005_favorites.sql",
     "../migrations/0014_charger_prices.sql",
+    "../migrations/0016_price_alerts.sql",
     "../migrations/0020_charger_price_schedules.sql"
   );
 
@@ -283,8 +286,18 @@ describe("priceHistory and the API", () => {
       [{ source: "eipa", sourceId: "1", name: "Rondo", lat: 52, lng: 21, connectors: [] }],
       MONDAY
     );
+    db.sqlite.exec(`
+      INSERT INTO "user" VALUES ('u-ada', 'Ada', 'ada@example.com', 1, NULL, 0, 0);
+      INSERT INTO "user" VALUES ('u-bob', 'Bob', 'bob@example.com', 1, NULL, 0, 0);
+      INSERT INTO favorites VALUES ('u-ada', 'eipa:1', '{}', 0), ('u-bob', 'eipa:1', '{}', 0),
+        ('u-ada', 'eipa:2', '{}', 0);
+      INSERT INTO price_alerts (user_id, charger_id, channel, created_at)
+        VALUES ('u-ada', 'eipa:1', 'email', 0), ('u-ada', 'eipa:1', 'push', 0),
+        ('u-bob', 'eipa:2', 'email', 0);
+    `);
     const data = await adminChargerPrices(db, "eipa:1", MONDAY + 7 * 24 * HOUR);
     expect(data).toMatchObject({ chargerId: "eipa:1", chargerName: "Rondo" });
+    expect(data.users).toEqual({ favorites: 2, alerts: 1, byChannel: { email: 1, push: 1 } });
     expect(data.charger.id).toBe("eipa:1");
     expect((await adminChargerPrices(db, null)).charger).toBeNull();
   });

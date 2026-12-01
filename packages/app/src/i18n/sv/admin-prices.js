@@ -44,6 +44,8 @@ const adminPrices = {
     adminPricesPreviousColumn: "Före",
     adminPriceAlerts: "Prisaviseringar",
     adminPriceAlertsUsers: "Användare med aviseringar",
+    adminPricesFavorites: "Favorit hos",
+    adminPricesUsersTitle: "Användare",
     adminPriceAlertsNotifiedToday: "Aviseringar skickade i dag",
     adminPriceAlertsEmail: "E-post",
     adminPriceAlertsPush: "Push",

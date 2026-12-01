@@ -44,6 +44,8 @@ const adminPrices = {
     adminPricesPreviousColumn: "Předtím",
     adminPriceAlerts: "Cenová upozornění",
     adminPriceAlertsUsers: "Uživatelé s upozorněními",
+    adminPricesFavorites: "Oblíbené u",
+    adminPricesUsersTitle: "Uživatelé",
     adminPriceAlertsNotifiedToday: "Dnes odeslaná upozornění",
     adminPriceAlertsEmail: "E-mail",
     adminPriceAlertsPush: "Push",

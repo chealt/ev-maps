@@ -44,6 +44,8 @@ const adminPrices = {
     adminPricesPreviousColumn: "Vorher",
     adminPriceAlerts: "Preisalarme",
     adminPriceAlertsUsers: "Nutzer mit Alarmen",
+    adminPricesFavorites: "Favorit bei",
+    adminPricesUsersTitle: "Nutzer",
     adminPriceAlertsNotifiedToday: "Heute gesendete Benachrichtigungen",
     adminPriceAlertsEmail: "E-Mail",
     adminPriceAlertsPush: "Push",

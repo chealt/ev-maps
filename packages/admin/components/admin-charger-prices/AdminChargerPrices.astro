@@ -25,6 +25,9 @@ const { data, failed } = Astro.props.pageData;
 const charger = data?.charger ?? null;
 const chargerId: string | null = data?.chargerId ?? null;
 const name: string = data?.chargerName ?? chargerId ?? "";
+// How many users have it as a favorite and a price alert on it.
+const users = data?.users ?? null;
+const number = (value: number) => new Intl.NumberFormat(lang).format(value);
 // A Monday, for the weekdays' names (0 is Monday, as the Worker counts).
 const MONDAY = Date.UTC(2026, 10, 2);
 
@@ -76,6 +79,28 @@ const levelOf = (value: number | null, usual: number) => {
       <p class="summary" role="status">
         {messages.adminPricesNotLoaded}
       </p>
+    )}
+
+    {users && (
+      <section class="users" aria-labelledby="admin-charger-prices-users">
+        <h3 class="subtitle" id="admin-charger-prices-users">
+          {page.adminPricesUsersTitle}
+        </h3>
+        <dl class="totals">
+          <Stat
+            class="favorites"
+            label={page.adminPricesFavorites}
+            value={number(users.favorites)}
+          />
+          <Stat
+            class="alert-users"
+            label={page.adminPriceAlertsUsers}
+            value={number(users.alerts)}
+          />
+          <Stat label={page.adminPriceAlertsEmail} value={number(users.byChannel?.email ?? 0)} />
+          <Stat label={page.adminPriceAlertsPush} value={number(users.byChannel?.push ?? 0)} />
+        </dl>
+      </section>
     )}
 
     {data && !charger && (

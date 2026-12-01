@@ -44,6 +44,8 @@ const adminPrices = {
     adminPricesPreviousColumn: "Előtte",
     adminPriceAlerts: "Árértesítések",
     adminPriceAlertsUsers: "Felhasználók értesítéssel",
+    adminPricesFavorites: "Kedvencnek jelölte",
+    adminPricesUsersTitle: "Felhasználók",
     adminPriceAlertsNotifiedToday: "Ma kiküldött értesítések",
     adminPriceAlertsEmail: "E-mail",
     adminPriceAlertsPush: "Push",

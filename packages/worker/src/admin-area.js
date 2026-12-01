@@ -99,16 +99,16 @@ const admin = createAdminArea({
       data: (env, url) => priceSpread(env.DB, spreadFilters(url)),
     },
     {
-      // The price changes (#463), of ?q='s chargers (#526), and the cheap
-      // price alerts (#501), rendered on the server.
+      // The price changes (#463), of ?q='s chargers (#526), rendered on the
+      // server.
       path: "prices/changes",
-      data: async (env, url) => {
-        const [prices, alerts] = await Promise.all([
-          listAdminPrices(env.DB, queryParam(url)),
-          listAdminPriceAlerts(env.DB),
-        ]);
-        return { ...prices, alerts };
-      },
+      data: (env, url) => listAdminPrices(env.DB, queryParam(url)),
+    },
+    {
+      // The cheap price alerts (#501), a page of their own, rendered on the
+      // server.
+      path: "prices/alerts",
+      data: (env) => listAdminPriceAlerts(env.DB),
     },
     {
       // A charger's price history, ?charger= (#526), rendered on the server.

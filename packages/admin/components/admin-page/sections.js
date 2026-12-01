@@ -36,6 +36,7 @@ const ADMIN_GROUPS = [
         children: [
           { id: "chart", path: "", label: "adminPriceChart" },
           { id: "changes", path: "changes", label: "adminPricesChangesPage" },
+          { id: "alerts", path: "alerts", label: "adminPriceAlerts" },
         ],
       },
       { id: "sponsors", path: "sponsors", label: "adminSponsors", icon: "HandHeart" },

@@ -39,6 +39,11 @@ const pageData = (url) => {
       chargerId,
       chargerName: chargerId === "eipa:1" ? "Rondo ONZ" : null,
       charger: chargerId === "eipa:1" ? history : null,
+      users: {
+        favorites: 7,
+        alerts: 3,
+        byChannel: chargerId === "eipa:1" ? { email: 2, push: 2 } : {},
+      },
     },
   };
 };
@@ -61,6 +66,11 @@ test.describe("admin", () => {
       await expect(page.getByRole("heading", { level: 2, name: "Rondo ONZ" })).toBeVisible();
       await expect(page.getByText("eipa:1", { exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "Latest changes" })).toHaveCount(0);
+      const users = page.getByRole("region", { name: "Users" });
+      await expect(users.getByText("Favorited by")).toBeVisible();
+      await expect(users.getByText("7", { exact: true })).toBeVisible();
+      await expect(users.getByText("Users with alerts")).toBeVisible();
+      await expect(users.getByText("3", { exact: true })).toBeVisible();
       const charger = page.getByRole("region", { name: "eipa:1, last 30 days" });
       await expect(charger.getByText("2.50 PLN/kWh")).toBeVisible();
       const byHour = charger.getByRole("table", { name: "Average by hour of the day" });
