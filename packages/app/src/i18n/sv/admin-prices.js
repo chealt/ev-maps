@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Diagram",
+    adminPricesChangesPage: "Ändringar",
+    adminPriceChartFilters: "Filtrera laddare",
+    adminPriceChartOperator: "Operatör eller namn",
+    adminPriceChartIds: "Laddar-ID:n",
+    adminPriceChartPeriod: "Period",
+    adminPriceChartPeriods: {
+      1: "Senaste dygnet",
+      7: "Senaste 7 dagarna",
+      30: "Senaste 30 dagarna",
+      90: "Senaste 90 dagarna",
+      365: "Senaste året",
+    },
+    adminPriceChartAxis: "Fördelning efter",
+    adminPriceChartByHour: "Timme på dygnet",
+    adminPriceChartByWeek: "Timme i veckan",
     adminPrices: "Prishistorik",
     adminPricesTracked: "Laddare med pris",
     adminPricesChangedToday: "Ändringar senaste dygnet",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Aldrig",
   },
   messages: {
+    adminPriceChartSummary: "Matchande laddare: {count}",
+    adminPriceChartEmpty: "Inga priser för dessa laddare under perioden.",
+    adminPriceChartTitle: "{unit}, Laddare: {count}",
+    adminPriceChartDetail: "{min} till {max}, laddartimmar: {hours}, {timeZone}-tid",
+    adminPriceChartDot: "{time}: {price} (laddartimmar: {count})",
     adminNoPriceAlerts: "Inga prisaviseringar ännu.",
     adminPricesNotLoaded: "Prishistoriken kunde inte läsas in. Försök igen.",
     adminNoPrices: "Inga priser hämtade ännu.",

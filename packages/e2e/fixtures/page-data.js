@@ -46,6 +46,9 @@ const SPONSORS_PAGE = /\/admin\/sponsors\/(\?.*)?$/;
 // The admin price history page, /{lang}/admin/prices/ with any query.
 const PRICES_PAGE = /\/admin\/prices\/(\?.*)?$/;
 
+// The admin price changes page, /{lang}/admin/prices/changes/ with any query.
+const PRICE_CHANGES_PAGE = /\/admin\/prices\/changes\/(\?.*)?$/;
+
 // The admin performance page, /{lang}/admin/performance/ with any query.
 const PERFORMANCE_PAGE = /\/admin\/performance\/(\?.*)?$/;
 
@@ -55,6 +58,7 @@ export {
   OVERVIEW_PAGE,
   PREFERENCES_PAGE,
   PERFORMANCE_PAGE,
+  PRICE_CHANGES_PAGE,
   PRICES_PAGE,
   REPORTS_PAGE,
   SPONSORS_PAGE,

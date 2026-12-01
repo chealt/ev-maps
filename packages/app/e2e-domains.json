@@ -80,6 +80,7 @@
         "packages/app/src/lib/account-settings.js",
         "packages/app/src/lib/car.js",
         "packages/app/src/lib/connector-groups.js",
+        "packages/app/src/lib/power-ranges.js",
         "packages/app/src/components/car-picker/**",
         "packages/app/src/components/maps-app-picker/preference-picker.css"
       ],
@@ -206,6 +207,7 @@
         "packages/admin/components/review-list/**",
         "packages/app/src/lib/day-count.js",
         "packages/app/src/lib/connector-groups.js",
+        "packages/app/src/lib/power-ranges.js",
         "packages/app/src/lib/support-links.js",
         "packages/app/src/lib/usage-sections.js",
         "packages/app/src/i18n/*/admin*.js"
@@ -216,6 +218,7 @@
         "admin-errors",
         "admin-performance",
         "admin-preferences",
+        "admin-price-chart",
         "admin-prices",
         "admin-reports",
         "admin-sponsors",

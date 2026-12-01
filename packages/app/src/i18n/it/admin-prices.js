@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Grafico",
+    adminPricesChangesPage: "Modifiche",
+    adminPriceChartFilters: "Filtra le colonnine",
+    adminPriceChartOperator: "Operatore o nome",
+    adminPriceChartIds: "ID delle colonnine",
+    adminPriceChartPeriod: "Periodo",
+    adminPriceChartPeriods: {
+      1: "Ultimo giorno",
+      7: "Ultimi 7 giorni",
+      30: "Ultimi 30 giorni",
+      90: "Ultimi 90 giorni",
+      365: "Ultimo anno",
+    },
+    adminPriceChartAxis: "Distribuzione per",
+    adminPriceChartByHour: "Ora del giorno",
+    adminPriceChartByWeek: "Ora della settimana",
     adminPrices: "Storico dei prezzi",
     adminPricesTracked: "Colonnine con prezzo",
     adminPricesChangedToday: "Modifiche nell’ultimo giorno",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Mai",
   },
   messages: {
+    adminPriceChartSummary: "Colonnine corrispondenti: {count}",
+    adminPriceChartEmpty: "Nessun prezzo per queste colonnine in questo periodo.",
+    adminPriceChartTitle: "{unit}, Colonnine: {count}",
+    adminPriceChartDetail: "Da {min} a {max}, ore-colonnina: {hours}, ora di {timeZone}",
+    adminPriceChartDot: "{time}: {price} (ore-colonnina: {count})",
     adminNoPriceAlerts: "Ancora nessun avviso di prezzo.",
     adminPricesNotLoaded: "Impossibile caricare lo storico dei prezzi. Riprova.",
     adminNoPrices: "Nessun prezzo raccolto finora.",

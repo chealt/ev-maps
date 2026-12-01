@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Graf",
+    adminPricesChangesPage: "Zmeny",
+    adminPriceChartFilters: "Filtrovať nabíjačky",
+    adminPriceChartOperator: "Prevádzkovateľ alebo názov",
+    adminPriceChartIds: "ID nabíjačiek",
+    adminPriceChartPeriod: "Obdobie",
+    adminPriceChartPeriods: {
+      1: "Posledný deň",
+      7: "Posledných 7 dní",
+      30: "Posledných 30 dní",
+      90: "Posledných 90 dní",
+      365: "Posledný rok",
+    },
+    adminPriceChartAxis: "Rozloženie podľa",
+    adminPriceChartByHour: "Hodina dňa",
+    adminPriceChartByWeek: "Hodina týždňa",
     adminPrices: "História cien",
     adminPricesTracked: "Nabíjačky s cenou",
     adminPricesChangedToday: "Zmeny za posledný deň",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Nikdy",
   },
   messages: {
+    adminPriceChartSummary: "Zodpovedajúce nabíjačky: {count}",
+    adminPriceChartEmpty: "Pre tieto nabíjačky v tomto období nie sú ceny.",
+    adminPriceChartTitle: "{unit}, Nabíjačky: {count}",
+    adminPriceChartDetail: "Od {min} do {max}, nabíjačko-hodiny: {hours}, čas {timeZone}",
+    adminPriceChartDot: "{time}: {price} (nabíjačko-hodiny: {count})",
     adminNoPriceAlerts: "Zatiaľ žiadne cenové upozornenia.",
     adminPricesNotLoaded: "Históriu cien sa nepodarilo načítať. Skúste to znova.",
     adminNoPrices: "Zatiaľ žiadne zozbierané ceny.",

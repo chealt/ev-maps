@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Diagramm",
+    adminPricesChangesPage: "Änderungen",
+    adminPriceChartFilters: "Ladestationen filtern",
+    adminPriceChartOperator: "Betreiber oder Name",
+    adminPriceChartIds: "Ladestations-IDs",
+    adminPriceChartPeriod: "Zeitraum",
+    adminPriceChartPeriods: {
+      1: "Letzter Tag",
+      7: "Letzte 7 Tage",
+      30: "Letzte 30 Tage",
+      90: "Letzte 90 Tage",
+      365: "Letztes Jahr",
+    },
+    adminPriceChartAxis: "Verteilung nach",
+    adminPriceChartByHour: "Stunde des Tages",
+    adminPriceChartByWeek: "Stunde der Woche",
     adminPrices: "Preisverlauf",
     adminPricesTracked: "Ladestationen mit Preis",
     adminPricesChangedToday: "Änderungen am letzten Tag",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Nie",
   },
   messages: {
+    adminPriceChartSummary: "Passende Ladestationen: {count}",
+    adminPriceChartEmpty: "Keine Preise für diese Ladestationen in diesem Zeitraum.",
+    adminPriceChartTitle: "{unit}, Ladestationen: {count}",
+    adminPriceChartDetail: "{min} bis {max}, Ladestations-Stunden: {hours}, Zeitzone {timeZone}",
+    adminPriceChartDot: "{time}: {price} (Ladestations-Stunden: {count})",
     adminNoPriceAlerts: "Noch keine Preisalarme.",
     adminPricesNotLoaded: "Der Preisverlauf konnte nicht geladen werden. Versuche es erneut.",
     adminNoPrices: "Noch keine Preise erfasst.",

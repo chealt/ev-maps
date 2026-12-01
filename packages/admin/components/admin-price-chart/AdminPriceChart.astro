@@ -1,0 +1,242 @@
+---
+import Button from "@ev-maps/ui/Button.astro";
+import EmptyState from "@ev-maps/ui/EmptyState.astro";
+import Field from "@ev-maps/ui/Field.astro";
+import { formatMessage } from "@ev-maps/ui/format.js";
+import "./AdminPriceChart.css";
+
+// Rendered on the server: the spread of the prices of the chargers that
+// pass the filters (#518), a scatter plot per unit with a dot for each
+// price at each hour of the day (or of the week), bigger where more
+// charger-hours had it (packages/worker/src/price-spread.js).
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  // { data } or { failed: true } (the host's page data)
+  pageData: { data?: any; failed?: boolean };
+  // The map's charging power ranges and connector groups (the host's).
+  powerOptions: Option[];
+  connectorOptions: Option[];
+  page: Record<string, any>;
+  messages: Record<string, any>;
+}
+
+const { page, messages, powerOptions, connectorOptions } = Astro.props;
+const lang = Astro.currentLocale ?? "en";
+const { data, failed } = Astro.props.pageData;
+const filters = data?.filters ?? { days: 30, axis: "hour" };
+const charts: any[] = data?.charts ?? [];
+const PERIODS = [1, 7, 30, 90, 365];
+const filtering = Boolean(
+  filters.country || filters.power || filters.connector || filters.operator || filters.ids
+);
+
+// The plot's size, in the SVG's units, and its margins for the axes.
+const WIDTH = 720;
+const HEIGHT = 320;
+const LEFT = 64;
+const RIGHT = 16;
+const TOP = 12;
+const BOTTOM = 32;
+const MIN_RADIUS = 2;
+// The hours of the week are narrower: smaller dots.
+const MAX_RADIUS = filters.axis === "week" ? 4 : 7;
+// A Monday, for the weekdays' names (0 is Monday, as the Worker counts).
+const MONDAY = Date.UTC(2026, 10, 2);
+
+const decimal = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const number = new Intl.NumberFormat(lang);
+const hourLabel = (hour: number) =>
+  new Intl.DateTimeFormat(lang, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2026, 0, 1, hour)));
+const dayLabel = (day: number, weekday: "short" | "long" = "short") =>
+  new Intl.DateTimeFormat(lang, { weekday, timeZone: "UTC" }).format(
+    new Date(MONDAY + day * 24 * 60 * 60 * 1000)
+  );
+const xLabel = (x: number) =>
+  filters.axis === "week" ? `${dayLabel(Math.floor(x / 24))} ${hourLabel(x % 24)}` : hourLabel(x);
+
+const slots = filters.axis === "week" ? 168 : 24;
+const xOf = (x: number) => LEFT + ((x + 0.5) / slots) * (WIDTH - LEFT - RIGHT);
+const xTicks =
+  filters.axis === "week"
+    ? Array.from({ length: 7 }, (_, day) => ({ x: day * 24, label: dayLabel(day) }))
+    : Array.from({ length: 8 }, (_, index) => ({ x: index * 3, label: hourLabel(index * 3) }));
+
+// Each chart's scale: its price range, padded, with five ticks.
+const plotOf = (chart: any) => {
+  const span = chart.max - chart.min || chart.max || 1;
+  const low = Math.max(0, chart.min - span * 0.1);
+  const high = chart.max + span * 0.1;
+  const yOf = (price: number) => TOP + (1 - (price - low) / (high - low)) * (HEIGHT - TOP - BOTTOM);
+  const most = Math.max(...chart.points.map(({ count }: any) => count));
+  const radius = (count: number) =>
+    MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * Math.sqrt(count / most);
+  const yTicks = Array.from({ length: 5 }, (_, index) => low + ((high - low) * index) / 4);
+  return { yOf, radius, yTicks };
+};
+
+const summary = failed
+  ? messages.adminPricesNotLoaded
+  : formatMessage(lang, messages.adminPriceChartSummary, { count: data.matching });
+---
+
+<!-- The price chart (#518). The filters are a plain form: the page is
+     rendered again with them in the query. -->
+<ev-admin-price-chart>
+  <section aria-labelledby="admin-price-chart-title">
+    <h2 class="section-title" id="admin-price-chart-title">
+      {page.adminPriceChart}
+    </h2>
+    <form class="filters" method="get" aria-label={page.adminPriceChartFilters}>
+      <Field label={page.adminCountryLabel} size="small">
+        <select class="field-control" name="country">
+          <option value="">{page.adminFilterAll}</option>
+          {(data?.countries ?? []).map((country: string) => (
+            <option value={country} selected={filters.country === country}>
+              {country}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={page.chargingPower} size="small">
+        <select class="field-control" name="power">
+          <option value="">{page.adminFilterAll}</option>
+          {powerOptions.map(({ value, label }) => (
+            <option value={value} selected={filters.power === value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={page.connectors} size="small">
+        <select class="field-control" name="connector">
+          <option value="">{page.adminFilterAll}</option>
+          {connectorOptions.map(({ value, label }) => (
+            <option value={value} selected={filters.connector === value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={page.adminPriceChartOperator} size="small" class="search">
+        <input type="search" class="field-control" name="operator" value={filters.operator ?? ""} />
+      </Field>
+      <Field label={page.adminPriceChartIds} size="small" class="search">
+        <input
+          class="field-control"
+          name="ids"
+          placeholder="eipa:1, eipa:2"
+          value={(filters.ids ?? []).join(", ")}
+        />
+      </Field>
+      <Field label={page.adminPriceChartPeriod} size="small">
+        <select class="field-control" name="days">
+          {PERIODS.map((days) => (
+            <option value={days} selected={filters.days === days}>
+              {page.adminPriceChartPeriods[days]}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={page.adminPriceChartAxis} size="small">
+        <select class="field-control" name="axis">
+          <option value="hour" selected={filters.axis === "hour"}>
+            {page.adminPriceChartByHour}
+          </option>
+          <option value="week" selected={filters.axis === "week"}>
+            {page.adminPriceChartByWeek}
+          </option>
+        </select>
+      </Field>
+      <Button variant="secondary" size="small" type="submit" class="apply">
+        {page.adminFilterApply}
+      </Button>
+      {filtering && (
+        <a class="clear" href={Astro.url.pathname}>
+          {page.adminFilterClear}
+        </a>
+      )}
+    </form>
+    <p class={failed ? "summary failed" : "summary"} role={failed ? "alert" : "status"}>
+      {summary}
+    </p>
+
+    {data && charts.length === 0 && (
+      <EmptyState class="empty">{messages.adminPriceChartEmpty}</EmptyState>
+    )}
+
+    {charts.map((chart) => {
+      const { yOf, radius, yTicks } = plotOf(chart);
+      const title = formatMessage(lang, messages.adminPriceChartTitle, {
+        unit: chart.unit,
+        count: chart.chargers,
+      });
+      return (
+        <figure class="chart">
+          <figcaption>
+            <span class="chart-title">{title}</span>
+            <span class="chart-detail">
+              {formatMessage(lang, messages.adminPriceChartDetail, {
+                min: decimal.format(chart.min),
+                max: decimal.format(chart.max),
+                hours: number.format(chart.hours),
+                timeZone: chart.timeZone,
+              })}
+            </span>
+          </figcaption>
+          <svg
+            class="plot"
+            viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+            role="img"
+            aria-label={`${title}: ${formatMessage(lang, messages.adminPriceChartDetail, {
+              min: decimal.format(chart.min),
+              max: decimal.format(chart.max),
+              hours: number.format(chart.hours),
+              timeZone: chart.timeZone,
+            })}`}
+          >
+            <g class="grid">
+              {yTicks.map((price) => (
+                <g>
+                  <line x1={LEFT} x2={WIDTH - RIGHT} y1={yOf(price)} y2={yOf(price)} />
+                  <text x={LEFT - 6} y={yOf(price)} text-anchor="end" dominant-baseline="middle">
+                    {decimal.format(price)}
+                  </text>
+                </g>
+              ))}
+              {xTicks.map(({ x, label }) => (
+                <g>
+                  <line x1={xOf(x - 0.5)} x2={xOf(x - 0.5)} y1={TOP} y2={HEIGHT - BOTTOM} />
+                  <text x={xOf(x - 0.5)} y={HEIGHT - BOTTOM + 18} text-anchor="start">
+                    {label}
+                  </text>
+                </g>
+              ))}
+            </g>
+            <g class="dots">
+              {chart.points.map(({ x, price, count }: any) => (
+                <circle cx={xOf(x)} cy={yOf(price)} r={radius(count)} data-count={count}>
+                  <title>
+                    {formatMessage(lang, messages.adminPriceChartDot, {
+                      time: xLabel(x),
+                      price: `${decimal.format(price)} ${chart.unit}`,
+                      count,
+                    })}
+                  </title>
+                </circle>
+              ))}
+            </g>
+          </svg>
+        </figure>
+      );
+    })}
+  </section>
+</ev-admin-price-chart>

@@ -1,6 +1,6 @@
 import { captureUi, expect, test } from "@ev-maps/e2e/test.js";
 import { fakeAuthApi } from "@ev-maps/e2e/fixtures/auth-api.js";
-import { PRICES_PAGE, fakePageData } from "@ev-maps/e2e/fixtures/page-data.js";
+import { PRICE_CHANGES_PAGE, fakePageData } from "@ev-maps/e2e/fixtures/page-data.js";
 
 const GRACE = { id: "user-2", name: "Grace Hopper", email: "grace@chealt.com", image: null };
 const HOUR = 60 * 60 * 1000;
@@ -96,9 +96,8 @@ test.describe("admin", () => {
     "admin sees what prices are gathered and a charger's history",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
-      await fakePageData(page, PRICES_PAGE, pageData);
-      await page.goto("/en/admin/");
-      await page.getByRole("link", { name: "Price history" }).click();
+      await fakePageData(page, PRICE_CHANGES_PAGE, pageData);
+      await page.goto("/en/admin/prices/changes/");
 
       await expect(page.getByRole("heading", { level: 2, name: "Price history" })).toBeVisible();
       await expect(page.getByText("1,234 chargers with a price, gathered hourly")).toBeVisible();
@@ -130,8 +129,8 @@ test.describe("admin", () => {
     "admin sees who set price alerts, on which charger and channel",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
-      await fakePageData(page, PRICES_PAGE, pageData);
-      await page.goto("/en/admin/prices/");
+      await fakePageData(page, PRICE_CHANGES_PAGE, pageData);
+      await page.goto("/en/admin/prices/changes/");
 
       const section = page.getByRole("region", { name: "Price alerts" });
       await expect(section.getByText("Users with alerts")).toBeVisible();
@@ -149,26 +148,26 @@ test.describe("admin", () => {
   );
 
   test("says when there are no price alerts", async ({ page }) => {
-    await fakePageData(page, PRICES_PAGE, (url) => {
+    await fakePageData(page, PRICE_CHANGES_PAGE, (url) => {
       const data = pageData(url);
       data.data.alerts = { ...alerts, alerts: [] };
       return data;
     });
-    await page.goto("/en/admin/prices/");
+    await page.goto("/en/admin/prices/changes/");
     await expect(page.getByText("No price alerts yet.")).toBeVisible();
   });
 
   test("finds a charger by its ID, and says when it has no history", async ({ page }) => {
-    await fakePageData(page, PRICES_PAGE, pageData);
-    await page.goto("/en/admin/prices/");
+    await fakePageData(page, PRICE_CHANGES_PAGE, pageData);
+    await page.goto("/en/admin/prices/changes/");
     await page.getByRole("textbox", { name: "Charger ID" }).fill("ocm:9");
     await page.getByRole("button", { name: "Show" }).click();
     await expect(page.getByText("No price history for ocm:9.")).toBeVisible();
   });
 
   test("says when the prices couldn't be loaded", async ({ page }) => {
-    await fakePageData(page, PRICES_PAGE, { failed: true });
-    await page.goto("/en/admin/prices/");
+    await fakePageData(page, PRICE_CHANGES_PAGE, { failed: true });
+    await page.goto("/en/admin/prices/changes/");
     await expect(page.getByText("The price history couldn't be loaded. Try again.")).toBeVisible();
   });
 });

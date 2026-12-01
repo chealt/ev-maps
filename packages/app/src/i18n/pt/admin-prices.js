@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Gráfico",
+    adminPricesChangesPage: "Alterações",
+    adminPriceChartFilters: "Filtrar os carregadores",
+    adminPriceChartOperator: "Operador ou nome",
+    adminPriceChartIds: "IDs dos carregadores",
+    adminPriceChartPeriod: "Período",
+    adminPriceChartPeriods: {
+      1: "Último dia",
+      7: "Últimos 7 dias",
+      30: "Últimos 30 dias",
+      90: "Últimos 90 dias",
+      365: "Último ano",
+    },
+    adminPriceChartAxis: "Distribuição por",
+    adminPriceChartByHour: "Hora do dia",
+    adminPriceChartByWeek: "Hora da semana",
     adminPrices: "Histórico de preços",
     adminPricesTracked: "Carregadores com preço",
     adminPricesChangedToday: "Alterações no último dia",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Nunca",
   },
   messages: {
+    adminPriceChartSummary: "Carregadores correspondentes: {count}",
+    adminPriceChartEmpty: "Sem preços destes carregadores neste período.",
+    adminPriceChartTitle: "{unit}, Carregadores: {count}",
+    adminPriceChartDetail: "De {min} a {max}, horas-carregador: {hours}, hora de {timeZone}",
+    adminPriceChartDot: "{time}: {price} (horas-carregador: {count})",
     adminNoPriceAlerts: "Ainda não há alertas de preço.",
     adminPricesNotLoaded: "Não foi possível carregar o histórico de preços. Tente novamente.",
     adminNoPrices: "Ainda não há preços recolhidos.",

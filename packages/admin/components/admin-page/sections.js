@@ -28,7 +28,16 @@ const ADMIN_GROUPS = [
     label: "adminGroupInsights",
     sections: [
       { id: "performance", path: "performance", label: "adminPerformance", icon: "Gauge" },
-      { id: "prices", path: "prices", label: "adminPrices", icon: "ChartLine" },
+      {
+        id: "prices",
+        path: "prices",
+        label: "adminPrices",
+        icon: "ChartLine",
+        children: [
+          { id: "chart", path: "", label: "adminPriceChart" },
+          { id: "changes", path: "changes", label: "adminPricesChangesPage" },
+        ],
+      },
       { id: "sponsors", path: "sponsors", label: "adminSponsors", icon: "HandHeart" },
       {
         id: "usage",

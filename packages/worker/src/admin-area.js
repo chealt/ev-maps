@@ -11,6 +11,7 @@ import { performancePage } from "@ev-maps/admin/performance-stats.js";
 import { createTestReports } from "@ev-maps/admin/test-reports.js";
 import { createUsage } from "@ev-maps/admin/usage.js";
 import { chargerParam, listAdminPrices } from "./charger-prices.js";
+import { priceSpread, spreadFilters } from "./price-spread.js";
 import { listAdminPriceAlerts } from "./price-alerts.js";
 import { listAdminFlags } from "./charger-unavailability.js";
 import { listAdminReports } from "./charger-reports.js";
@@ -92,9 +93,15 @@ const admin = createAdminArea({
       data: (env) => listAdminFlags(env.DB),
     },
     {
-      // The price history (#463), with ?charger='s, and the cheap price
-      // alerts (#501), rendered on the server.
+      // The spread of the filtered chargers' prices, as a chart (#518),
+      // rendered on the server.
       path: "prices",
+      data: (env, url) => priceSpread(env.DB, spreadFilters(url)),
+    },
+    {
+      // The price changes (#463), with ?charger='s history, and the cheap
+      // price alerts (#501), rendered on the server.
+      path: "prices/changes",
       data: async (env, url) => {
         const [prices, alerts] = await Promise.all([
           listAdminPrices(env.DB, chargerParam(url)),

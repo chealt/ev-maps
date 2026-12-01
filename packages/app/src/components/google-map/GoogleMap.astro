@@ -48,6 +48,7 @@ import ShortcutsDialog from "../shortcuts-dialog/ShortcutsDialog.astro";
 import DistanceText from "../distance-text/DistanceText.astro";
 import { translations } from "../../i18n/index.js";
 import { connectorGroups as connectorGroupsFor } from "../../lib/connector-groups.js";
+import { POWER_RANGES } from "../../lib/power-ranges.js";
 import "./GoogleMap.css";
 
 interface Props {
@@ -65,12 +66,7 @@ interface Props {
   chargerBounds?: { north: number; south: number; east: number; west: number };
 }
 
-const powerRanges = [
-  { value: "under-50", label: "< 50 kW", minKw: 0, maxKw: 50 },
-  { value: "50-150", label: "50–150 kW", minKw: 50, maxKw: 150 },
-  { value: "150-300", label: "150–300 kW", minKw: 150, maxKw: 300 },
-  { value: "300-plus", label: "300+ kW", minKw: 300 },
-];
+const powerRanges = POWER_RANGES;
 
 const {
   apiKey = "",

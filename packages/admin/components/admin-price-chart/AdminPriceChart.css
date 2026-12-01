@@ -1,0 +1,90 @@
+ev-admin-price-chart {
+  --admin-filter-height: 2.375rem;
+
+  display: block;
+
+  .section-title {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .search {
+    flex: 1;
+    min-width: 10rem;
+  }
+
+  .apply,
+  .clear {
+    height: var(--admin-filter-height);
+  }
+
+  .clear {
+    display: inline-flex;
+    align-items: center;
+    color: var(--color-primary-light-text);
+    font-size: var(--font-size-sm);
+  }
+
+  .summary {
+    margin-bottom: var(--spacing-md);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .summary.failed {
+    color: var(--color-danger-light-text);
+  }
+
+  .chart {
+    margin: 0 0 var(--spacing-xl);
+  }
+
+  figcaption {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: var(--spacing-sm);
+  }
+
+  .chart-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .chart-detail {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+  }
+
+  .plot {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .grid line {
+    stroke: var(--color-border);
+    stroke-width: 1;
+  }
+
+  .grid text {
+    fill: var(--color-text-muted);
+    font-size: 0.6875rem;
+  }
+
+  .dots circle {
+    fill: var(--color-primary);
+    fill-opacity: 0.45;
+    stroke: var(--color-primary);
+    stroke-opacity: 0.8;
+    stroke-width: 0.5;
+  }
+}

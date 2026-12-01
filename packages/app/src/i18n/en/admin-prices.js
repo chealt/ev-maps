@@ -3,6 +3,22 @@
 
 const adminPrices = {
   page: {
+    adminPriceChart: "Chart",
+    adminPricesChangesPage: "Changes",
+    adminPriceChartFilters: "Filter the chargers",
+    adminPriceChartOperator: "Operator or name",
+    adminPriceChartIds: "Charger IDs",
+    adminPriceChartPeriod: "Period",
+    adminPriceChartPeriods: {
+      1: "Last day",
+      7: "Last 7 days",
+      30: "Last 30 days",
+      90: "Last 90 days",
+      365: "Last year",
+    },
+    adminPriceChartAxis: "Spread by",
+    adminPriceChartByHour: "Hour of the day",
+    adminPriceChartByWeek: "Hour of the week",
     adminPrices: "Price history",
     adminPricesTracked: "Chargers with a price",
     adminPricesChangedToday: "Changes in the last day",
@@ -37,6 +53,11 @@ const adminPrices = {
     adminPriceAlertsNever: "Never",
   },
   messages: {
+    adminPriceChartSummary: "Chargers matching: {count}",
+    adminPriceChartEmpty: "No prices for these chargers in this period.",
+    adminPriceChartTitle: "{unit}, Chargers: {count}",
+    adminPriceChartDetail: "{min} to {max}, {hours} charger-hours, in {timeZone} time",
+    adminPriceChartDot: "{time}: {price} (charger-hours: {count})",
     adminNoPriceAlerts: "No price alerts yet.",
     adminPricesNotLoaded: "The price history couldn't be loaded. Try again.",
     adminNoPrices: "No prices gathered yet.",
