@@ -40,9 +40,11 @@ components the app's pages use.
 | ------------- | -------------------- | ---------------------------------------------------------- |
 | `refresh.yml` | Mondays at 03:00 UTC | Runs `app.yml` on `main`, which rebuilds the country pages |
 
-`e2e-map-check.yml` runs on pull requests that change `packages/**`. It
-asks an LLM (pi, through Radius, with tools that only read) whether the
-pull request leaves `packages/app/e2e-domains.json` right:
+`e2e-map-check.yml` runs on every pull request, so it can be a required
+check; when the pull request changes nothing under `packages/` (or the
+check), it passes without running the model. Otherwise it asks an LLM
+(pi, through Radius, with tools that only read) whether the pull request
+leaves `packages/app/e2e-domains.json` right:
 
 - new app files are in the domain whose specs test them;
 - code that other domains now use is in theirs too;
@@ -53,10 +55,16 @@ and every spec is in a domain. This check covers what needs reading the
 code.
 
 Its report is one comment on the pull request, updated on every push. The
-check fails when the report ends in `VERDICT: UPDATE NEEDED`, and it isn't
-required. The prompt is `.github/e2e-map-check.md`. The workflow adds the
-pull request's changed files, its diff (the first 60 KB) and the specs CI
-selected for it.
+check fails when the report ends in `VERDICT: UPDATE NEEDED`. The prompt
+is `.github/e2e-map-check.md`. The workflow adds the pull request's
+changed files, its diff (the first 60 KB) and the specs CI selected for it.
+
+`css-sustainability-check.yml` works the same way for CSS: on every pull
+request, running the model only when CSS (or the check, or
+`docs/CSS_GUIDELINES.md`) changed. It reviews the CSS against the
+[CSS Guidelines](CSS_GUIDELINES.md), comments its report and fails on
+`VERDICT: CHANGES NEEDED`. The prompt is
+`.github/css-sustainability-check.md`.
 
 A run of `app.yml` started this way, or by hand, checks, builds and deploys
 everything, without change detection. On `main` it deploys to production;
