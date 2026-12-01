@@ -1,6 +1,7 @@
 ---
 import { Search } from "lucide-static";
 import Badge from "@ev-maps/ui/Badge.astro";
+import BadgeList from "@ev-maps/ui/BadgeList.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Field from "@ev-maps/ui/Field.astro";
@@ -8,7 +9,6 @@ import Icon from "@ev-maps/ui/Icon.astro";
 import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
-import "./AdminChargers.css";
 
 // Rendered on the server: the Chargers admin's search (#534), ?q=, the
 // chargers whose ID is it or whose name, operator or address has it, merged
@@ -81,11 +81,11 @@ const summary = failed
               <td>{charger.operator ?? "–"}</td>
               <td>{charger.address ?? "–"}</td>
               <td>
-                <span class="sources">
+                <BadgeList as="span">
                   {charger.sources.map((source: string) => (
                     <Badge>{source}</Badge>
                   ))}
-                </span>
+                </BadgeList>
               </td>
             </tr>
           ))}

@@ -1,9 +1,0 @@
-ev-admin-chargers {
-  display: block;
-
-  .sources {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-  }
-}

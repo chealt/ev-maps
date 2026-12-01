@@ -142,7 +142,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
                   data-tab={id}
                 >
                   {labels[id]}
-                  {counts[id] !== null && <span class="count">{number(counts[id])}</span>}
+                  {counts[id] !== null && <Badge>{number(counts[id])}</Badge>}
                 </a>
               </li>
             ))}

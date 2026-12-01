@@ -31,8 +31,7 @@ ev-admin-charger {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-    margin: 0 0 var(--spacing-md);
-    padding: 0;
+    margin-block-end: var(--spacing-md);
     list-style: none;
     border-block-end: var(--border-width) solid var(--color-border);
   }
@@ -46,22 +45,16 @@ ev-admin-charger {
     border-block-end: var(--border-width-thick) solid transparent;
     color: var(--color-text-muted);
     font-weight: var(--font-weight-medium);
-    text-decoration: none;
   }
 
+  /* Not underlined as other links are: the current tab has its line. */
   .tab:hover {
     color: var(--color-text);
+    text-decoration: none;
   }
 
   .tab[aria-current="page"] {
     border-block-end-color: var(--color-primary);
     color: var(--color-text);
-  }
-
-  .count {
-    padding: 0 var(--spacing-xs);
-    border-radius: var(--border-radius-full);
-    background: var(--color-surface-muted);
-    font-size: var(--font-size-xs);
   }
 }
