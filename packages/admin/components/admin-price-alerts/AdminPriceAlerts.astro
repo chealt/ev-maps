@@ -1,0 +1,98 @@
+---
+import EmptyState from "@ev-maps/ui/EmptyState.astro";
+import Stat from "@ev-maps/ui/Stat.astro";
+import Table from "@ev-maps/ui/Table.astro";
+import "./AdminPriceAlerts.css";
+
+// Rendered on the server: the cheap price alerts users set (#501), as the
+// Worker lists them (listAdminPriceAlerts, packages/worker/src/price-alerts.js),
+// a page of their own next to the price changes.
+interface Props {
+  // { data } or { failed: true } (the host's page data)
+  pageData: { data?: any; failed?: boolean };
+  // The page's strings and runtime message templates (the host's
+  // translations).
+  page: Record<string, any>;
+  messages: Record<string, any>;
+}
+
+const { page, messages } = Astro.props;
+const lang = Astro.currentLocale ?? "en";
+const { data: alerts, failed } = Astro.props.pageData;
+const chargerPage = (id: string) =>
+  `/${lang}/admin/prices/charger/?charger=${encodeURIComponent(id)}`;
+const CHANNELS = ["email", "push"];
+const channelLabels: Record<string, string> = {
+  email: page.adminPriceAlertsEmail,
+  push: page.adminPriceAlertsPush,
+};
+const number = (value: number) => new Intl.NumberFormat(lang).format(value);
+const formatTime = (timestamp: number) =>
+  new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(
+    new Date(timestamp)
+  );
+---
+
+<ev-admin-price-alerts>
+  <section aria-labelledby="admin-price-alerts-title">
+    <h2 class="section-title" id="admin-price-alerts-title">
+      {page.adminPriceAlerts}
+    </h2>
+    {failed && (
+      <p class="summary" role="status">
+        {messages.adminPricesNotLoaded}
+      </p>
+    )}
+    {alerts && (
+      <dl class="totals">
+        <Stat
+          class="alerts-users"
+          label={page.adminPriceAlertsUsers}
+          value={number(alerts.users)}
+        />
+        <Stat
+          class="alerts-notified-today"
+          label={page.adminPriceAlertsNotifiedToday}
+          value={number(alerts.notifiedToday)}
+        />
+        {CHANNELS.map((channel) => (
+          <Stat label={channelLabels[channel]} value={number(alerts.byChannel?.[channel] ?? 0)} />
+        ))}
+      </dl>
+    )}
+    {alerts &&
+      (alerts.alerts.length > 0 ? (
+        <Table density="compact" class="alert-list">
+          <thead>
+            <tr>
+              <th scope="col">{page.adminPriceAlertsUserColumn}</th>
+              <th scope="col">{page.adminPricesChargerColumn}</th>
+              <th scope="col">{page.adminPriceAlertsChannelColumn}</th>
+              <th scope="col">{page.adminPriceAlertsLanguageColumn}</th>
+              <th scope="col">{page.adminPriceAlertsSetColumn}</th>
+              <th scope="col">{page.adminPriceAlertsNotifiedColumn}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {alerts.alerts.map((alert: any) => (
+              <tr>
+                <th scope="row">{alert.email ?? "–"}</th>
+                <td>
+                  <a href={chargerPage(alert.chargerId)}>{alert.chargerName ?? alert.chargerId}</a>
+                  {alert.chargerName && <span class="charger-id">{alert.chargerId}</span>}
+                </td>
+                <td>{channelLabels[alert.channel] ?? alert.channel}</td>
+                <td>{alert.lang}</td>
+                <td>{formatTime(alert.createdAt)}</td>
+                <td>
+                  {alert.notifiedAt ? formatTime(alert.notifiedAt) : page.adminPriceAlertsNever}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      ) : (
+        <EmptyState class="empty">{messages.adminNoPriceAlerts}</EmptyState>
+      ))}
+  </section>
+</ev-admin-price-alerts>

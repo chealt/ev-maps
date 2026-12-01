@@ -2,45 +2,13 @@
   display: block;
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     overflow-wrap: anywhere;
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
-  /* The filter and order choices; a plain GET form, working without
-     JavaScript, resetting the pager like a new question would. One
-     height, aligned at the bottom, styled like the app's fields. */
-  .filters {
-    --admin-filter-height: 2.375rem;
-
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
-    margin-block-end: var(--spacing-md);
-  }
-
-  .search {
-    flex: 1;
-    min-width: 10rem;
-  }
-
-  .apply,
+  /* The filter and order choices (AdminPage.css's .filters): a plain GET
+     form, working without JavaScript, resetting the pager like a new
+     question would. */
   .clear {
-    align-self: flex-end;
-    height: var(--admin-filter-height);
-  }
-
-  .clear {
-    display: inline-flex;
-    align-items: center;
-    font-size: var(--font-size-sm);
     white-space: nowrap;
   }
 
@@ -70,7 +38,6 @@
     .message {
       display: block;
       font-weight: var(--font-weight-semibold);
-      color: var(--color-primary-light-text);
       overflow-wrap: anywhere;
     }
 
@@ -94,15 +61,6 @@
     gap: var(--spacing-md);
     margin-block-start: var(--spacing-lg);
     font-size: var(--font-size-sm);
-  }
-
-  .all-errors {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-primary-light-text);
   }
 
   .occurrences {

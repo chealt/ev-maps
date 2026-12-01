@@ -1,17 +1,6 @@
 ev-admin-unavailability {
   display: block;
 
-  .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-  }
-
-  .summary {
-    margin: var(--spacing-sm) 0 var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
-  }
-
   .charger-list {
     display: flex;
     flex-direction: column;

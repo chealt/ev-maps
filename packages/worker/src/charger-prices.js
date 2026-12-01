@@ -8,13 +8,16 @@
 //
 // - GET /api/chargers/prices?ids=eipa:1: a charger's last 30 days, hourly,
 //   and its pattern (signed in, as live availability)
-// - GET /api/admin/prices?charger=eipa:1: what's tracked, the latest
-//   changes, and a charger's history (admin); the admin page
-//   /{lang}/admin/prices/ is rendered on the server with the same data
+// - GET /api/admin/prices?q=Rondo: what's tracked and the latest changes,
+//   of the chargers whose ID is q or whose name has it (admin)
+// - GET /api/admin/prices/charger?charger=eipa:1: a charger's name and
+//   history, and its favorites and price alerts (admin); the admin pages /{lang}/admin/prices/changes/ and
+//   /{lang}/admin/prices/charger/ are rendered on the server with the same data
 //   (listAdminPrices, src/admin-area.js)
 
 const PRICES_PATH = "/api/chargers/prices";
 const ADMIN_PRICES_PATH = "/api/admin/prices";
+const ADMIN_CHARGER_PRICES_PATH = "/api/admin/prices/charger";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 // The pattern looks at this many days.
@@ -420,11 +423,24 @@ const pricesResponse = async (request, env) => {
   return json({ history: null });
 };
 
+// The `chargers` row's JOIN of a price's charger ID ("source:sourceId").
+const CHARGER_JOIN = `LEFT JOIN chargers c
+           ON c.source = substr(p.charger_id, 1, instr(p.charger_id, ':') - 1)
+           AND c.source_id = substr(p.charger_id, instr(p.charger_id, ':') + 1)`;
+
+// A LIKE pattern of `text` anywhere, its wildcards taken as they are.
+const containsPattern = (text) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
 // The admin page's data: how many chargers have a price, when prices were
-// last gathered, how many changed in the last day, the latest changes, and
-// the `charger` asked for's history.
-const listAdminPrices = async (db, chargerId = null, now = Date.now()) => {
-  const [tracked, runs, changedToday, { results: recent }, charger] = await Promise.all([
+// last gathered, how many changed in the last day, and the latest changes,
+// of the chargers whose ID is `query` or whose name or operator has it
+// (#526) when there's one.
+const listAdminPrices = async (db, query = null, now = Date.now()) => {
+  const filter = query
+    ? `WHERE p.charger_id = ? OR c.name LIKE ? ESCAPE '\\' OR c.operator LIKE ? ESCAPE '\\'`
+    : "";
+  const filterValues = query ? [query, containsPattern(query), containsPattern(query)] : [];
+  const [tracked, runs, changedToday, { results: recent }] = await Promise.all([
     db
       .prepare("SELECT COUNT(*) AS count FROM charger_price_latest WHERE price IS NOT NULL")
       .first(),
@@ -439,14 +455,12 @@ const listAdminPrices = async (db, chargerId = null, now = Date.now()) => {
            (SELECT price FROM charger_prices b WHERE b.charger_id = p.charger_id
             AND b.recorded_at < p.recorded_at ORDER BY b.recorded_at DESC LIMIT 1) AS previous
          FROM charger_prices p
-         LEFT JOIN chargers c
-           ON c.source = substr(p.charger_id, 1, instr(p.charger_id, ':') - 1)
-           AND c.source_id = substr(p.charger_id, instr(p.charger_id, ':') + 1)
+         ${CHARGER_JOIN}
+         ${filter}
          ORDER BY p.recorded_at DESC, p.charger_id LIMIT ?`
       )
-      .bind(MAX_RECENT_CHANGES)
+      .bind(...filterValues, MAX_RECENT_CHANGES)
       .all(),
-    chargerId ? priceHistory(db, chargerId, now) : null,
   ]);
   return {
     tracked: tracked?.count ?? 0,
@@ -464,8 +478,47 @@ const listAdminPrices = async (db, chargerId = null, now = Date.now()) => {
       price: row.price,
       previous: row.previous,
     })),
+    query,
+  };
+};
+
+// A charger's admin page (#526): its name, its history, and how many users
+// have it as a favorite and have a price alert on it, per channel.
+const adminChargerPrices = async (db, chargerId, now = Date.now()) => {
+  if (!chargerId) {
+    return { chargerId: null, chargerName: null, charger: null, users: null };
+  }
+  const [source, ...rest] = chargerId.split(":");
+  const [row, charger, favorites, alerts, { results: channels }] = await Promise.all([
+    db
+      .prepare("SELECT name, operator FROM chargers WHERE source = ? AND source_id = ?")
+      .bind(source, rest.join(":"))
+      .first(),
+    priceHistory(db, chargerId, now),
+    db
+      .prepare("SELECT COUNT(*) AS count FROM favorites WHERE charger_id = ?")
+      .bind(chargerId)
+      .first(),
+    db
+      .prepare("SELECT COUNT(DISTINCT user_id) AS count FROM price_alerts WHERE charger_id = ?")
+      .bind(chargerId)
+      .first(),
+    db
+      .prepare(
+        "SELECT channel, COUNT(*) AS count FROM price_alerts WHERE charger_id = ? GROUP BY channel"
+      )
+      .bind(chargerId)
+      .all(),
+  ]);
+  return {
     chargerId,
+    chargerName: row?.name || row?.operator || null,
     charger,
+    users: {
+      favorites: favorites?.count ?? 0,
+      alerts: alerts?.count ?? 0,
+      byChannel: Object.fromEntries(channels.map((channel) => [channel.channel, channel.count])),
+    },
   };
 };
 
@@ -473,6 +526,9 @@ const chargerParam = (url) => {
   const id = url.searchParams.get("charger")?.trim();
   return id && /^[^:]+:.+$/.test(id) && id.length <= 200 ? id : null;
 };
+
+// The changes page's ?q=: a charger ID or a part of its name.
+const queryParam = (url) => url.searchParams.get("q")?.trim().slice(0, 200) || null;
 
 const routes = [
   {
@@ -489,13 +545,24 @@ const routes = [
     admin: true,
     matches: (request, url) => request.method === "GET" && url.pathname === ADMIN_PRICES_PATH,
     handle: async ({ env, url }) =>
-      json(await listAdminPrices(env.DB, chargerParam(url)), "private, no-store"),
+      json(await listAdminPrices(env.DB, queryParam(url)), "private, no-store"),
+  },
+  {
+    name: "admin-charger-prices",
+    limiter: "ADMIN_LIMITER",
+    signedIn: true,
+    admin: true,
+    matches: (request, url) =>
+      request.method === "GET" && url.pathname === ADMIN_CHARGER_PRICES_PATH,
+    handle: async ({ env, url }) =>
+      json(await adminChargerPrices(env.DB, chargerParam(url)), "private, no-store"),
   },
 ];
 
 export {
   PRICES_PATH,
   PRICE_SOURCES,
+  adminChargerPrices,
   chargerParam,
   cleanUpPrices,
   eipaPrices,
@@ -508,6 +575,7 @@ export {
   priceHistory,
   pricePattern,
   pricesResponse,
+  queryParam,
   recordPrices,
   recordSchedules,
   routes,

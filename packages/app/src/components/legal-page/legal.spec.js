@@ -1,4 +1,4 @@
-import { expect, test } from "@ev-maps/e2e/test.js";
+import { captureUi, expect, test } from "@ev-maps/e2e/test.js";
 import { fakeAuthApi } from "@ev-maps/e2e/fixtures/auth-api.js";
 import { fakeChargersApi } from "@ev-maps/e2e/fixtures/chargers-api.js";
 import { fakeGoogleMaps } from "@ev-maps/e2e/fixtures/google.js";
@@ -36,6 +36,20 @@ test.describe("legal", () => {
       await expect(
         page.getByRole("heading", { name: "No crawling, scraping or AI use" })
       ).toBeVisible();
+    }
+  );
+
+  test(
+    "shows a legal page with a link back to the map",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/en/terms/");
+      await expect(page.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to the map" })).toHaveAttribute(
+        "href",
+        "/en/"
+      );
+      await captureUi(page, testInfo, "the terms of use");
     }
   );
 

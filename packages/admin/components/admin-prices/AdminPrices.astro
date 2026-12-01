@@ -11,7 +11,8 @@ import "./AdminPrices.css";
 
 // Rendered on the server: the chargers' price history (#463), gathered
 // hourly by the Worker (packages/worker/src/charger-prices.js): what's
-// tracked, the latest changes, and, with ?charger=, a charger's last 30 days.
+// tracked and the latest changes, with ?q= of the chargers whose ID is it or
+// whose name has it (#526). A charger's history is a page of its own.
 interface Props {
   // { data } or { failed: true } (the host's page data)
   pageData: { data?: any; failed?: boolean };
@@ -26,15 +27,9 @@ const lang = Astro.currentLocale ?? "en";
 const { data, failed } = Astro.props.pageData;
 const recent: any[] = data?.recent ?? [];
 const runs: any[] = data?.runs ?? [];
-const charger = data?.charger ?? null;
-const alerts = data?.alerts ?? null;
-const CHANNELS = ["email", "push"];
-const channelLabels: Record<string, string> = {
-  email: page.adminPriceAlertsEmail,
-  push: page.adminPriceAlertsPush,
-};
-// A Monday, for the weekdays' names (0 is Monday, as the Worker counts).
-const MONDAY = Date.UTC(2026, 10, 2);
+const query: string = data?.query ?? "";
+const chargerPage = (id: string) =>
+  `/${lang}/admin/prices/charger/?charger=${encodeURIComponent(id)}`;
 
 const number = (value: number) => new Intl.NumberFormat(lang).format(value);
 const price = (value: number | null, unit: string | null) =>
@@ -45,27 +40,6 @@ const formatTime = (timestamp: number) =>
   new Intl.DateTimeFormat(lang, { dateStyle: "medium", timeStyle: "short" }).format(
     new Date(timestamp)
   );
-const hourLabel = (hour: number) =>
-  new Intl.DateTimeFormat(lang, {
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(2026, 0, 1, hour)));
-const dayLabel = (day: number) =>
-  new Intl.DateTimeFormat(lang, { weekday: "long", timeZone: "UTC" }).format(
-    new Date(MONDAY + day * 24 * 60 * 60 * 1000)
-  );
-// As the Worker's pattern: 10% from the usual is "much" cheaper or pricier.
-const levelOf = (value: number | null, usual: number) => {
-  if (value === null) {
-    return "none";
-  }
-  if (value >= usual * 1.1) {
-    return "higher";
-  }
-  return value <= usual * 0.9 ? "lower" : "usual";
-};
 const lastRun = runs.length ? Math.max(...runs.map((run) => run.recordedAt)) : null;
 
 const summary = failed
@@ -75,8 +49,8 @@ const summary = failed
     : formatMessage(lang, messages.adminPricesSummary, { count: data.tracked });
 ---
 
-<!-- The price history (#463). The charger lookup is a plain form: the page
-     is rendered again with ?charger=. -->
+<!-- The price history (#463). The search is a plain form: the page is
+     rendered again with ?q=. -->
 <ev-admin-prices>
   <section aria-labelledby="admin-prices-title">
     <h2 class="section-title" id="admin-prices-title">
@@ -102,14 +76,14 @@ const summary = failed
     )}
 
     <form class="lookup" method="get" aria-label={page.adminPricesLookup}>
-      <Field label={page.adminPricesChargerId} for="admin-prices-charger-id" size="small">
+      <Field label={page.adminPricesSearchLabel} for="admin-prices-search" size="small">
         <input
-          id="admin-prices-charger-id"
+          id="admin-prices-search"
           class="field-control"
-          name="charger"
+          type="search"
+          name="q"
           placeholder="eipa:123"
-          value={data?.chargerId ?? ""}
-          required
+          value={query}
         />
         <Button type="submit" variant="secondary" size="small">
           <Icon icon={Search} size="sm" />
@@ -117,93 +91,6 @@ const summary = failed
         </Button>
       </Field>
     </form>
-
-    {data?.chargerId && !charger && (
-      <EmptyState class="no-history">
-        {formatMessage(lang, messages.adminPricesNoHistory, { id: data.chargerId })}
-      </EmptyState>
-    )}
-
-    {charger && (
-      <section class="charger-history" aria-labelledby="admin-prices-charger">
-        <h3 class="subtitle" id="admin-prices-charger">
-          {formatMessage(lang, messages.adminPricesChargerTitle, { id: charger.id })}
-        </h3>
-        <dl class="totals">
-          <Stat label={page.adminPricesUsual} value={price(charger.usual, charger.unit)} />
-          <Stat label={page.adminPricesMin} value={price(charger.min, charger.unit)} />
-          <Stat label={page.adminPricesMax} value={price(charger.max, charger.unit)} />
-          <Stat
-            label={page.adminPricesNow}
-            value={price(charger.current, charger.unit)}
-            data-level={charger.currentLevel}
-          />
-        </dl>
-        <div class="patterns">
-          {charger.byHour && (
-            <Table density="compact" class="by-hour">
-              <caption>{page.adminPricesByHour}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{page.adminPricesHourColumn}</th>
-                  <th scope="col" class="number">
-                    {page.adminPricesPriceColumn}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {charger.byHour.map((value: number | null, hour: number) => (
-                  <tr data-level={levelOf(value, charger.usual)}>
-                    <th scope="row">{hourLabel(hour)}</th>
-                    <td class="number">{price(value, null)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          {charger.byWeekday && (
-            <Table density="compact" class="by-day">
-              <caption>{page.adminPricesByDay}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{page.adminPricesDayColumn}</th>
-                  <th scope="col" class="number">
-                    {page.adminPricesPriceColumn}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {charger.byWeekday.map((value: number | null, day: number) => (
-                  <tr data-level={levelOf(value, charger.usual)}>
-                    <th scope="row">{dayLabel(day)}</th>
-                    <td class="number">{price(value, null)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-          <Table density="compact" class="changes">
-            <caption>{page.adminPricesChanges}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{page.adminPricesTimeColumn}</th>
-                <th scope="col" class="number">
-                  {page.adminPricesPriceColumn}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {charger.changes.toReversed().map((change: any) => (
-                <tr>
-                  <th scope="row">{formatTime(change.recordedAt)}</th>
-                  <td class="number">{price(change.price, charger.unit)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      </section>
-    )}
 
     {data && (
       <section class="recent" aria-labelledby="admin-prices-recent">
@@ -228,9 +115,10 @@ const summary = failed
               {recent.map((change) => (
                 <tr>
                   <th scope="row">
-                    <a href={`?charger=${encodeURIComponent(change.chargerId)}`}>
+                    <a href={chargerPage(change.chargerId)}>
                       {change.chargerName ?? change.chargerId}
                     </a>
+                    {change.chargerName && <span class="charger-id">{change.chargerId}</span>}
                   </th>
                   <td>{formatTime(change.recordedAt)}</td>
                   <td class="number">{price(change.previous, change.unit)}</td>
@@ -240,67 +128,13 @@ const summary = failed
             </tbody>
           </Table>
         ) : (
-          <EmptyState class="empty">{messages.adminNoPrices}</EmptyState>
+          <EmptyState class="empty">
+            {query
+              ? formatMessage(lang, messages.adminPricesNoMatches, { query })
+              : messages.adminNoPrices}
+          </EmptyState>
         )}
       </section>
     )}
   </section>
-
-  {alerts && (
-    <section class="alerts" aria-labelledby="admin-price-alerts-title">
-      <h2 class="section-title" id="admin-price-alerts-title">
-        {page.adminPriceAlerts}
-      </h2>
-      <dl class="totals">
-        <Stat
-          class="alerts-users"
-          label={page.adminPriceAlertsUsers}
-          value={number(alerts.users)}
-        />
-        <Stat
-          class="alerts-notified-today"
-          label={page.adminPriceAlertsNotifiedToday}
-          value={number(alerts.notifiedToday)}
-        />
-        {CHANNELS.map((channel) => (
-          <Stat label={channelLabels[channel]} value={number(alerts.byChannel?.[channel] ?? 0)} />
-        ))}
-      </dl>
-      {alerts.alerts.length > 0 ? (
-        <Table density="compact" class="alert-list">
-          <thead>
-            <tr>
-              <th scope="col">{page.adminPriceAlertsUserColumn}</th>
-              <th scope="col">{page.adminPricesChargerColumn}</th>
-              <th scope="col">{page.adminPriceAlertsChannelColumn}</th>
-              <th scope="col">{page.adminPriceAlertsLanguageColumn}</th>
-              <th scope="col">{page.adminPriceAlertsSetColumn}</th>
-              <th scope="col">{page.adminPriceAlertsNotifiedColumn}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {alerts.alerts.map((alert: any) => (
-              <tr>
-                <th scope="row">{alert.email ?? "–"}</th>
-                <td>
-                  <a href={`?charger=${encodeURIComponent(alert.chargerId)}`}>
-                    {alert.chargerName ?? alert.chargerId}
-                  </a>
-                  {alert.chargerName && <span class="charger-id">{alert.chargerId}</span>}
-                </td>
-                <td>{channelLabels[alert.channel] ?? alert.channel}</td>
-                <td>{alert.lang}</td>
-                <td>{formatTime(alert.createdAt)}</td>
-                <td>
-                  {alert.notifiedAt ? formatTime(alert.notifiedAt) : page.adminPriceAlertsNever}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <EmptyState class="empty">{messages.adminNoPriceAlerts}</EmptyState>
-      )}
-    </section>
-  )}
 </ev-admin-prices>

@@ -1,43 +1,8 @@
 ev-admin-price-chart {
-  --admin-filter-height: 2.375rem;
-
   display: block;
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     margin-block-end: var(--spacing-md);
-  }
-
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
-    margin-block-end: var(--spacing-md);
-  }
-
-  .search {
-    flex: 1;
-    min-width: 10rem;
-  }
-
-  .apply,
-  .clear {
-    height: var(--admin-filter-height);
-  }
-
-  .clear {
-    display: inline-flex;
-    align-items: center;
-    color: var(--color-primary-light-text);
-    font-size: var(--font-size-sm);
-  }
-
-  .summary {
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .summary.failed {

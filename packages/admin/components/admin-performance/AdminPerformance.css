@@ -14,8 +14,6 @@ ev-admin-performance {
   }
 
   .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
     overflow-wrap: anywhere;
   }
 
@@ -26,24 +24,13 @@ ev-admin-performance {
     margin-block-start: var(--spacing-lg);
   }
 
-  .summary,
   .hint {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
   }
 
-  .summary {
-    margin-block-end: var(--spacing-md);
-  }
-
   .hint {
     margin-block-end: var(--spacing-xl);
-  }
-
-  .subtitle {
-    margin-block-end: var(--spacing-sm);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-semibold);
   }
 
   .vitals {
@@ -97,19 +84,6 @@ ev-admin-performance {
   [data-table="queries"] tbody .name {
     font-family: monospace;
     font-size: var(--font-size-xs);
-  }
-
-  .trace-link,
-  .all-performance {
-    color: var(--color-primary-light-text);
-  }
-
-  .all-performance {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
   }
 
   /* One row per span: its label, a bar placed by its start and length

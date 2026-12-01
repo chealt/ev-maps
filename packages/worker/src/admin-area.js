@@ -10,7 +10,7 @@ import { sponsorStats } from "./sponsor-stats.js";
 import { performancePage } from "@ev-maps/admin/performance-stats.js";
 import { createTestReports } from "@ev-maps/admin/test-reports.js";
 import { createUsage } from "@ev-maps/admin/usage.js";
-import { chargerParam, listAdminPrices } from "./charger-prices.js";
+import { adminChargerPrices, chargerParam, listAdminPrices, queryParam } from "./charger-prices.js";
 import { priceSpread, spreadFilters } from "./price-spread.js";
 import { listAdminPriceAlerts } from "./price-alerts.js";
 import { listAdminFlags } from "./charger-unavailability.js";
@@ -99,16 +99,21 @@ const admin = createAdminArea({
       data: (env, url) => priceSpread(env.DB, spreadFilters(url)),
     },
     {
-      // The price changes (#463), with ?charger='s history, and the cheap
-      // price alerts (#501), rendered on the server.
+      // The price changes (#463), of ?q='s chargers (#526), rendered on the
+      // server.
       path: "prices/changes",
-      data: async (env, url) => {
-        const [prices, alerts] = await Promise.all([
-          listAdminPrices(env.DB, chargerParam(url)),
-          listAdminPriceAlerts(env.DB),
-        ]);
-        return { ...prices, alerts };
-      },
+      data: (env, url) => listAdminPrices(env.DB, queryParam(url)),
+    },
+    {
+      // The cheap price alerts (#501), a page of their own, rendered on the
+      // server.
+      path: "prices/alerts",
+      data: (env) => listAdminPriceAlerts(env.DB),
+    },
+    {
+      // A charger's price history, ?charger= (#526), rendered on the server.
+      path: "prices/charger",
+      data: (env, url) => adminChargerPrices(env.DB, chargerParam(url)),
     },
     {
       // The charger reports, rendered on the server: ?status= pending (the

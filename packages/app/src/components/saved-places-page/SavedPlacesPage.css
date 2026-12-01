@@ -19,13 +19,6 @@
     }
   }
 
-  .back {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-    font-weight: var(--font-weight-semibold);
-  }
-
   .header {
     margin-block-end: var(--spacing-lg);
   }

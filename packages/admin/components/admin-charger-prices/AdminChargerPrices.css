@@ -1,0 +1,33 @@
+ev-admin-charger-prices {
+  --pattern-min-width: 14rem;
+
+  display: block;
+
+  .back-link {
+    margin-block-end: var(--spacing-sm);
+  }
+
+  .charger-id {
+    margin-block-end: var(--spacing-md);
+  }
+
+  .subtitle {
+    margin-block-start: var(--spacing-md);
+  }
+
+  .patterns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(var(--pattern-min-width), 1fr));
+    align-items: start;
+    gap: var(--spacing-md);
+  }
+
+  /* Much cheaper than usual green, much pricier red. */
+  [data-level="lower"] {
+    color: var(--color-primary-light-text);
+  }
+
+  [data-level="higher"] {
+    color: var(--color-danger-light-text);
+  }
+}

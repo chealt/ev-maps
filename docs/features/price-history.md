@@ -88,6 +88,13 @@ the filters are the query, so a chart is a link.
 **Changes**, `/{lang}/admin/prices/changes/`, with
 `GET /api/admin/prices`: how many chargers have a price, how many changed in
 the last day, when prices were last gathered, and the latest 50 changes. A
-charger's ID (`?charger=eipa:1`, or a change's link) shows its last 30 days:
-its usual, lowest, highest and current price, its averages by hour and by
-day (much cheaper green, much pricier red), and its changes.
+change's charger links to its own page, `/{lang}/admin/prices/charger/`
+(`?charger=eipa:1`): how many users have it as a favorite and a price alert
+on it (per channel), and its last 30 days: its usual, lowest, highest and
+current price, its averages by hour and by day (much cheaper green, much
+pricier red), and its changes.
+
+**Price alerts**, `/{lang}/admin/prices/alerts/`, with
+`GET /api/admin/price-alerts`: the users with an alert, the notifications
+sent today, the alerts per channel, and each alert, newest first, with its
+user, charger, channel and when it last notified.

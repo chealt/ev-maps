@@ -1,30 +1,15 @@
 ev-admin-reports {
   display: block;
 
-  .section-title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-  }
-
   .branch-filter {
     width: fit-content;
     margin-block: var(--spacing-sm);
-  }
-
-  .summary {
-    margin-block-end: var(--spacing-md);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-muted);
   }
 
   .reports {
     .when,
     .duration {
       white-space: nowrap;
-    }
-
-    a {
-      color: var(--color-primary-light-text);
     }
   }
 

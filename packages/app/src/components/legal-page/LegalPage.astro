@@ -18,7 +18,7 @@ const current = (path) => (Astro.url.pathname === path ? "page" : undefined);
 
 <main class="legal-page">
   <nav class="links" aria-label={page.legal}>
-    <a class="back" href={`/${lang}/`}>
+    <a class="back-link" href={`/${lang}/`}>
       <Icon icon={ArrowLeft} size="sm" />
       {page.backToMap}
     </a>
