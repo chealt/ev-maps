@@ -49,7 +49,7 @@ jobs:
       # What the pull request changed.
       - name: Describe the pull request
         shell: bash
-                env:
+        env:
           BASE: origin/${{ github.base_ref }}
         run: |
           {
