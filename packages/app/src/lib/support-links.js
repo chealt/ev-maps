@@ -20,7 +20,7 @@ const SUPPORT_LINKS = [
     name: "buycoffee.to",
     url: "https://buycoffee.to/chealt",
     lang: "pl",
-    enabled: false,
+    enabled: true,
   },
 ];
 
