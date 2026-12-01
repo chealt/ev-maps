@@ -12,7 +12,7 @@ ev-admin-charger-prices {
   }
 
   .subtitle {
-    margin-block: var(--spacing-md) var(--spacing-sm);
+    margin-block-start: var(--spacing-md);
   }
 
   .patterns {

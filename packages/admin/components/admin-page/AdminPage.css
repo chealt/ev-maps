@@ -324,6 +324,28 @@
     color: var(--color-text-muted);
   }
 
+  /* A page's filters: a plain GET form of fields, its button and the link
+     that clears them, one height, aligned at the bottom. */
+  .filters {
+    --admin-filter-height: 2.375rem;
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-sm);
+    margin-block-end: var(--spacing-md);
+
+    .search {
+      flex: 1;
+      min-width: 10rem;
+    }
+
+    .apply,
+    .clear {
+      height: var(--admin-filter-height);
+    }
+  }
+
   /* The filters' link that clears them. */
   .clear {
     display: inline-flex;

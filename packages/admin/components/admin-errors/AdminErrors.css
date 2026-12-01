@@ -5,30 +5,9 @@
     overflow-wrap: anywhere;
   }
 
-  /* The filter and order choices; a plain GET form, working without
-     JavaScript, resetting the pager like a new question would. One
-     height, aligned at the bottom, styled like the app's fields. */
-  .filters {
-    --admin-filter-height: 2.375rem;
-
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
-    margin-block-end: var(--spacing-md);
-  }
-
-  .search {
-    flex: 1;
-    min-width: 10rem;
-  }
-
-  .apply,
-  .clear {
-    align-self: flex-end;
-    height: var(--admin-filter-height);
-  }
-
+  /* The filter and order choices (AdminPage.css's .filters): a plain GET
+     form, working without JavaScript, resetting the pager like a new
+     question would. */
   .clear {
     white-space: nowrap;
   }

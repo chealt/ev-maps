@@ -1,28 +1,8 @@
 ev-admin-price-chart {
-  --admin-filter-height: 2.375rem;
-
   display: block;
 
   .section-title {
     margin-block-end: var(--spacing-md);
-  }
-
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
-    margin-block-end: var(--spacing-md);
-  }
-
-  .search {
-    flex: 1;
-    min-width: 10rem;
-  }
-
-  .apply,
-  .clear {
-    height: var(--admin-filter-height);
   }
 
   .summary.failed {
