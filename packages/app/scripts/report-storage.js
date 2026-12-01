@@ -11,7 +11,10 @@ import { join, relative } from "node:path";
 import { S3Client, file as bunFile } from "bun";
 
 const BUCKET = "ev-maps-test-reports";
-const CONCURRENCY = 16;
+// Each upload waits most of its time on R2 (the report's ~600 files took
+// ~27 s 16 at a time, ~0.7 s a file, while GitHub took 2 s for the same
+// bytes), so more at a time is what makes it faster.
+const CONCURRENCY = 64;
 
 const env = (name, { optional = false } = {}) => {
   const value = process.env[name];
@@ -37,8 +40,7 @@ const filesIn = async (directory) =>
     .map((entry) => join(entry.parentPath, entry.name));
 
 // Every file of a folder under reports/{prefix}, CONCURRENCY at a time.
-const uploadFolder = async (directory, prefix) => {
-  const bucket = reportBucket();
+const uploadFolder = async (directory, prefix, bucket = reportBucket()) => {
   const files = await filesIn(directory);
   let next = 0;
   const worker = async () => {
@@ -72,4 +74,4 @@ const postCommitStatus = async (commitSha, { state, description, context, url })
   }
 };
 
-export { env, filesIn, postCommitStatus, reportBucket, uploadFolder };
+export { CONCURRENCY, env, filesIn, postCommitStatus, reportBucket, uploadFolder };
