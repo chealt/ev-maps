@@ -229,6 +229,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
+  font-weight: var(--font-weight-semibold);
 }
 
 .text-center {

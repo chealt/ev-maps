@@ -19,10 +19,6 @@
     }
   }
 
-  .back-link {
-    font-weight: var(--font-weight-semibold);
-  }
-
   .header {
     margin-block-end: var(--spacing-lg);
   }

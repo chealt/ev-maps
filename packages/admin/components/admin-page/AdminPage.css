@@ -357,6 +357,7 @@
   .back-link {
     margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-normal);
   }
 }
 
