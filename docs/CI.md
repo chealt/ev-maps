@@ -42,8 +42,9 @@ components the app's pages use.
 
 `e2e-map-check.yml` runs on every pull request, so it can be a required
 check; when the pull request changes nothing under `packages/` (or the
-check), it passes without running the model. Otherwise it asks an LLM (pi, through Radius, with tools that only read) whether the
-pull request leaves `packages/app/e2e-domains.json` right:
+check), it passes without running the model. Otherwise it asks an LLM
+(pi, through Radius, with tools that only read) whether the pull request
+leaves `packages/app/e2e-domains.json` right:
 
 - new app files are in the domain whose specs test them;
 - code that other domains now use is in theirs too;
@@ -54,8 +55,8 @@ and every spec is in a domain. This check covers what needs reading the
 code.
 
 Its report is one comment on the pull request, updated on every push. The
-check fails when the report ends in `VERDICT: UPDATE NEEDED`. The prompt is `.github/e2e-map-check.md`. The workflow adds the
-pull request's changed files, its diff (the first 60 KB) and the specs CI
+check fails when the report ends in `VERDICT: UPDATE NEEDED`. The prompt
+is `.github/e2e-map-check.md`. The workflow adds the pull request's changed files, its diff (the first 60 KB) and the specs CI
 selected for it.
 
 `css-sustainability-check.yml` works the same way for CSS: on every pull
