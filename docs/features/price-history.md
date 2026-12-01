@@ -8,7 +8,7 @@ each charger's cheapest price per kWh is compared with its latest
 (a row is the price from that hour until the next row; null while the source
 publishes none), so an hour is a few writes. `charger_price_runs` says when
 each source was last gathered: a charger's history runs until then. Changes
-older than 90 days are deleted in the 03:00 UTC run, but never a charger's
+older than a year (365 days) are deleted in the 03:00 UTC run, but never a charger's
 latest, which is still its price.
 
 ## Charger details
