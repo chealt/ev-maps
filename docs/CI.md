@@ -56,8 +56,8 @@ code.
 
 Its report is one comment on the pull request, updated on every push. The
 check fails when the report ends in `VERDICT: UPDATE NEEDED`. The prompt
-is `.github/e2e-map-check.md`. The workflow adds the pull request's changed files, its diff (the first 60 KB) and the specs CI
-selected for it.
+is `.github/e2e-map-check.md`. The workflow adds the pull request's
+changed files, its diff (the first 60 KB) and the specs CI selected for it.
 
 `css-sustainability-check.yml` works the same way for CSS: on every pull
 request, running the model only when CSS (or the check, or
