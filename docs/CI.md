@@ -120,10 +120,16 @@ own `toHaveScreenshot`, in the tests themselves: `captureUi`
   - When every shard of that commit has uploaded, the pull request's shards
     download its screenshots (`… download`, into
     `packages/app/visual-baseline/`, the config's `snapshotPathTemplate`).
+  - A commit that changed nothing in the app's CI filter (e.g. docs or
+    another workflow) skips its shards and uploads no baselines. Its
+    screenshots are the same as its parent's, so `… download` walks its
+    first parents back to the nearest commit with the same app files and
+    complete baselines, and uses those.
   - Otherwise, e.g. while that commit's run is still going, or when a newer
     push to `main` replaced it, each shard checks out the commit
     (`git worktree`) and takes the screenshots itself. It runs the selected
-    `@ui` tests there with `--update-snapshots=all`.
+    `@ui` tests there with `--update-snapshots=all`, leaving out
+    Playwright's "A snapshot doesn't exist" line for each one.
     If its tests fail and take none at all (main's own tests are broken,
     e.g. its dev server doesn't start), the shard fails instead of
     reporting every moment as new.

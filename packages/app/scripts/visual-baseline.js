@@ -7,12 +7,16 @@
 //   bun scripts/visual-baseline.js download {sha} {shards}
 //     (a pull request's shard, first: writes found=true or found=false to
 //     $GITHUB_OUTPUT; false while not every one of the commit's shards has
-//     uploaded, e.g. its run hasn't finished or was skipped)
+//     uploaded, e.g. its run hasn't finished. A commit that changed nothing
+//     in the app's CI filter skips its shards and uploads none, so the
+//     nearest first-parent ancestor with the same app files stands in for
+//     it: its screenshots are the same.)
 //   bun scripts/visual-baseline.js upload {sha} {shard}
 //     (a main shard, after its tests)
 //
 // From the environment: report-storage.js's R2 settings.
 
+import { spawnSync } from "node:child_process";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { file as bunFile } from "bun";
@@ -50,19 +54,71 @@ const markerKey = (prefix, shard) => `${prefix}shards/${shard}`;
 const output = (line) =>
   process.env.GITHUB_OUTPUT ? appendFile(process.env.GITHUB_OUTPUT, `${line}\n`) : null;
 
-const download = async (sha, shards) => {
-  const bucket = reportBucket();
+// How far back to look for an ancestor with the same app files.
+const MAX_ANCESTORS = 30;
+
+const git = (...args) => spawnSync("git", args, { encoding: "utf8" });
+
+// The paths of app.yml's `app` filter, as git pathspecs: a commit that
+// changed none of them skipped its test shards.
+const appPathspecs = async () => {
+  const workflow = Bun.YAML.parse(
+    await bunFile(new URL("../../../.github/workflows/app.yml", import.meta.url)).text()
+  );
+  const filter = workflow.jobs.changes.steps.find(({ id }) => id === "filter");
+  return Bun.YAML.parse(filter.with.filters).app.map((path) => `:(top,glob)${path}`);
+};
+
+// `sha`, then its first-parent ancestors while the app's files are the same
+// as at `sha`.
+const sameAppCommits = async (sha) => {
+  const pathspecs = await appPathspecs();
+  const log = git("rev-list", "--first-parent", `--max-count=${MAX_ANCESTORS}`, sha);
+  const ancestors = log.status === 0 ? log.stdout.split("\n").filter(Boolean) : [sha];
+  const commits = [];
+  for (const ancestor of ancestors) {
+    if (
+      ancestor !== sha &&
+      git("diff", "--quiet", ancestor, sha, "--", ...pathspecs).status !== 0
+    ) {
+      break;
+    }
+    commits.push(ancestor);
+  }
+  return commits.length ? commits : [sha];
+};
+
+const completeKeys = async (bucket, sha, total) => {
   const prefix = commitPrefix(sha);
   const keys = await keysUnder(bucket, prefix);
-  const total = Number(shards);
   const complete = Array.from({ length: total }, (_, index) =>
     keys.includes(markerKey(prefix, index + 1))
   ).every(Boolean);
-  if (!total || !complete) {
-    console.log(`main's ${sha} has no complete baselines yet.`);
+  return complete ? keys : null;
+};
+
+const download = async (base, shards) => {
+  commitPrefix(base);
+  const bucket = reportBucket();
+  const total = Number(shards);
+  let sha;
+  let keys;
+  for (const candidate of total ? await sameAppCommits(base) : []) {
+    keys = await completeKeys(bucket, candidate, total);
+    if (keys) {
+      sha = candidate;
+      break;
+    }
+  }
+  if (!keys) {
+    console.log(`main's ${base} has no complete baselines yet.`);
     await output("found=false");
     return;
   }
+  if (sha !== base) {
+    console.log(`main's ${base} changed nothing in the app since ${sha}: using its baselines.`);
+  }
+  const prefix = commitPrefix(sha);
   await mkdir(DIR, { recursive: true });
   const screenshots = keys.filter((key) => !key.startsWith(`${prefix}shards/`));
   await Promise.all(
