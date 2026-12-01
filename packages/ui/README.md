@@ -3,7 +3,8 @@
 EV Maps' generic UI components: Astro components that render the HTML, with
 their CSS, and no copy of their own (the page passes its text in). They use
 the app's design tokens (`packages/app/src/layouts/global.css`), so they look
-right on any of its pages.
+right on any of its pages. The `hidden` attribute hides any of them:
+`global.css` makes `[hidden]` win over a component's own `display`.
 
 | Import                               | What                                                                                                     |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |

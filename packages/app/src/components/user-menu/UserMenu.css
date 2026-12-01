@@ -176,14 +176,6 @@
     border-radius: var(--border-radius-full);
     background: var(--color-border-strong);
     animation: session-loading var(--session-loading-duration, 1.2s) ease-in-out infinite alternate;
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  .sign-in-label[hidden] {
-    display: none;
   }
 
   .avatar {
@@ -196,18 +188,10 @@
     background: var(--color-surface-muted);
     font-weight: var(--font-weight-bold);
 
-    &[hidden] {
-      display: none;
-    }
-
     .picture {
       width: 100%;
       height: 100%;
       object-fit: cover;
-
-      &[hidden] {
-        display: none;
-      }
     }
   }
 
@@ -228,10 +212,6 @@
     border-radius: var(--border-radius-full);
     background: var(--color-primary);
     color: var(--color-primary-contrast);
-
-    &[hidden] {
-      display: none;
-    }
 
     .icon {
       width: var(--spacing-sm);
@@ -306,10 +286,6 @@
       .icon {
         color: var(--color-primary);
       }
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .sign-in {
@@ -345,10 +321,6 @@
       display: flex;
       flex-direction: column;
       gap: var(--spacing-xs);
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     /* A capsule, like the sign-in buttons around it. */
@@ -371,10 +343,6 @@
       flex-direction: column;
       gap: var(--spacing-xs);
       margin-top: var(--spacing-sm);
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .passkey-status {
@@ -469,10 +437,6 @@
       padding-inline: var(--spacing-md);
       font-size: var(--font-size-xs);
       color: var(--color-text-muted);
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .admin-link,
@@ -490,10 +454,6 @@
 
       &:hover {
         background: var(--color-surface-hover);
-      }
-
-      &[hidden] {
-        display: none;
       }
     }
 
@@ -552,11 +512,6 @@
       a {
         color: var(--color-text-muted);
       }
-    }
-
-    /* Last, so it wins over the display of the parts it hides. */
-    [hidden] {
-      display: none;
     }
   }
 }

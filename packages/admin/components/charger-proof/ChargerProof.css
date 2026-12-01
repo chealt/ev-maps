@@ -5,10 +5,6 @@
   flex-direction: column;
   gap: var(--spacing-sm);
 
-  &[hidden] {
-    display: none;
-  }
-
   .trust {
     display: flex;
     align-items: center;
@@ -80,10 +76,6 @@
   .change {
     display: contents;
 
-    &[hidden] {
-      display: none;
-    }
-
     dt {
       font-size: var(--font-size-sm);
       color: var(--color-text-muted);
@@ -103,9 +95,5 @@
     margin: 0;
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-
-    &[hidden] {
-      display: none;
-    }
   }
 }

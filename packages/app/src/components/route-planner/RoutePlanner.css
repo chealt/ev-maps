@@ -22,10 +22,6 @@
     border-radius: var(--border-radius-md);
     background: var(--color-primary-light);
     color: var(--color-primary-light-text);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .hint {
@@ -76,10 +72,6 @@
        margins pull From and To in to the same gap. */
     gap: var(--route-leg-gap);
     margin-block: calc(var(--route-leg-gap) - var(--route-form-gap));
-
-    &[hidden] {
-      display: none;
-    }
 
     /* Snug above the first stop, like an input's label. */
     .label {
@@ -137,10 +129,6 @@
         height: var(--spacing-sm);
         border-inline-start: var(--border-width-thick) dashed var(--color-border-strong);
       }
-
-      &[hidden] {
-        display: none;
-      }
     }
   }
 
@@ -148,10 +136,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .saved-place-chip {
@@ -179,10 +163,6 @@
       align-items: center;
       justify-content: center;
       color: var(--color-primary-light-text);
-
-      &[hidden] {
-        display: none;
-      }
     }
   }
 
@@ -194,10 +174,6 @@
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--border-radius-lg);
     background: var(--color-surface-muted);
-
-    &[hidden] {
-      display: none;
-    }
 
     .label {
       font-weight: var(--font-weight-semibold);
@@ -254,10 +230,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-
-  &[hidden] {
-    display: none;
-  }
 
   .subtitle {
     display: flex;

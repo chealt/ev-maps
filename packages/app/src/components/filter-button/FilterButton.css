@@ -35,8 +35,5 @@ ev-filter-button {
     font-weight: var(--font-weight-bold);
     line-height: 0.875rem;
     text-align: center;
-    &[hidden] {
-      display: none;
-    }
   }
 }

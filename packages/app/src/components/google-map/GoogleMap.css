@@ -252,10 +252,6 @@ ev-google-map {
     text-align: center;
     color: var(--color-text-muted);
 
-    &[hidden] {
-      display: none;
-    }
-
     .sync-sign-in-button {
       color: var(--color-primary-light-text);
     }
@@ -291,10 +287,6 @@ ev-google-map {
 
     .show-all-operators {
       color: var(--color-primary-light-text);
-
-      &[hidden] {
-        display: none;
-      }
     }
   }
 
@@ -308,10 +300,6 @@ ev-google-map {
   .nearby-filter[aria-disabled="true"] {
     opacity: var(--opacity-disabled);
     cursor: not-allowed;
-  }
-
-  .hint[hidden] {
-    display: none;
   }
 
   .no-operators {
@@ -570,10 +558,6 @@ ev-google-map {
   grid-column: 1 / -1;
   font-size: var(--font-size-xs);
 
-  &[hidden] {
-    display: none;
-  }
-
   .route-visual {
     display: flex;
     flex-direction: column;
@@ -718,10 +702,6 @@ ev-google-map {
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-muted);
     white-space: nowrap;
-
-    &[hidden] {
-      display: none;
-    }
   }
 }
 
@@ -742,10 +722,6 @@ ev-google-map {
   border-radius: var(--border-radius-xl);
   font-size: var(--font-size-sm);
   animation: slide-in var(--transition-base);
-
-  &[hidden] {
-    display: none;
-  }
 
   /* The name, with the heart and the close button beside it. */
   .header {
@@ -814,10 +790,6 @@ ev-google-map {
       gap: var(--spacing-xs);
       padding-inline: var(--spacing-xs) var(--spacing-sm);
       font-size: var(--font-size-sm);
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .label {
@@ -843,7 +815,9 @@ ev-google-map {
   .section {
     margin-top: var(--spacing-lg);
 
-    &:has(ul:empty) {
+    /* A list section without items; not the price history, whose chips
+       list is empty while a history has no cheap or pricey hours. */
+    &:not(.price-history):has(ul:empty) {
       display: none;
     }
 
@@ -1035,15 +1009,6 @@ ev-google-map {
       flex-wrap: wrap;
       align-items: center;
       gap: var(--spacing-xs);
-
-      &[hidden] {
-        display: none;
-      }
-
-      .price-alert-channel[hidden],
-      .segment[hidden] {
-        display: none;
-      }
 
       .price-alert-status {
         font-size: var(--font-size-xs);
@@ -1258,10 +1223,6 @@ ev-google-map {
       height: var(--connector-diagram-size);
       color: var(--color-text);
 
-      &[hidden] {
-        display: none;
-      }
-
       .plug-svg {
         width: 100%;
         height: 100%;
@@ -1300,10 +1261,6 @@ ev-google-map {
     .connector-qty {
       font-weight: var(--font-weight-semibold);
       color: var(--color-text-muted);
-
-      &[hidden] {
-        display: none;
-      }
     }
 
     .connector-points {
@@ -1374,10 +1331,6 @@ ev-google-map {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
 
-    .attribution[hidden] {
-      display: none;
-    }
-
     a {
       color: inherit;
       text-decoration: underline;
@@ -1404,10 +1357,6 @@ ev-google-map {
   .sort-basis {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .sort-options {
@@ -1598,10 +1547,6 @@ ev-google-map.picking :is(.map-controls, .map-status) {
 }
 
 .pick-location {
-  &[hidden] {
-    display: none;
-  }
-
   .pick-pin {
     position: absolute;
     top: 50%;
@@ -1689,11 +1634,6 @@ ev-google-map.picking :is(.map-controls, .map-status) {
   &:focus {
     outline: none;
     background: var(--color-surface-hover);
-  }
-
-  /* Removing is only for a saved place's menu. */
-  &[hidden] {
-    display: none;
   }
 }
 

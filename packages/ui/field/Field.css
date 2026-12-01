@@ -97,8 +97,4 @@
     min-height: calc(2 * var(--field-height, 3rem));
     padding-block: var(--spacing-sm);
   }
-
-  &[hidden] {
-    display: none;
-  }
 }
