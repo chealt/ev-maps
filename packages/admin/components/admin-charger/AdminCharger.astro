@@ -81,10 +81,10 @@ const mapUrl = (location: { lat: number; lng: number }) =>
     )}
 
     {charger && (
-      <dl class="charger-facts">
+      <dl class="facts">
         <div>
           <dt class="fact-label">{page.adminChargerSources}</dt>
-          <dd class="source-ids">
+          <dd class="fact-value source-ids">
             {charger.ids.map((id: string, index: number) => (
               <span class="source-id">
                 <Badge>{charger.sources[index]}</Badge>
@@ -96,30 +96,30 @@ const mapUrl = (location: { lat: number; lng: number }) =>
         {charger.operator && (
           <div>
             <dt class="fact-label">{page.adminChargerOperator}</dt>
-            <dd>{charger.operator}</dd>
+            <dd class="fact-value">{charger.operator}</dd>
           </div>
         )}
         {charger.address && (
           <div>
             <dt class="fact-label">{page.adminChargerAddress}</dt>
-            <dd>{charger.address}</dd>
+            <dd class="fact-value">{charger.address}</dd>
           </div>
         )}
         {charger.status && (
           <div>
             <dt class="fact-label">{page.adminChargerStatus}</dt>
-            <dd>{values.status?.[charger.status] ?? charger.status}</dd>
+            <dd class="fact-value">{values.status?.[charger.status] ?? charger.status}</dd>
           </div>
         )}
         {charger.maxPowerKw && (
           <div>
             <dt class="fact-label">{page.adminChargerPower}</dt>
-            <dd>{`${number(charger.maxPowerKw)} kW`}</dd>
+            <dd class="fact-value">{`${number(charger.maxPowerKw)} kW`}</dd>
           </div>
         )}
         <div>
           <dt class="fact-label">{page.adminChargerLocation}</dt>
-          <dd>
+          <dd class="fact-value">
             <a href={mapUrl(charger.location)} target="_blank" rel="noopener">
               {`${charger.location.lat}, ${charger.location.lng}`}
               <Icon icon={ExternalLink} size="sm" />
