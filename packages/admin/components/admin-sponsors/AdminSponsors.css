@@ -15,10 +15,6 @@ ev-admin-sponsors {
     margin-block-end: var(--spacing-xl);
   }
 
-  .subtitle {
-    text-align: start;
-  }
-
   .per-platform {
     margin-block-end: var(--spacing-xl);
   }

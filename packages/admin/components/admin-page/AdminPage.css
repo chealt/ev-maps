@@ -291,7 +291,8 @@
    subtitles, the grid of totals, and the content's links. :where keeps
    them easy for a page to override, e.g. with its own margins. */
 :where(.admin-shell) {
-  --total-min-width: 10rem;
+  /* The narrowest a total or a filter field gets. */
+  --admin-item-min-width: 10rem;
 
   .section-title {
     font-size: var(--font-size-xl);
@@ -300,7 +301,7 @@
 
   .totals {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--total-min-width), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(var(--admin-item-min-width), 1fr));
     gap: var(--spacing-sm);
     margin-block-end: var(--spacing-lg);
   }
@@ -337,27 +338,26 @@
 
     .search {
       flex: 1;
-      min-width: 10rem;
+      min-width: var(--admin-item-min-width);
     }
 
     .apply,
     .clear {
       height: var(--admin-filter-height);
     }
-  }
 
-  /* The filters' link that clears them. */
-  .clear {
-    display: inline-flex;
-    align-items: center;
-    font-size: var(--font-size-sm);
+    /* The link that clears the filters. */
+    .clear {
+      display: inline-flex;
+      align-items: center;
+      font-size: var(--font-size-sm);
+    }
   }
 
   /* The pages' links back to a list (global.css's .back-link). */
   .back-link {
     margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-normal);
   }
 }
 
