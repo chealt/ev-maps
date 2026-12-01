@@ -69,10 +69,6 @@
     gap: var(--spacing-xs);
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .chargers-group {
@@ -176,10 +172,6 @@
     gap: var(--spacing-sm);
     list-style: none;
     padding: 0;
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .photo-item {

@@ -36,8 +36,4 @@
     background: var(--color-danger-light);
     color: var(--color-danger-light-text);
   }
-
-  &[hidden] {
-    display: none;
-  }
 }

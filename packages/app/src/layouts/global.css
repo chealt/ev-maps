@@ -164,6 +164,14 @@
   padding: 0;
 }
 
+/* The hidden attribute always hides: a component's own display (flex, grid,
+   inline-flex) would otherwise win over the browser's [hidden] rule, so no
+   component needs its own [hidden] { display: none }. */
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: the attribute must beat every component's display. */
+  display: none !important;
+}
+
 html,
 body {
   width: 100%;

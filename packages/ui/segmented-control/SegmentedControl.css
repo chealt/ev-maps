@@ -8,10 +8,6 @@
   padding: 0;
   border: none;
 
-  &[hidden] {
-    display: none;
-  }
-
   .segmented-legend {
     float: inline-start;
     padding: 0;

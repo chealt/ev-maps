@@ -12,9 +12,5 @@
 
   > li {
     display: flex;
-
-    &[hidden] {
-      display: none;
-    }
   }
 }

@@ -18,11 +18,6 @@ ev-charger-proof-fields {
     }
   }
 
-  .field-row[hidden],
-  ev-photo-picker[hidden] {
-    display: none;
-  }
-
   .device-location {
     display: flex;
     flex-wrap: wrap;

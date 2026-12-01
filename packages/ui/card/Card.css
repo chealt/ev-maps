@@ -29,8 +29,4 @@
       outline-offset: var(--border-width-thick);
     }
   }
-
-  &[hidden] {
-    display: none;
-  }
 }

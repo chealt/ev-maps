@@ -104,6 +104,8 @@ Component Structure:
    only contain CSS variables, base element styles, and utility classes.
    Component-specific styles should be in the component's CSS file,
    not in global.css.
+   One of its base styles: `[hidden]` always hides, whatever the element's
+   `display`, so a component doesn't add its own `[hidden]` rule.
 
 9. **Use CSS variables for all values**: All colors, fonts, font sizes,
    widths, heights, gaps, borders, z-indexes, opacity, transitions, and other

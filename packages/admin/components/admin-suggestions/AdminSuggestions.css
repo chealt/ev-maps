@@ -68,10 +68,6 @@ ev-admin-suggestions {
     flex-wrap: wrap;
     gap: var(--spacing-xs);
     margin-top: var(--spacing-sm);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .proof-photos {

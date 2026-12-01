@@ -29,10 +29,6 @@
     border-radius: var(--border-radius-md);
     background: var(--color-surface);
     box-shadow: var(--shadow-lg);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .option {

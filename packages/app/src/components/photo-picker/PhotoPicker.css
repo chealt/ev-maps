@@ -48,10 +48,6 @@ ev-photo-picker {
     gap: var(--spacing-sm);
     list-style: none;
     padding: 0;
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .photo-item {
