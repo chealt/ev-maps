@@ -16,7 +16,7 @@
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
   },
   "dependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@ev-maps/tiles": "workspace:*",
     "@playwright/test": "^1.65.1"
   },

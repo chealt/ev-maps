@@ -32,7 +32,7 @@
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@ev-maps/dev-config": "workspace:*",
     "@ev-maps/e2e": "workspace:*",
     "@playwright/test": "^1.65.1"

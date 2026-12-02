@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.5.3",
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "^2.6.9",
     "concurrently": "^10.0.7",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
