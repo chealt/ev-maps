@@ -2,7 +2,7 @@
 // workflow that runs pi with its prompt on its schedule and opens a pull
 // request with what it changed. scripts/generate-workflows.js writes them.
 //
-// A config: { "cron": "daily", "prompt": "…", "model": "claude-opus-5-5" }.
+// A config: { "cron": "daily", "prompt": "…", "model": "cheap" }.
 // With "fixes": { "labels": ["security"], "prefix": "Security" }, each run
 // fixes one problem no open pull request fixes yet (#450): pi finds it,
 // checks the open pull requests itself (gh), fixes it, and the run opens a
