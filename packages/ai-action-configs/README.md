@@ -10,7 +10,7 @@ on its schedule and opens a pull request with whatever it changed (branch
 {
   "cron": "daily",
   "prompt": "Upgrade the packages released over a week ago",
-  "model": "claude-opus-5-5"
+  "model": "cheap"
 }
 ```
 

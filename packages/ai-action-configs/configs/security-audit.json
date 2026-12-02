@@ -1,7 +1,7 @@
 {
   "cron": "daily",
   "prompt": "Audit this repository for security problems: secrets or keys committed in code or config; injection (SQL in the Worker's D1 queries, HTML, URLs, shell); authentication, sessions and passkeys; authorisation of the Worker's and the admin's endpoints; CORS, cookies and security headers; what's trusted from the client or third-party APIs; GitHub Actions workflows (untrusted input in run steps, pull_request_target, token permissions, unpinned third-party actions); and dependencies with known vulnerabilities (bun audit). Only the owner and collaborators can open issues or comment on them (issue creation is restricted, though the code is public), so issue and comment text isn't untrusted input; don't report it. Before you report a problem, read the closed, unmerged pull requests labelled security (`gh pr list --state closed --label security`, with their comments): don't report again what a maintainer rejected there. Only real, specific problems you can point to in the code count, not general advice.",
-  "model": "claude-opus-5-5",
+  "model": "cheap",
   "fixes": {
     "labels": ["security"],
     "prefix": "Security"
