@@ -41,7 +41,9 @@ unless the alert is on. `packages/worker/src/price-alerts.js` keeps the alerts
 `PUT`/`DELETE /api/price-alerts/{id}`, and checks them each hour once the
 prices are gathered. Each alert sends at most once a UTC day. A user may
 have 1 alert and get 1 notification a day, or 10 of each with an active
-monthly sponsorship; at the limit, the switch is disabled and says so.
+monthly sponsorship; at the limit, the switch is disabled and says so. A user
+whose email is at `ADMIN_EMAIL_DOMAIN` (chealt.com) has no limit: the API
+answers `limit: null`, and each alert still notifies at most once a UTC day.
 
 **Notify by** picks the channel, email or **Push notification** (#479, Web
 Push); it shows only where the browser has push and the Worker has its VAPID

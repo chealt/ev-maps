@@ -13,9 +13,11 @@
 //
 // The limit is both how many alerts a user may have and how many
 // notifications they get a day: 1, or MONTHLY_SPONSOR_LIMIT with an active
-// monthly sponsorship (src/sponsor-status.js). Each alert notifies at most
-// once a UTC day. Alerts are checked hourly, once the prices are gathered
-// (notifyCheapPrices, called from src/live-status.js).
+// monthly sponsorship (src/sponsor-status.js). A user whose email is at
+// ADMIN_EMAIL_DOMAIN (chealt.com) has no limit: the API answers `limit: null`
+// and each alert still notifies at most once a UTC day. Alerts are checked
+// hourly, once the prices are gathered (notifyCheapPrices, called from
+// src/live-status.js).
 
 import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
 import { sendPriceAlertEmail } from "./email.js";
@@ -43,8 +45,23 @@ const json = (data, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
-const limitOf = async (env, userId, now = Date.now()) =>
-  (await isMonthlySponsor(env, userId, now)) ? MONTHLY_SPONSOR_LIMIT : FREE_LIMIT;
+// Whether `email` is at the admin area's domain, whose users have no limit.
+const isUnlimited = (env, email) => {
+  const domain = env.ADMIN_EMAIL_DOMAIN?.toLowerCase();
+  return Boolean(domain) && email?.toLowerCase().endsWith(`@${domain}`);
+};
+
+// How many alerts a user may have and get a day, or null when unlimited.
+const limitOf = async (env, userId, now = Date.now(), email = null) => {
+  if (email === null) {
+    const row = await env.DB.prepare('SELECT email FROM "user" WHERE id = ?').bind(userId).first();
+    email = row?.email ?? null;
+  }
+  if (isUnlimited(env, email)) {
+    return null;
+  }
+  return (await isMonthlySponsor(env, userId, now)) ? MONTHLY_SPONSOR_LIMIT : FREE_LIMIT;
+};
 
 // Whether the history's price now is close to its lowest: a steady price
 // never is.
@@ -98,7 +115,7 @@ const saveAlert = async (request, env, userId, id, now) => {
       .bind(userId, id)
       .first(),
   ]);
-  if (count >= limit) {
+  if (limit !== null && count >= limit) {
     return json({ error: `At most ${limit} price alerts`, limit }, 409);
   }
   await env.DB.batch([
@@ -192,7 +209,7 @@ const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
       }
       if (!sentToday.has(alert.user_id)) {
         const [limit, { count }] = await Promise.all([
-          limitOf(env, alert.user_id, hour),
+          limitOf(env, alert.user_id, hour, alert.email),
           env.DB.prepare(
             "SELECT COUNT(*) AS count FROM price_alerts WHERE user_id = ? AND notified_at >= ?"
           )
@@ -202,7 +219,7 @@ const notifyCheapPrices = async (env, hour, senders = SENDERS) => {
         sentToday.set(alert.user_id, { limit, count });
       }
       const quota = sentToday.get(alert.user_id);
-      if (quota.count >= quota.limit) {
+      if (quota.limit !== null && quota.count >= quota.limit) {
         continue;
       }
       const send = senders[alert.channel];

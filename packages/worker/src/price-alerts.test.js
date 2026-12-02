@@ -92,6 +92,18 @@ describe("price alerts API", () => {
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).limit).toBe(10);
   });
 
+  test("gives users at the admin email domain no limit", async () => {
+    const env = { ...environment(), ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    env.DB.sqlite.exec(`INSERT INTO "user" VALUES ('u-ceo', 'C', 'ceo@chealt.com', 1, NULL, 0, 0)`);
+    for (const id of ["eipa:1", "eipa:2", "eipa:3"]) {
+      expect((await call(env, "PUT", `/api/price-alerts/${id}`, {}, "u-ceo")).status).toBe(200);
+    }
+    const { limit } = await (
+      await call(env, "GET", "/api/price-alerts", undefined, "u-ceo")
+    ).json();
+    expect(limit).toBeNull();
+  });
+
   test("keeps one channel a charger, and push only with VAPID keys", async () => {
     const env = environment();
     await call(env, "PUT", "/api/price-alerts/eipa:1", {});
@@ -180,6 +192,17 @@ describe("notifyCheapPrices", () => {
     env.DB.sqlite.exec("DELETE FROM sponsorships");
     env.DB.sqlite.exec(`UPDATE charger_price_runs SET recorded_at = ${HOUR + 24 * HOUR_MS}`);
     expect(await notifyCheapPrices(env, HOUR + 24 * HOUR_MS, send)).toBe(1);
+  });
+
+  test("sends every alert of a user at the admin email domain", async () => {
+    const env = { ...environment(), ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    env.DB.sqlite.exec(`INSERT INTO "user" VALUES ('u-ceo', 'C', 'ceo@chealt.com', 1, NULL, 0, 0)`);
+    for (const id of ["eipa:1", "eipa:2", "eipa:3"]) {
+      prices(env, id, 2);
+      await call(env, "PUT", `/api/price-alerts/${id}`, {}, "u-ceo");
+    }
+    const { send } = sender();
+    expect(await notifyCheapPrices(env, HOUR, send)).toBe(3);
   });
 
   test("pushes push alerts, and tries again when no device got it", async () => {
