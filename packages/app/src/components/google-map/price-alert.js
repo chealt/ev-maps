@@ -3,7 +3,7 @@
 // last 30 days, by email or, where the browser can and the Worker has VAPID
 // keys, by Web Push (#479). The Worker keeps the alerts and sends them
 // (packages/worker/src/price-alerts.js); a user may have 1, or 10 with a
-// monthly sponsorship.
+// monthly sponsorship, and a chealt.com user has no limit (`limit: null`).
 //
 // Push subscribes the service worker's registration (public/sw.js, which
 // shows the notifications) and sends the subscription to the Worker
@@ -103,8 +103,9 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
     return;
   }
   toggle.checked = on;
-  // At the limit, another can't be set: say so up front.
-  const atLimit = !on && data.alerts.length >= data.limit;
+  // At the limit, another can't be set: say so up front. A null limit is
+  // unlimited.
+  const atLimit = !on && data.limit !== null && data.alerts.length >= data.limit;
   toggle.disabled = atLimit;
   if (atLimit) {
     status.textContent = limitText(data.limit);

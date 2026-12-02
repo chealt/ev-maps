@@ -78,7 +78,7 @@ const fakePriceAlertsApi = async (page, { limit = 1, alerts = [], pushKey = null
       return route.fulfill({ json: { removed: id } });
     }
     const index = saved.findIndex((alert) => alert.chargerId === id);
-    if (index === -1 && saved.length >= limit) {
+    if (index === -1 && limit !== null && saved.length >= limit) {
       return route.fulfill({ status: 409, json: { error: "Limit", limit } });
     }
     const alert = { chargerId: id, channel: "email", ...request.postDataJSON() };
