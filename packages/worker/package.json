@@ -14,16 +14,16 @@
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.27",
+    "@better-auth/passkey": "1.7.28",
     "@ev-maps/admin": "workspace:*",
     "@ev-maps/tiles": "workspace:*",
     "@rapideditor/country-coder": "^6.0.0",
-    "better-auth": "^1.7.27",
+    "better-auth": "^1.7.28",
     "jose": "^6.2.18"
   },
   "devDependencies": {
     "@ev-maps/dev-config": "workspace:*",
-    "wrangler": "4.166.0"
+    "wrangler": "4.168.0"
   },
   "engines": {
     "bun": ">=1.4.4",
