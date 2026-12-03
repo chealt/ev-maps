@@ -32,6 +32,9 @@ const APP_CACHE_NAME = "ev-maps-app-v1";
 const APP_MATCH_OPTIONS = { ignoreVary: true };
 const HASHED_ASSETS_PATH = "/_astro/";
 const ADMIN_PAGE_PATH = /^\/[a-z]{2}\/admin(\/|$)/;
+// Admin pages are rendered for admins only, with their data: never cache
+// them, so they don't outlive signing out.
+const isAdminPage = (pathname) => ADMIN_PAGE_PATH.test(pathname);
 // Only the tiles (/api/chargers/{z}/{x}/{y}): live statuses must stay live.
 const TILE_PATH = /^\/api\/chargers\/\d+\/\d+\/\d+$/;
 const CACHED_AT_HEADER = "x-ev-maps-cached-at";
@@ -282,12 +285,24 @@ const deleteExpiredResponses = async () => {
   }
 };
 
+// An earlier version precached the admin pages too: drop them, so they don't
+// outlive signing out.
+const deleteCachedAdminPages = async () => {
+  const cache = await caches.open(APP_CACHE_NAME);
+  for (const request of await cache.keys()) {
+    if (isAdminPage(new URL(request.url).pathname)) {
+      await cache.delete(request);
+    }
+  }
+};
+
 // Any cached page, e.g. for / offline: online, the Worker redirects it to the
 // visitor's language and country, which can't be cached.
 const anyCachedPage = async (cache) => {
-  const pages = (await cache.keys()).filter((request) =>
-    new URL(request.url).pathname.endsWith("/")
-  );
+  const pages = (await cache.keys()).filter((request) => {
+    const { pathname } = new URL(request.url);
+    return pathname.endsWith("/") && !isAdminPage(pathname);
+  });
   return pages.length ? cache.match(pages.at(-1), APP_MATCH_OPTIONS) : undefined;
 };
 
@@ -332,7 +347,12 @@ const cacheFirst = async (request) => {
 const precacheApp = async () => {
   const cache = await caches.open(APP_CACHE_NAME);
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  await Promise.all(pages.map(({ url }) => cache.add(new URL(url).pathname).catch(() => {})));
+  await Promise.all(
+    pages
+      .map(({ url }) => new URL(url).pathname)
+      .filter((pathname) => !isAdminPage(pathname))
+      .map((pathname) => cache.add(pathname).catch(() => {}))
+  );
   const response = await fetch("/precache-manifest.json");
   if (response.ok) {
     await cache.addAll(await response.json());
@@ -604,6 +624,7 @@ self.addEventListener("activate", (event) => {
     Promise.all([
       self.clients.claim(),
       deleteExpiredResponses(),
+      deleteCachedAdminPages(),
       ...OLD_CACHE_NAMES.map((name) => caches.delete(name)),
     ])
   );
@@ -633,7 +654,7 @@ self.addEventListener("fetch", (event) => {
   }
   if (TILE_PATH.test(url.pathname)) {
     event.respondWith(fetchWithCache(request));
-  } else if (request.mode === "navigate" && ADMIN_PAGE_PATH.test(url.pathname)) {
+  } else if (request.mode === "navigate" && isAdminPage(url.pathname)) {
     // The admin pages are only for admins, decided per request by the Worker:
     // never cached, so they don't outlive signing out.
     return;

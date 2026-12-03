@@ -202,4 +202,52 @@ test.describe("admin", () => {
       await expect(page.locator("html")).not.toHaveAttribute("data-admin-nav", "collapsed");
     }
   );
+
+  test.describe("with the service worker", () => {
+    // Every other test blocks service workers (see playwright.config.js).
+    test.use({ serviceWorkers: "allow" });
+
+    test("doesn't cache an open admin page", async ({ page, context }) => {
+      // The admin page is open first, as an admin's tab is when a map page
+      // installs the worker.
+      const admin = await context.newPage();
+      await fakeAuthApi(admin, { signedIn: true, user: GRACE });
+      await fakeAdminApi(admin, GRACE);
+      await fakePageData(admin, OVERVIEW_PAGE, { failed: true });
+      await admin.goto("/en/admin/");
+
+      // An earlier version of the worker cached admin pages: this one drops
+      // that copy, and doesn't precache the open admin page either.
+      await fakeAuthApi(page, { signedIn: true, user: GRACE });
+      await fakeAdminApi(page, GRACE);
+      await page.goto("/en/privacy/");
+      await page.evaluate(async () => {
+        const cache = await caches.open("ev-maps-app-v1");
+        await cache.put(
+          new Request(new URL("/en/admin/", location.href)),
+          new Response("cached admin", { headers: { "content-type": "text/html" } })
+        );
+      });
+      const fetched = [];
+      await context.route("**/en/admin/**", (route) => {
+        if (route.request().serviceWorker()) {
+          fetched.push(new URL(route.request().url()).pathname);
+        }
+        return route.continue();
+      });
+      await page.goto("/");
+      await page.waitForFunction(() => navigator.serviceWorker.controller);
+
+      const cached = () =>
+        page.evaluate(async () =>
+          (await (await caches.open("ev-maps-app-v1")).keys()).map(
+            (request) => new URL(request.url).pathname
+          )
+        );
+      await expect.poll(cached).toContain("/en/");
+      await expect.poll(cached).not.toContain("/en/admin/");
+      expect(fetched).toEqual([]);
+      await admin.close();
+    });
+  });
 });
