@@ -1,20 +1,25 @@
 # CI
 
-Only **artifacts** get a workflow. An artifact is something this repo builds
-and ships, such as the app deployed to Cloudflare. Each artifact's workflow
-includes everything that artifact needs from CI.
+Only **artifacts** and standalone packages get a workflow. An artifact is
+something this repo builds and ships, such as the app deployed to Cloudflare.
+A standalone package, such as `packages/harness`, is built and consumed by
+itself, so nothing else can run its checks. Each workflow includes everything
+its artifact or package needs from CI.
 
-- Don't add workflows for checks that aren't an artifact. For example, there
-  is no workflow for linting Markdown in general. A Markdown lint workflow
-  would only make sense if the linter itself were an artifact we build and
-  ship.
+- Don't add workflows for checks that aren't an artifact or a standalone
+  package. For example, there is no workflow for linting Markdown in general.
+  A Markdown lint workflow would only make sense if the linter itself were an
+  artifact we build and ship.
 - Packages that support an artifact, such as `packages/dev-config` and
   `packages/biome-plugin-css-units`, don't get their own workflow. Instead,
   the artifact's workflow runs when they change.
-- Name the workflow after the artifact (`packages/app` uses `app.yml`,
-  `packages/worker` uses `worker.yml`). Every artifact is its own package
-  (see [Monorepo Packages](DEVELOPMENT_GUIDELINES.md#monorepo-packages)), so
-  every Worker gets its own package and workflow.
+- A standalone package that no artifact ships, such as `packages/harness`,
+  gets its own workflow.
+- Name the workflow after the artifact or package (`packages/app` uses
+  `app.yml`, `packages/worker` uses `worker.yml`, `packages/harness` uses
+  `harness.yml`). Every artifact is its own package (see
+  [Monorepo Packages](DEVELOPMENT_GUIDELINES.md#monorepo-packages)), so every
+  Worker gets its own package and workflow.
 - Run it for every push and pull request, and list the artifact, everything it
   depends on (e.g. `packages/dev-config`, the root `package.json` and
   `bun.lock`) and the workflow file itself in its `Detect app changes` job.
@@ -27,14 +32,15 @@ includes everything that artifact needs from CI.
 
 ## Workflows
 
-| Workflow     | Artifact          | Jobs                                                             |
-| ------------ | ----------------- | ---------------------------------------------------------------- |
-| `app.yml`    | `packages/app`    | JS lint, CSS lint, format check, build, Playwright tests, deploy |
-| `worker.yml` | `packages/worker` | JS lint, format check, unit tests (`bun test`), bundle           |
+| Workflow      | Artifact or package | Jobs                                                             |
+| ------------- | ------------------- | ---------------------------------------------------------------- |
+| `app.yml`     | `packages/app`      | JS lint, CSS lint, format check, build, Playwright tests, deploy |
+| `worker.yml`  | `packages/worker`   | JS lint, format check, unit tests (`bun test`), bundle           |
+| `harness.yml` | `packages/harness`  | JS lint, format check, unit tests (`bun test`)                   |
 
-Both also lint and format-check `packages/tiles`, which they share.
-`app.yml` also lints and format-checks `packages/ui`, the generic UI
-components the app's pages use.
+Both `app.yml` and `worker.yml` also lint and format-check `packages/tiles`,
+which they share. `app.yml` also lints and format-checks `packages/ui`, the
+generic UI components the app's pages use.
 
 | Workflow      | Schedule             | What it does                                               |
 | ------------- | -------------------- | ---------------------------------------------------------- |
