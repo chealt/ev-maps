@@ -186,6 +186,7 @@
         "packages/app/src/lib/usage.js",
         "packages/app/src/lib/performance.js",
         "packages/app/src/lib/error-reporting.js",
+        "packages/app/public/sw.js",
         "packages/app/scripts/**"
       ],
       "tests": ["usage", "performance", "error-reporting", "accessibility"]
@@ -207,6 +208,7 @@
         "packages/admin/components/charger-page.js",
         "packages/admin/components/charger-proof/**",
         "packages/admin/components/review-list/**",
+        "packages/app/public/sw.js",
         "packages/app/src/lib/day-count.js",
         "packages/app/src/lib/connector-groups.js",
         "packages/app/src/lib/power-ranges.js",
