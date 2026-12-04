@@ -186,6 +186,7 @@
         "packages/app/src/lib/usage.js",
         "packages/app/src/lib/performance.js",
         "packages/app/src/lib/error-reporting.js",
+        "packages/app/public/sw.js",
         "packages/app/scripts/**"
       ],
       "tests": ["usage", "performance", "error-reporting", "accessibility"]
