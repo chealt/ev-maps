@@ -207,6 +207,7 @@
         "packages/admin/components/charger-page.js",
         "packages/admin/components/charger-proof/**",
         "packages/admin/components/review-list/**",
+        "packages/app/public/sw.js",
         "packages/app/src/lib/day-count.js",
         "packages/app/src/lib/connector-groups.js",
         "packages/app/src/lib/power-ranges.js",
