@@ -18,7 +18,7 @@
       "version": "0.0.1",
       "dependencies": {
         "@ev-maps/ui": "workspace:*",
-        "lucide-static": "^1.75.0",
+        "lucide-static": "^1.82.0",
       },
       "devDependencies": {
         "@ev-maps/dev-config": "workspace:*",
@@ -47,7 +47,7 @@
         "@simplewebauthn/browser": "^14.0.0",
         "astro": "^7.4.13",
         "idb-keyval": "^6.3.0",
-        "lucide-static": "^1.75.0",
+        "lucide-static": "^1.82.0",
         "supercluster": "^9.1.0",
         "web-vitals": "^6.2.3",
       },
@@ -103,11 +103,11 @@
       "version": "0.0.1",
       "devDependencies": {
         "@ev-maps/dev-config": "workspace:*",
-        "lucide-static": "^1.75.0",
+        "lucide-static": "^1.82.0",
       },
       "peerDependencies": {
         "astro": "^7.4.13",
-        "lucide-static": "^1.75.0",
+        "lucide-static": "^1.82.0",
       },
     },
     "packages/worker": {
@@ -1037,7 +1037,7 @@
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
 
-    "lucide-static": ["lucide-static@1.80.0", "", {}, "sha512-RB4WCODLshIIEYhKQsbJKhNvzKpkkIHvL1xwIDLL6uJJ5Qg14NPgA2eXETVyvx+r4Md1zTH9gkeb5Cn3EwLD2A=="],
+    "lucide-static": ["lucide-static@1.82.0", "", {}, "sha512-Xzzpfkx06hHXjXoLWOk1RWg52OhfaRcIOIK72hCbRty8Jq29WQUV4J4Z9GvjAKDoPxGf7tlcqBbJX4qrr1U8+w=="],
 
     "magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 
