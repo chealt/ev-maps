@@ -14,6 +14,7 @@ import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { guard } from "./guard.js";
 import { JOBS } from "./jobs.js";
 import { PAGE_ROUTES } from "./page-routes.js";
+import { isBodyTooLarge } from "./request-body.js";
 import {
   finishTrace,
   setTraceRoute,
@@ -51,6 +52,11 @@ const route = async (request, env, context) => {
     const guarded = await guard(request, env, apiRoute, signedInUser, (user) => isAdmin(env, user));
     if (guarded.refused) {
       return guarded.refused;
+    }
+    // Before the route reads it, so no route has to buffer a body it would
+    // only refuse (src/request-body.js).
+    if (await isBodyTooLarge(request)) {
+      return json({ error: "Request body too large" }, { status: 413 });
     }
     return apiRoute.handle({ request, env, context, url, ...guarded, signedInUser });
   }
