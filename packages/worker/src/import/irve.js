@@ -38,9 +38,17 @@ const CONNECTOR_FLAGS = [
 ];
 
 // A per-kWh price in the tariff text: "0.59 €/kWh", "0,35€ TTC / kWh",
-// "0.30916667€ par kwh de charge".
+// "0.30916667€ par kwh de charge", in cents ("59 cts/kWh"), or with no "/"
+// after a currency ("0,42€KWH HT"); "e" is € too ("0.40 e/kwh"). Groups: the number, its currency, its
+// cents unit, and the "per".
 const PRICE_PER_KWH =
-  /(\d+(?:[.,]\d+)?)\s*(?:€|eur(?:os?)?\b)?\s*(?:\b(?:TTC|HT)\b\s*)?(?:\/|\bpar\b|\bper\b)\s*kwh/gi;
+  /(\d+(?:[.,]\d+)?)\s*(?:(€|eur(?:os?)?\b|e(?=\s*\/))|(cents?\b|cts?\b|c\b))?\s*(?:\b(?:TTC|HT)\b\s*)?(\/|\bpar\b|\bper\b)?\s*kwh/gi;
+// A tariff that's only a number, read as euros per kWh: "0,22", "0.39 €".
+const BARE_PRICE = /^\s*(\d+[.,]\d+)\s*€?\s*$/;
+// Some operators give their tariff as JSON: {"energyPrice":0.39, …}.
+const ENERGY_PRICE = /"energyPrice"\s*:\s*(\d+(?:\.\d+)?)/g;
+// A per-kWh price above this many euros is a misreading (e.g. "50 kWh").
+const MAX_PRICE = 2;
 
 // A time-of-use tariff's per-kWh prices, generated as "entre 08:00 et
 // 20:00 : 0.30916667€ par kwh de charge, …" or "par défaut : 0.4667€ par
@@ -72,11 +80,28 @@ const locationOf = (row) => {
   return match ? { lat: Number(match[2]), lng: Number(match[1]) } : null;
 };
 
+const numberOf = (text) => Number(text.replace(",", "."));
+
+// The per-kWh prices of a PRICE_PER_KWH match, in euros: none when it
+// says neither a currency nor "per" ("22 kWh"). Cents are hundredths,
+// unless the number is already below one ("0,35cts/KWh" is 0.35 €).
+const perKwhOf = ([, number, currency, cents, per]) => {
+  if (!currency && !cents && !per) {
+    return [];
+  }
+  const value = numberOf(number);
+  return [cents && value >= 1 ? value / 100 : value];
+};
+
 // The cheapest per-kWh price in a tariff text, in euros, or null.
 const tariffPrice = (text) => {
-  const prices = [...(text ?? "").matchAll(PRICE_PER_KWH)]
-    .map((match) => Number(match[1].replace(",", ".")))
-    .filter((price) => Number.isFinite(price) && price > 0);
+  const value = text ?? "";
+  const bare = BARE_PRICE.exec(value);
+  const prices = [
+    ...[...value.matchAll(PRICE_PER_KWH)].flatMap(perKwhOf),
+    ...[...value.matchAll(ENERGY_PRICE)].map((match) => Number(match[1])),
+    ...(bare ? [numberOf(bare[1])] : []),
+  ].filter((price) => Number.isFinite(price) && price > 0 && price <= MAX_PRICE);
   return prices.length ? Math.round(Math.min(...prices) * 10000) / 10000 : null;
 };
 
