@@ -14,6 +14,7 @@ import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { guard } from "./guard.js";
 import { JOBS } from "./jobs.js";
 import { PAGE_ROUTES } from "./page-routes.js";
+import { withSecurityHeaders } from "./security-headers.js";
 import {
   finishTrace,
   setTraceRoute,
@@ -89,7 +90,7 @@ export default {
           : new Response("Something went wrong", { status: 500 });
       }
       context.waitUntil(finishTrace(env, trace, { request, status: response.status }));
-      return isApi ? withoutIndexing(response) : response;
+      return withSecurityHeaders(isApi ? withoutIndexing(response) : response);
     });
   },
 

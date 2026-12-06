@@ -1,4 +1,8 @@
 # Response headers for the static files, served by Cloudflare's Workers
-# static assets: no AI training or reuse (see the terms and robots.txt).
+# static assets: no AI training or reuse (see the terms and robots.txt), and
+# the security headers the Worker sets (packages/worker/src/security-headers.js).
 /*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
   X-Robots-Tag: noai, noimageai
