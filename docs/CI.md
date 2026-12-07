@@ -131,9 +131,12 @@ own `toHaveScreenshot`, in the tests themselves: `captureUi`
     complete baselines, and uses those.
   - Otherwise, e.g. while that commit's run is still going, or when a newer
     push to `main` replaced it, each shard checks out the commit
-    (`git worktree`) and takes the screenshots itself. It runs the selected
-    `@ui` tests there with `--update-snapshots=all`, leaving out
-    Playwright's "A snapshot doesn't exist" line for each one.
+    (`git worktree`) and takes the screenshots itself: the same tests as
+    "Run tests" with `--shard`, so only its own shard's `@ui` tests. A pull
+    request that changes the tests or the Playwright config may move a test
+    to another shard, so then a shard runs every selected `@ui` test
+    instead. Either way it runs them with `--update-snapshots=all`, leaving
+    out Playwright's "A snapshot doesn't exist" line for each one.
     If its tests fail and take none at all (main's own tests are broken,
     e.g. its dev server doesn't start), the shard fails instead of
     reporting every moment as new.

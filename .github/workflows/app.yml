@@ -275,7 +275,8 @@ jobs:
 
       # Pull requests run the specs of the domains they changed and the
       # @regression tests (e2e-domains.json, scripts/select-e2e.js); main and
-      # runs started by hand run them all.
+      # runs started by hand run them all. It also says whether the shards
+      # hold the same tests as the base's (`shards` below).
       - name: Select the tests
         id: select
         if: github.event_name == 'pull_request'
@@ -304,25 +305,37 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: bun scripts/visual-baseline.js download "${{ steps.base.outputs.sha }}" "${{ strategy.job-total }}"
 
-      # Every selected @ui test, not this shard's: main may split them into
-      # shards differently. A test failing on main only leaves its moments
-      # without a baseline.
+      # This shard's own tests when the pull request's shards hold the same
+      # tests as main's (steps.select.outputs.shards): the same command as
+      # "Run tests" below, on main, so it takes the screenshots of exactly
+      # the tests it will run. A pull request that changes the tests, or how
+      # Playwright finds them, may move a test to another shard, so then
+      # every shard takes every selected @ui test, as before. A test failing
+      # on main only leaves its moments without a baseline.
       - name: Take main's screenshots
         if: steps.baseline.outputs.found == 'false'
         env:
           GREP: ${{ steps.select.outputs.grep }}
+          SHARDS: ${{ steps.select.outputs.shards }}
           VISUAL_COMPARE: "1"
           BASE: ${{ steps.base.outputs.sha }}
         run: |
           git worktree add "$RUNNER_TEMP/base" "$BASE"
           (cd "$RUNNER_TEMP/base" && bun install --frozen-lockfile)
           cd "$RUNNER_TEMP/base/packages/app"
-          grep="^(?=.*@ui)"
-          if [ -n "$GREP" ]; then grep="$grep(?=.*(?:$GREP))"; fi
+          args=(--workers=4 --update-snapshots=all --pass-with-no-tests)
+          if [ "$SHARDS" = "same" ]; then
+            args+=(--shard=${{ matrix.shard }}/${{ strategy.job-total }})
+            grep="$GREP"
+          else
+            grep="^(?=.*@ui)"
+            if [ -n "$GREP" ]; then grep="$grep(?=.*(?:$GREP))"; fi
+          fi
+          if [ -n "$grep" ]; then args+=(--grep "$grep"); fi
           # Every screenshot is new here, so Playwright's "A snapshot doesn't
           # exist … writing actual" line for each is noise; leave it out.
           set -o pipefail
-          bun run test -- --workers=4 --update-snapshots=all --grep "$grep" --pass-with-no-tests 2>&1 \
+          bun run test -- "${args[@]}" 2>&1 \
             | grep -v "A snapshot doesn't exist at" && status=0 || status=$?
           mkdir -p "$GITHUB_WORKSPACE/packages/app/visual-baseline"
           cp -R visual-baseline/. "$GITHUB_WORKSPACE/packages/app/visual-baseline/" 2>/dev/null || true
