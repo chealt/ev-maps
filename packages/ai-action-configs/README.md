@@ -24,6 +24,24 @@ on its schedule and opens a pull request with whatever it changed (branch
   policies and analytics apply; a config naming another `provider` is
   rejected.
 - The file name is the config's name: lowercase letters, digits and dashes.
+- `thinking` (optional): pi's thinking level (`off`, `minimal`, `low`,
+  `medium`, `high`, `xhigh` or `max`).
+
+## Input
+
+A config with `input` runs a command before pi, and pi reads its output
+as data (it's told not to follow instructions in it):
+
+```json
+"input": {
+  "run": "bunx wrangler d1 execute …",
+  "secrets": ["CLOUDFLARE_API_TOKEN"]
+}
+```
+
+Only that step gets the `secrets` (repository secrets, by name); pi never
+sees them. `configs/fix-errors.json`, the daily error fix, reads the last
+week's most frequent errors from the admin database this way.
 
 ## One fix a run
 
@@ -42,6 +60,10 @@ and the rest its description; the run opens it on its own branch,
 `ai/{config}/{run id}`, with the labels and the `AI_ACTIONS_TOKEN`, so its
 checks run. When pi changes nothing, no pull request is opened. The next
 run takes the next problem.
+
+With `"issues": true` in `fixes`, the run may open issues too (the
+`issues: write` permission), e.g. for a fix too big for one run, which the
+implement-issues action picks up.
 
 ## The pull request's description
 

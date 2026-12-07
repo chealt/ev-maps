@@ -1,0 +1,15 @@
+{
+  "cron": "daily",
+  "prompt": "Fix the most common error in production. The input is the errors the Worker and the pages recorded over the last 7 days (the admin database's errors table), grouped by fingerprint, most frequent first, as wrangler's JSON. Take the most frequent error no open pull request fixes yet, find its cause in the code (packages/admin/src/errors.js says how errors are recorded and grouped), and fix it with a test that shows it. If the fix would take more than about 5 minutes (several independent parts, a redesign, or a cause you can't find in the code), change no files: first check whether open issues already cover the error (`gh issue list --state open --search` with words from its message, and read any that might); if none does, open an issue for it with `gh issue create --label bug --label AI`, saying what the error is (message, where it happens, how often) and what to do, split into sub-issues each deliverable on its own (`gh issue create`, then `gh api -X POST repos/{owner}/{repo}/issues/<parent>/sub_issues -F sub_issue_id=<the sub-issue's id>`), so the implement-issues action picks them up. Don't put users' IDs, URLs' query strings or anything personal from the errors in issues or pull requests.",
+  "model": "cheap",
+  "thinking": "low",
+  "input": {
+    "secrets": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"],
+    "run": "cd packages/worker\nbunx wrangler d1 execute ev-maps-admin --remote --json --command \"SELECT fingerprint, source, name, message, context, method, url, COUNT(*) AS count, MAX(created_at) AS last_seen, MAX(stack) AS stack FROM errors WHERE created_at > (unixepoch() - 7 * 86400) * 1000 GROUP BY fingerprint ORDER BY count DESC LIMIT 10\""
+  },
+  "fixes": {
+    "labels": ["bug", "AI"],
+    "prefix": "Fix error",
+    "issues": true
+  }
+}
