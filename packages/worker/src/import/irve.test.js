@@ -95,6 +95,28 @@ describe("tariffPrice", () => {
     expect(tariffPrice(null)).toBeNull();
   });
 
+  test("reads cents, a missing slash, a bare number and JSON", () => {
+    expect(tariffPrice("59 cts/kWh")).toBe(0.59);
+    expect(tariffPrice("0,35cts/KWh")).toBe(0.35);
+    expect(tariffPrice("0,42€KWHHT")).toBe(0.42);
+    expect(tariffPrice("0,55€KWH HT")).toBe(0.55);
+    expect(tariffPrice("0.40 e/kwh + 0.06 e/min")).toBe(0.4);
+    expect(tariffPrice("0,22")).toBe(0.22);
+    expect(tariffPrice("0.39 €")).toBe(0.39);
+    expect(
+      tariffPrice('{"fixedPrice":0,"energyPrice":0.39,"matrixOSF":[{"duration":0,"price":0.2}]}')
+    ).toBe(0.39);
+  });
+
+  test("ignores what isn't a per-kWh price", () => {
+    expect(tariffPrice("Charge normale : 0,025€ / min")).toBeNull();
+    expect(tariffPrice("Jusqu'à 50 kWh")).toBeNull();
+    expect(tariffPrice("22 kWh")).toBeNull();
+    expect(tariffPrice("5 €/kWh")).toBeNull();
+    expect(tariffPrice("0")).toBeNull();
+    expect(tariffPrice("https://example.fr/tarifs")).toBeNull();
+  });
+
   test("gives each paying station its price", async () => {
     const { prices } = await toChargers(rowsOf(csv));
 
