@@ -39,6 +39,8 @@ test.describe("map", () => {
     return page.getByRole("complementary", { name: "Downtown charger" });
   };
 
+  // Each app's URL, with the charger's name or location, is unit tested
+  // (src/lib/maps-app.test.js); this checks the details' link follows the app.
   test("the address opens the charger in Google Maps in a new tab, Open map without one", async ({
     page,
   }) => {

@@ -161,6 +161,8 @@ test.describe("map", () => {
     }
   );
 
+  // Converting prices with the exchange rates is unit tested
+  // (src/lib/currency.test.js); this checks the chosen currency reaches the panel.
   test(
     "shows the prices in the currency chosen in the account menu",
     { tag: "@ui" },

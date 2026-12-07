@@ -42,8 +42,10 @@
         "packages/app/src/lib/price-history.js",
         "packages/app/src/lib/price-history.test.js",
         "packages/app/src/lib/currency.js",
+        "packages/app/src/lib/currency.test.js",
         "packages/app/src/components/currency-picker/**",
         "packages/app/src/lib/maps-app.js",
+        "packages/app/src/lib/maps-app.test.js",
         "packages/app/src/components/maps-app-picker/**",
         "packages/app/src/i18n/*/map.js",
         "packages/app/src/lib/manifest.js",
@@ -133,7 +135,10 @@
         "packages/app/src/components/theme-picker/**",
         "packages/app/src/components/maps-app-picker/preference-picker.css",
         "packages/app/src/components/language-picker/**",
+        "packages/app/src/lib/account-preference.test.js",
         "packages/app/src/lib/session.js",
+        "packages/app/src/lib/sign-in-return-url.js",
+        "packages/app/src/lib/sign-in-return-url.test.js",
         "packages/app/src/lib/support-links.js",
         "packages/app/src/lib/support-links.test.js",
         "packages/app/src/i18n/*/account.js"
@@ -171,6 +176,7 @@
     "country pages": {
       "paths": [
         "packages/app/src/lib/page-kind.js",
+        "packages/app/src/lib/page-kind.test.js",
         "packages/app/tests/fixtures/country-chargers/**",
         "packages/app/src/lib/sitemap.test.js",
         "packages/app/src/lib/structured-data.test.js"

@@ -19,7 +19,6 @@
     "./migrations/*": "./migrations/*"
   },
   "scripts": {
-    "test": "bun test",
     "lint": "oxlint -c ../dev-config/oxlint.json src",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."

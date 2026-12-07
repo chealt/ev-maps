@@ -12,6 +12,7 @@ const legacy = new Map();
 // Put back after, as the other test files share the global.
 const realLocalStorage = globalThis.localStorage;
 afterAll(() => {
+  mock.restore();
   if (realLocalStorage === undefined) {
     delete globalThis.localStorage;
   } else {

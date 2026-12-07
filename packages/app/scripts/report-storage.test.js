@@ -14,35 +14,35 @@ for (let index = 0; index < FILES - 1; index++) {
 
 afterAll(() => rm(directory, { recursive: true, force: true }));
 
-// A bucket whose writes take a while, as R2's do, counting how many are in
-// flight.
-const slowBucket = () => {
-  const bucket = { keys: [], inFlight: 0, mostInFlight: 0 };
-  bucket.write = async (key) => {
-    bucket.inFlight++;
-    bucket.mostInFlight = Math.max(bucket.mostInFlight, bucket.inFlight);
-    await Bun.sleep(5);
-    bucket.keys.push(key);
-    bucket.inFlight--;
+// A bucket counting how many writes are in flight. A write waits one
+// microtask, so the other workers start before it finishes; no real timer.
+const bucket = () => {
+  const state = { keys: [], inFlight: 0, mostInFlight: 0 };
+  state.write = async (key) => {
+    state.inFlight++;
+    state.mostInFlight = Math.max(state.mostInFlight, state.inFlight);
+    await Promise.resolve();
+    state.keys.push(key);
+    state.inFlight--;
   };
-  return bucket;
+  return state;
 };
 
 describe("uploadFolder", () => {
   test("uploads every file under the prefix, keeping the folder's paths", async () => {
-    const bucket = slowBucket();
-    expect(await uploadFolder(directory, "1-1/", bucket)).toBe(FILES);
-    expect(bucket.keys).toHaveLength(FILES);
-    expect(bucket.keys).toContain("reports/1-1/index.html");
-    expect(bucket.keys).toContain("reports/1-1/data/0.webm");
+    const writes = bucket();
+    expect(await uploadFolder(directory, "1-1/", writes)).toBe(FILES);
+    expect(writes.keys).toHaveLength(FILES);
+    expect(writes.keys).toContain("reports/1-1/index.html");
+    expect(writes.keys).toContain("reports/1-1/data/0.webm");
   });
 
   // The upload waits on R2, not on bandwidth: CI's report took ~27 s 16 at
   // a time.
   test(`uploads ${CONCURRENCY} files at a time, no more`, async () => {
-    const bucket = slowBucket();
-    await uploadFolder(directory, "1-1/", bucket);
+    const writes = bucket();
+    await uploadFolder(directory, "1-1/", writes);
     expect(CONCURRENCY).toBeGreaterThanOrEqual(64);
-    expect(bucket.mostInFlight).toBe(CONCURRENCY);
+    expect(writes.mostInFlight).toBe(CONCURRENCY);
   });
 });

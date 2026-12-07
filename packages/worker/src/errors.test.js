@@ -1,4 +1,4 @@
-import { describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   deleteOldErrors,
   errorReportResponse,
@@ -20,6 +20,12 @@ const fakeDb = () => {
     }),
   };
 };
+
+const NOW = Date.UTC(2026, 10, 24, 12);
+
+afterEach(() => {
+  setSystemTime();
+});
 
 const report = (body, headers = {}) =>
   new Request("https://ev.chealt.com/api/errors", {
@@ -100,8 +106,9 @@ describe("errorReportResponse", () => {
 
 describe("recordWorkerError", () => {
   test("records the Worker's error once a minute", async () => {
+    setSystemTime(new Date(NOW));
     const env = { ADMIN_DB: fakeDb() };
-    const error = new Error(`Overpass failed ${Math.random()}`);
+    const error = new Error("Overpass failed");
     await recordWorkerError(env, error, { context: "import amenities 47,19" });
     await recordWorkerError(env, error, { context: "import amenities 47,19" });
     expect(env.ADMIN_DB.runs).toHaveLength(1);

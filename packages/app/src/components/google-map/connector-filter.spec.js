@@ -119,6 +119,8 @@ test.describe("filters", () => {
     ).toBeVisible();
   });
 
+  // Which copy wins is unit tested (src/lib/account-preference.test.js); this
+  // checks the filters follow it after signing in.
   test("keeps the newer filters, this device's or the account's, after signing in", async ({
     page,
   }) => {
