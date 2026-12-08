@@ -90,4 +90,4 @@ jobs:
           title: "Fix error: ${{ steps.report.outputs.title }}"
           commit-message: "fix: ${{ steps.report.outputs.title }}"
           body-path: ${{ runner.temp }}/pull-request-body.md
-          labels: AI
+          labels: "AI"
