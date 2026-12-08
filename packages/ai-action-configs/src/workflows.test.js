@@ -181,7 +181,22 @@ describe("workflowOf with thinking, input and issues", () => {
   });
 
   test("lets pi open issues", () => {
-    expect(workflow).toContain("  contents: write\n  issues: write\n  pull-requests: write\n");
+    expect(workflow).toContain("  contents: read\n  issues: write\n  pull-requests: read\n");
+  });
+
+  test("gives a run that reads an input no write access to the repository", () => {
+    // The input comes from anyone (the errors the pages report), so pi's
+    // token only reads: it can list and read pull requests with gh, but not
+    // push a commit, open a pull request or change a workflow.
+    expect(workflow).toContain("GH_TOKEN: ${{ github.token }}");
+    expect(workflow).not.toContain("secrets.AI_ACTIONS_TOKEN || github.token");
+    expect(workflow).not.toContain("contents: write");
+    expect(workflow).not.toContain("pull-requests: write");
+    // The step that opens the pull request doesn't read the input, and uses
+    // the AI actions token, which can write.
+    expect(workflow).toContain("          token: ${{ secrets.AI_ACTIONS_TOKEN }}\n");
+    const open = workflow.indexOf("Open a pull request");
+    expect(open).toBeGreaterThan(workflow.indexOf("Fix one problem with pi"));
   });
 
   test("leaves workflows without them as they were", () => {

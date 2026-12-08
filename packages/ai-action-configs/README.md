@@ -43,6 +43,13 @@ Only that step gets the `secrets` (repository secrets, by name); pi never
 sees them. `configs/fix-errors.json`, the daily error fix, reads the last
 week's most frequent errors from the admin database this way.
 
+That input comes from outside the repository (anyone can report an error to
+`POST /api/errors`), and pi reads it, so a run with an input can't write the
+repository: it grants no `contents` or `pull-requests` write, and pi's token
+only reads them (it can still list the open pull requests with `gh`). The pull
+request is opened, after pi, with the `AI_ACTIONS_TOKEN`, which then must be
+set.
+
 ## One fix a run
 
 A config with `fixes` has pi fix one problem a run, in a pull request of its
@@ -84,6 +91,7 @@ then opens a pull request with the changes.
 GitHub's own token can't change workflow files, so that pull request needs
 the `AI_ACTIONS_TOKEN` secret: a fine-grained token with Contents, Pull
 requests and Workflows write access to this repository. The generated
-workflows use it too, falling back to GitHub's token.
+workflows use it too, falling back to GitHub's token, except a run with an
+input, which uses it alone.
 
 Run it locally with `bun run generate`; `bun test` checks the generator.
