@@ -871,6 +871,9 @@ ev-google-map {
      lower than usual, red where it's much higher. */
   .price-history {
     --price-chart-height: 4.5rem;
+    --price-bar-min-height: 0.125rem;
+    --price-bar-opacity: 0.55;
+    --price-bar-live-opacity: 0.85;
     --price-lower: var(--color-primary);
     --price-higher: var(--color-danger);
 
@@ -1057,21 +1060,32 @@ ev-google-map {
         place-items: center;
         width: 1.75rem;
         aspect-ratio: 1;
+        border: 0;
         border-radius: var(--border-radius-full);
+        font: inherit;
         font-size: var(--font-size-2xs);
         font-weight: var(--font-weight-semibold);
         background: var(--color-surface-muted);
         color: var(--color-text-muted);
-      }
 
-      [data-level="lower"] {
-        background: var(--color-primary-light);
-        color: var(--color-primary-light-text);
-      }
+        &[aria-pressed] {
+          cursor: pointer;
+        }
 
-      [data-level="higher"] {
-        background: var(--color-danger-light);
-        color: var(--color-danger-light-text);
+        &[aria-pressed="true"] {
+          outline: var(--border-width-thick) solid var(--color-text);
+          outline-offset: var(--border-width-thick);
+        }
+
+        &[data-level="lower"] {
+          background: var(--color-primary-light);
+          color: var(--color-primary-light-text);
+        }
+
+        &[data-level="higher"] {
+          background: var(--color-danger-light);
+          color: var(--color-danger-light-text);
+        }
       }
     }
 
@@ -1087,18 +1101,18 @@ ev-google-map {
       position: relative;
       flex: 1;
       height: calc(var(--share, 0) * 100%);
-      min-height: 0.125rem;
+      min-height: var(--price-bar-min-height);
       border-radius: var(--border-radius-full);
       background: var(--color-border);
 
       &[data-level="lower"] {
         background: var(--price-lower);
-        opacity: 0.55;
+        opacity: var(--price-bar-opacity);
       }
 
       &[data-level="higher"] {
         background: var(--price-higher);
-        opacity: 0.55;
+        opacity: var(--price-bar-opacity);
       }
 
       /* The hour now: full colour, with a dot above. */
@@ -1108,13 +1122,33 @@ ev-google-map {
         &::after {
           content: "";
           position: absolute;
-          inset-block-end: calc(100% + 0.25rem);
+          inset-block-end: calc(
+            var(--now-share, var(--share, 0)) * var(--price-chart-height) + var(--spacing-2xs)
+          );
           inset-inline-start: 50%;
           width: 0.3125rem;
           height: 0.3125rem;
           translate: -50% 0;
           border-radius: var(--border-radius-full);
           background: var(--color-text);
+        }
+      }
+
+      .price-bar-live {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        height: calc(var(--live-share, 0) * var(--price-chart-height));
+        min-height: var(--price-bar-min-height);
+        border-radius: var(--border-radius-full);
+        opacity: var(--price-bar-live-opacity);
+
+        &[data-live="lower"] {
+          background: var(--price-lower);
+        }
+
+        &[data-live="higher"] {
+          background: var(--price-higher);
         }
       }
     }

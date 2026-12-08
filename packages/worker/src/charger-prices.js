@@ -291,6 +291,7 @@ const pricePattern = (hours, from, timeZone) => {
     pricedHours: priced.length,
     byHour: null,
     byWeekday: null,
+    byWeekdayHour: null,
     cheapHours: [],
     expensiveHours: [],
     cheapDays: [],
@@ -302,13 +303,16 @@ const pricePattern = (hours, from, timeZone) => {
   const local = localTime(timeZone);
   const byHour = Array.from({ length: 24 }, () => []);
   const byWeekday = Array.from({ length: 7 }, () => []);
+  const byWeekdayHour = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => []));
   for (const { price, time } of priced) {
     const { hour, weekday } = local(time);
     byHour[hour].push(price);
     byWeekday[weekday].push(price);
+    byWeekdayHour[weekday][hour].push(price);
   }
   const hourAverages = byHour.map((values) => round(mean(values)));
   const dayAverages = byWeekday.map((values) => round(mean(values)));
+  const weekdayHourAverages = byWeekdayHour.map((day) => day.map((values) => round(mean(values))));
   const hourLevels = hourAverages.map((value) => levelOf(value, usual));
   const dayLevels = dayAverages.map((value) => levelOf(value, usual));
   const daysOf = (level) => dayLevels.flatMap((dayLevel, day) => (dayLevel === level ? [day] : []));
@@ -316,6 +320,7 @@ const pricePattern = (hours, from, timeZone) => {
     ...pattern,
     byHour: hourAverages,
     byWeekday: dayAverages,
+    byWeekdayHour: weekdayHourAverages,
     cheapHours: hourRanges(hourLevels, "lower"),
     expensiveHours: hourRanges(hourLevels, "higher"),
     cheapDays: daysOf("lower"),

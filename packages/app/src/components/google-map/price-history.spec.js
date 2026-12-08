@@ -28,6 +28,9 @@ const byHour = Array.from({ length: 24 }, (_, hour) => {
   }
   return hour >= 17 && hour < 19 ? 3 : 2.5;
 });
+const byWeekdayHour = Array.from({ length: 7 }, (_, day) =>
+  day === 6 ? Array(24).fill(3) : byHour
+);
 const history = {
   id: "eipa:1",
   unit: "PLN/kWh",
@@ -44,6 +47,7 @@ const history = {
   pricedHours: 720,
   byHour,
   byWeekday: [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3],
+  byWeekdayHour,
   cheapHours: [{ from: 22, to: 6 }],
   expensiveHours: [{ from: 17, to: 19 }],
   cheapDays: [],
@@ -151,13 +155,65 @@ test.describe("map", () => {
       await expect(prices).toContainText("Pricier at 17:00–19:00");
       const week = prices.getByRole("list", { name: "Price by day of the week" });
       await expect(week.getByRole("listitem")).toHaveCount(7);
-      await expect(week.getByRole("listitem").last()).toHaveAttribute("data-level", "higher");
+      await expect(week.getByRole("button", { name: /Sunday/ })).toHaveAttribute(
+        "data-level",
+        "higher"
+      );
       await expect(week.getByRole("listitem").last()).toContainText("Sunday: 3.00 PLN/kWh");
+      await week.getByRole("button", { name: /Monday/ }).click();
       const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
       await expect(bars.getByRole("listitem")).toHaveCount(24);
       await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 2.00 PLN/kWh");
       expect(requests).toEqual([["eipa:1"]]);
       await captureUi(page, testInfo, "the charger's price history");
+    }
+  );
+
+  test(
+    "switches the hourly chart between days of the week",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const week = prices.getByRole("list", { name: "Price by day of the week" });
+      const monday = week.getByRole("button", { name: /Monday/ });
+      const sunday = week.getByRole("button", { name: /Sunday/ });
+      const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
+
+      await monday.click();
+      await expect(monday).toHaveAttribute("aria-pressed", "true");
+      await expect(sunday).toHaveAttribute("aria-pressed", "false");
+      await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 2.00 PLN/kWh");
+
+      await sunday.click();
+      await expect(sunday).toHaveAttribute("aria-pressed", "true");
+      await expect(monday).toHaveAttribute("aria-pressed", "false");
+      await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 3.00 PLN/kWh");
+      await captureUi(page, testInfo, "the price history on Sunday");
+    }
+  );
+
+  test(
+    "highlights the current hour when the live price differs from usual for that hour and day",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      // Monday 12:00 in Europe/Warsaw: usual is 2.50 PLN/kWh, current is 3.00 PLN/kWh.
+      await page.clock.setFixedTime(new Date("2026-11-02T11:00:00Z"));
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
+      const liveBar = bars.locator(".price-bar[data-now] .price-bar-live");
+      await expect(liveBar).toHaveAttribute("data-live", "higher");
+      await captureUi(page, testInfo, "the current hour highlighted when price differs from usual");
+
+      // Switching to another day hides the live overlay.
+      const week = prices.getByRole("list", { name: "Price by day of the week" });
+      await week.getByRole("button", { name: /Sunday/ }).click();
+      await expect(bars.locator(".price-bar-live")).toHaveCount(0);
     }
   );
 
@@ -387,6 +443,7 @@ test.describe("map", () => {
               pricedHours: 16,
               byHour: null,
               byWeekday: null,
+              byWeekdayHour: null,
               cheapHours: [],
               expensiveHours: [],
               cheapDays: [],
