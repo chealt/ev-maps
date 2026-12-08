@@ -1,5 +1,5 @@
 // Cheap price alert notifications (#474, #558): runs hourly in the
-// ev-maps-email Worker, after the ev-maps Worker gathers prices, and sends
+// ev-maps-notifications Worker, after the ev-maps Worker gathers prices, and sends
 // email (src/email.js) or Web Push (src/web-push.js) alerts for chargers
 // whose price is close to their lowest of the last 30 days.
 

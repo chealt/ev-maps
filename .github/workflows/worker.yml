@@ -1,7 +1,7 @@
 name: Worker
 
 # Everything packages/worker needs from CI: the Worker's own checks, and
-# those of the email Worker (packages/email-worker) it uses. It runs
+# those of the notifications Worker (packages/notifications-worker) it uses. It runs
 # for every push and pull request so the required checks always report. The
 # Worker serves the app's build, so app.yml deploys them together once the
 # app's build and tests pass. When nothing the Worker depends on changed, the
@@ -37,7 +37,7 @@ jobs:
           filters: |
             worker:
               - "packages/worker/**"
-              - "packages/email-worker/**"
+              - "packages/notifications-worker/**"
               - "packages/tiles/**"
               - "packages/dev-config/**"
               - "package.json"
@@ -67,17 +67,17 @@ jobs:
           - name: Build Worker
             package: worker
             script: build
-          - name: Lint email Worker
-            package: email-worker
+          - name: Lint notifications Worker
+            package: notifications-worker
             script: lint
-          - name: Check email Worker formatting
-            package: email-worker
+          - name: Check notifications Worker formatting
+            package: notifications-worker
             script: format:check
-          - name: Test email Worker
-            package: email-worker
+          - name: Test notifications Worker
+            package: notifications-worker
             script: test
-          - name: Build email Worker
-            package: email-worker
+          - name: Build notifications Worker
+            package: notifications-worker
             script: build
           - name: Lint tiles
             package: tiles

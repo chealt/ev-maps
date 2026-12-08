@@ -1,4 +1,4 @@
-# The ev-maps-email Worker: sends the sign-in link and cheap price alert
+# The ev-maps-notifications Worker: sends the sign-in link and cheap price alert
 # emails with Resend (src/email.js), for other Workers over RPC
 # (src/index.js), and runs the hourly cheap price alert cron
 # (src/price-alerts.js). It has no address of its own: only service bindings
@@ -8,7 +8,7 @@
 # The top level is production; [env.local] is local development. CI deploys
 # it before the ev-maps Worker; to deploy by hand:
 #   bunx wrangler deploy --env=
-name = "ev-maps-email"
+name = "ev-maps-notifications"
 main = "src/index.js"
 compatibility_date = "2026-11-09"
 

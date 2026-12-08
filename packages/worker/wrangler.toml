@@ -64,12 +64,12 @@ migrations_dir = "../admin/migrations/admin-migrations"
 binding = "REPORTS"
 bucket_name = "ev-maps-test-reports"
 
-# The ev-maps-email Worker (packages/email-worker): sends the sign-in link
-# and price alert emails with Resend over RPC, so only it holds
-# RESEND_API_KEY.
+# The ev-maps-notifications Worker (packages/notifications-worker): sends
+# the sign-in link and price alert emails with Resend over RPC, so only it
+# holds RESEND_API_KEY.
 [[services]]
 binding = "EMAIL"
-service = "ev-maps-email"
+service = "ev-maps-notifications"
 
 # Rate limits for the API (src/guard.js), per IP address or signed-in user.
 # Namespace IDs are the account's, so they're unusual numbers.

@@ -1,6 +1,6 @@
 // Web Push subscriptions for cheap price alerts (#479): stores and removes
 // each device's PushSubscription. Sending lives in
-// packages/email-worker/src/web-push.js.
+// packages/notifications-worker/src/web-push.js.
 //
 // - PUT /api/push-subscriptions: stores this device's subscription, the
 //   PushSubscription's JSON ({ endpoint, keys: { p256dh, auth } }) (signed in)

@@ -65,7 +65,7 @@ ev-maps/
 │   │   ├── migrations/                # D1 database migrations
 │   │   ├── scripts/                   # export-chargers.js: D1 to JSON per country
 │   │   └── src/                       # Charger API, sign-in, redirect for /, import
-│   ├── email-worker/                  # Worker sending the emails with Resend (RPC)
+│   ├── notifications-worker/          # Worker sending emails and pushes
 │   ├── tiles/                         # Tile maths shared by the app and Worker
 │   ├── ui/                            # Generic UI components (@ev-maps/ui)
 │   ├── biome-plugin-css-units/        # Biome plugin: disallowed CSS units

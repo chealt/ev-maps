@@ -1,8 +1,8 @@
 {
-  "name": "@ev-maps/email-worker",
+  "name": "@ev-maps/notifications-worker",
   "version": "0.0.1",
   "private": true,
-  "description": "EV Maps email Worker: sends the sign-in and price alert emails with Resend, and runs the hourly price alert cron",
+  "description": "EV Maps notifications Worker: sends the sign-in and price alert emails with Resend, and runs the hourly price alert cron",
   "type": "module",
   "exports": {
     ".": "./src/index.js",

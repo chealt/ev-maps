@@ -16,8 +16,8 @@
 // monthly sponsorship (src/sponsor-status.js). A user whose email is at
 // ADMIN_EMAIL_DOMAIN (chealt.com) has no limit: the API answers `limit: null`
 // and each alert still notifies at most once a UTC day. Alerts are checked
-// hourly by the ev-maps-email Worker's cron
-// (packages/email-worker/src/price-alerts.js).
+// hourly by the ev-maps-notifications Worker's cron
+// (packages/notifications-worker/src/price-alerts.js).
 
 import { PRICE_SOURCES } from "./charger-prices.js";
 import { withMergedNames } from "./merged-chargers.js";

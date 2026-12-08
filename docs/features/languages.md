@@ -14,7 +14,7 @@ renders every page's text with it at build time, and bakes the templates the
 page's scripts fill in with live numbers (e.g. "2 EV chargers found") into
 the page's HTML: only this language's, and only the sections this kind of
 page uses (map, legal or admin; legal pages need none). The sign-in email
-has its own text, next to its code (`packages/email-worker/src/email.js`).
+has its own text, next to its code (`packages/notifications-worker/src/email.js`).
 
 ## Language and country
 

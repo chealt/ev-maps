@@ -81,8 +81,8 @@
         "@ev-maps/dev-config": "workspace:*",
       },
     },
-    "packages/email-worker": {
-      "name": "@ev-maps/email-worker",
+    "packages/notifications-worker": {
+      "name": "@ev-maps/notifications-worker",
       "version": "0.0.1",
       "dependencies": {
         "@ev-maps/admin": "workspace:*",
@@ -411,7 +411,7 @@
 
     "@ev-maps/e2e": ["@ev-maps/e2e@workspace:packages/e2e"],
 
-    "@ev-maps/email-worker": ["@ev-maps/email-worker@workspace:packages/email-worker"],
+    "@ev-maps/notifications-worker": ["@ev-maps/notifications-worker@workspace:packages/notifications-worker"],
 
     "@ev-maps/pi-config": ["@ev-maps/pi-config@workspace:packages/pi-config"],
 
