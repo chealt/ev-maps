@@ -30,19 +30,6 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
   }
-
-  /* A select's chevron, in the text's muted color. */
-  .field-control-wrap:has(> .field-control:is(select, .field-select))::after {
-    content: "";
-    position: absolute;
-    inset-inline-end: var(--field-padding-inline);
-    width: var(--field-chevron-size);
-    height: var(--field-chevron-size);
-    background: var(--color-text-muted);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-      center / contain no-repeat;
-    pointer-events: none;
-  }
 }
 
 /* Compact: the admin area's filter bars. */
@@ -98,13 +85,29 @@
 /* Wraps a control with an inline adornment such as a select chevron or
    clear button; usable both inside .field and on its own. */
 .field-control-wrap {
-  --clear-button-inset: 0.25rem;
-  --field-clear-padding: 2.5rem;
+  --clear-button-inset: var(--spacing-xs);
+  /* icon-only button (2 × --spacing-sm padding + --icon-size-sm) and the inset on both sides */
+  --field-clear-padding: calc(
+    2 * var(--clear-button-inset) + 2 * var(--spacing-sm) + var(--icon-size-sm)
+  );
 
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
+
+  /* A select's chevron, in the text's muted color. */
+  &:has(> .field-control:is(select, .field-select))::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: var(--field-padding-inline, var(--spacing-md));
+    width: var(--field-chevron-size, var(--icon-size-sm));
+    height: var(--field-chevron-size, var(--icon-size-sm));
+    background: var(--color-text-muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    pointer-events: none;
+  }
 
   .field-control:has(+ .field-clear:not([hidden])) {
     padding-inline-end: var(--field-clear-padding);
