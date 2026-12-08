@@ -37,7 +37,7 @@ needs from CI.
 | `worker.yml` | `packages/worker`   | JS lint, format check, unit tests (`bun test`), bundle           |
 
 Both `app.yml` and `worker.yml` also lint and format-check `packages/tiles`,
-which they share. `worker.yml` also checks `packages/email-worker` (lint,
+which they share. `worker.yml` also checks `packages/notifications-worker` (lint,
 format check, unit tests, bundle), the Worker that sends the emails.
 `app.yml` also lints and format-checks `packages/ui`, the generic UI
 components the app's pages use.
@@ -82,7 +82,7 @@ The lint, format, build and test jobs run in parallel; `Deploy` runs after all
 of them pass. The Worker serves the app's build, so the two are deployed
 together, by `app.yml`'s `Deploy` job from `packages/worker`. That's why
 `app.yml` also runs when `packages/worker` changes. On production deploys,
-the job deploys the email Worker (`packages/email-worker`) first.
+the job deploys the notifications Worker (`packages/notifications-worker`) first.
 
 After each production deploy, the `Release` job creates a GitHub release,
 tagged with the date and time (`v2026.11.22-1705`, UTC). Its notes list the

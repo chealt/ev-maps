@@ -191,6 +191,8 @@ test.describe("map", () => {
       await expect(sunday).toHaveAttribute("aria-pressed", "true");
       await expect(monday).toHaveAttribute("aria-pressed", "false");
       await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 3.00 PLN/kWh");
+      // A click's scroll depends on its retries; the capture's shouldn't.
+      await bars.evaluate((list) => list.scrollIntoView({ block: "end" }));
       await captureUi(page, testInfo, "the price history on Sunday");
     }
   );

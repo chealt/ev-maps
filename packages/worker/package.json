@@ -4,6 +4,11 @@
   "private": true,
   "description": "EV Maps Cloudflare Worker: charger API, redirect to the country pages and charger import",
   "type": "module",
+  "exports": {
+    "./charger-prices": "./src/charger-prices.js",
+    "./sponsor-status": "./src/sponsor-status.js",
+    "./test-d1": "./src/test-d1.js"
+  },
   "scripts": {
     "dev": "bun scripts/app-build-stub.js && wrangler d1 migrations apply ev-maps --local --env local && wrangler d1 migrations apply ev-maps-admin --local --env local && wrangler dev --env local --port 8787 --test-scheduled",
     "build": "bun scripts/app-build-stub.js && wrangler deploy --dry-run --outdir dist --env=",
@@ -16,7 +21,6 @@
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
     "@ev-maps/admin": "workspace:*",
-    "@ev-maps/email-worker": "workspace:*",
     "@ev-maps/tiles": "workspace:*",
     "@rapideditor/country-coder": "^6.0.0",
     "better-auth": "^1.7.29",

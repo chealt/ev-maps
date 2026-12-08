@@ -81,9 +81,13 @@
         "@ev-maps/dev-config": "workspace:*",
       },
     },
-    "packages/email-worker": {
-      "name": "@ev-maps/email-worker",
+    "packages/notifications-worker": {
+      "name": "@ev-maps/notifications-worker",
       "version": "0.0.1",
+      "dependencies": {
+        "@ev-maps/admin": "workspace:*",
+        "@ev-maps/worker": "workspace:*",
+      },
       "devDependencies": {
         "@ev-maps/dev-config": "workspace:*",
         "wrangler": "4.170.0",
@@ -124,7 +128,6 @@
       "dependencies": {
         "@better-auth/passkey": "1.7.29",
         "@ev-maps/admin": "workspace:*",
-        "@ev-maps/email-worker": "workspace:*",
         "@ev-maps/tiles": "workspace:*",
         "@rapideditor/country-coder": "^6.0.0",
         "better-auth": "^1.7.29",
@@ -408,7 +411,7 @@
 
     "@ev-maps/e2e": ["@ev-maps/e2e@workspace:packages/e2e"],
 
-    "@ev-maps/email-worker": ["@ev-maps/email-worker@workspace:packages/email-worker"],
+    "@ev-maps/notifications-worker": ["@ev-maps/notifications-worker@workspace:packages/notifications-worker"],
 
     "@ev-maps/pi-config": ["@ev-maps/pi-config@workspace:packages/pi-config"],
 

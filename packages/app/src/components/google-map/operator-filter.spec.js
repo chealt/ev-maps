@@ -169,6 +169,8 @@ test.describe("filters", () => {
       await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
       await expect(operators.getByRole("button", { name: "Show all" })).toBeVisible();
       await expect(page.getByRole("status")).toHaveText("2 of 4 EV chargers match the filters");
+      // A click's scroll depends on its retries; the capture's shouldn't.
+      await operators.evaluate((group) => group.scrollIntoView({ block: "center" }));
       await captureUi(page, testInfo, "single operator selected");
 
       // Switching directly to another operator with Only.

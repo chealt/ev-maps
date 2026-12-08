@@ -38,14 +38,16 @@ through a Wrangler remote binding (`packages/worker/wrangler.export.toml`,
 which is never deployed), so the token needs
 **Workers Scripts: Edit** (in the Workers template) as well as D1.
 
-The emails (sign-in links, price alerts) are sent by a second Worker,
-`ev-maps-email` (`packages/email-worker`), which holds the Resend key. It has
-no address (`workers_dev = false`, no routes): other Workers call it over RPC
-through a service binding (`sendSignInLink`, `sendPriceAlertEmail`,
-`canSendEmail`, in `packages/email-worker/src/index.js`). Pushes to `main`
-deploy it before the `ev-maps` Worker; pull request previews use
-production's. To deploy it by hand:
-`cd packages/email-worker && bunx wrangler deploy --env=`.
+The notifications (sign-in link emails, price alert emails and pushes) are
+sent by a second Worker, `ev-maps-notifications`
+(`packages/notifications-worker`), which holds the Resend key and runs the
+hourly cheap price alert cron (`5 * * * *`, after `ev-maps` gathers prices at
+`:00`). It has no address (`workers_dev = false`, no routes): other Workers
+call it over RPC through a service binding (`sendSignInLink`,
+`sendPriceAlertEmail`, `canSendEmail`, in
+`packages/notifications-worker/src/index.js`). Pushes to `main` deploy it
+before the `ev-maps` Worker; pull request previews use production's. To deploy it
+by hand: `cd packages/notifications-worker && bunx wrangler deploy --env=`.
 
 The Worker also serves `/api/chargers/…` and the redirect for `/`, and imports
 chargers into the `ev-maps` D1 database on a schedule (see
@@ -298,8 +300,8 @@ signed in for the rest of the API.
    to add in Cloudflare).
 2. Create an API key with **Sending access**, and set it as the email
    Worker's secret:
-   `cd packages/email-worker && bunx wrangler secret put RESEND_API_KEY`.
-3. The sender is `EMAIL_FROM` in `packages/email-worker/wrangler.toml` (`EV
+   `cd packages/notifications-worker && bunx wrangler secret put RESEND_API_KEY`.
+3. The sender is `EMAIL_FROM` in `packages/notifications-worker/wrangler.toml` (`EV
    Maps <ev-maps@chealt.com>`). The `ev-maps` Worker sends through it via its
    `EMAIL` service binding.
 
@@ -310,11 +312,13 @@ nothing to set up; each host (production, the workers.dev address, previews,
 
 ## Web Push
 
-Cheap price alerts can be pushed to the browser (`src/web-push.js`), signed
-with a VAPID key pair. Make one with `bun scripts/vapid-keys.js` (in
-`packages/worker`), and set both as the Worker's secrets:
+Cheap price alerts can be pushed to the browser
+(`packages/notifications-worker/src/web-push.js`), signed with a VAPID key
+pair. Make one with `bun scripts/vapid-keys.js` (in `packages/worker`), and set
+both as secrets on both `ev-maps` (in `packages/worker`) and
+`ev-maps-notifications` (in `packages/notifications-worker`):
 `bunx wrangler secret put VAPID_PUBLIC_KEY` and
-`bunx wrangler secret put VAPID_PRIVATE_KEY`. `VAPID_SUBJECT`, the contact
-the push services see, is `https://ev.chealt.com` unless set. Without the
-keys, push isn't offered. Changing the keys invalidates every device's
-subscription, so keep them.
+`bunx wrangler secret put VAPID_PRIVATE_KEY`. `VAPID_SUBJECT`, the contact the
+push services see, is `https://ev.chealt.com` unless set. Without the keys, push
+isn't offered. Changing the keys invalidates every device's subscription, so
+keep them.

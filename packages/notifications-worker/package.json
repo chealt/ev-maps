@@ -1,8 +1,8 @@
 {
-  "name": "@ev-maps/email-worker",
+  "name": "@ev-maps/notifications-worker",
   "version": "0.0.1",
   "private": true,
-  "description": "EV Maps email Worker: sends the sign-in and price alert emails with Resend, over RPC",
+  "description": "EV Maps notifications Worker: sends the sign-in and price alert emails with Resend, and runs the hourly price alert cron",
   "type": "module",
   "exports": {
     ".": "./src/index.js",
@@ -15,6 +15,10 @@
     "lint": "oxlint -c ../dev-config/oxlint.json src",
     "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
     "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "dependencies": {
+    "@ev-maps/admin": "workspace:*",
+    "@ev-maps/worker": "workspace:*"
   },
   "devDependencies": {
     "@ev-maps/dev-config": "workspace:*",

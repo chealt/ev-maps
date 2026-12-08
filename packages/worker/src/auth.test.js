@@ -100,7 +100,7 @@ describe("passkey registration", () => {
   });
 });
 
-describe("email Worker binding", () => {
+describe("notifications Worker binding", () => {
   test("sends sign-in links through env.EMAIL when bound", async () => {
     const sent = [];
     const EMAIL = {
