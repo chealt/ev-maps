@@ -155,7 +155,10 @@ test.describe("map", () => {
       await expect(prices).toContainText("Pricier at 17:00–19:00");
       const week = prices.getByRole("list", { name: "Price by day of the week" });
       await expect(week.getByRole("listitem")).toHaveCount(7);
-      await expect(week.getByRole("listitem").last()).toHaveAttribute("data-level", "higher");
+      await expect(week.getByRole("button", { name: /Sunday/ })).toHaveAttribute(
+        "data-level",
+        "higher"
+      );
       await expect(week.getByRole("listitem").last()).toContainText("Sunday: 3.00 PLN/kWh");
       await week.getByRole("button", { name: /Monday/ }).click();
       const bars = prices.getByRole("list", { name: "Average price by hour of the day" });

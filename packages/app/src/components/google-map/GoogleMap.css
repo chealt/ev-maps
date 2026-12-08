@@ -871,6 +871,9 @@ ev-google-map {
      lower than usual, red where it's much higher. */
   .price-history {
     --price-chart-height: 4.5rem;
+    --price-bar-min-height: 0.125rem;
+    --price-bar-opacity: 0.55;
+    --price-bar-live-opacity: 0.85;
     --price-lower: var(--color-primary);
     --price-higher: var(--color-danger);
 
@@ -1057,7 +1060,6 @@ ev-google-map {
         place-items: center;
         width: 1.75rem;
         aspect-ratio: 1;
-        padding: 0;
         border: 0;
         border-radius: var(--border-radius-full);
         font: inherit;
@@ -1074,16 +1076,16 @@ ev-google-map {
           outline: var(--border-width-thick) solid var(--color-text);
           outline-offset: var(--border-width-thick);
         }
-      }
 
-      .price-day[data-level="lower"] {
-        background: var(--color-primary-light);
-        color: var(--color-primary-light-text);
-      }
+        &[data-level="lower"] {
+          background: var(--color-primary-light);
+          color: var(--color-primary-light-text);
+        }
 
-      .price-day[data-level="higher"] {
-        background: var(--color-danger-light);
-        color: var(--color-danger-light-text);
+        &[data-level="higher"] {
+          background: var(--color-danger-light);
+          color: var(--color-danger-light-text);
+        }
       }
     }
 
@@ -1099,18 +1101,18 @@ ev-google-map {
       position: relative;
       flex: 1;
       height: calc(var(--share, 0) * 100%);
-      min-height: 0.125rem;
+      min-height: var(--price-bar-min-height);
       border-radius: var(--border-radius-full);
       background: var(--color-border);
 
       &[data-level="lower"] {
         background: var(--price-lower);
-        opacity: 0.55;
+        opacity: var(--price-bar-opacity);
       }
 
       &[data-level="higher"] {
         background: var(--price-higher);
-        opacity: 0.55;
+        opacity: var(--price-bar-opacity);
       }
 
       /* The hour now: full colour, with a dot above. */
@@ -1137,9 +1139,9 @@ ev-google-map {
         inset-inline: 0;
         inset-block-end: 0;
         height: calc(var(--live-share, 0) * var(--price-chart-height));
-        min-height: var(--border-width-thick);
+        min-height: var(--price-bar-min-height);
         border-radius: var(--border-radius-full);
-        opacity: 0.85;
+        opacity: var(--price-bar-live-opacity);
 
         &[data-live="lower"] {
           background: var(--price-lower);

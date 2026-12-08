@@ -194,7 +194,6 @@ const renderWeek = (section, lang, history, selectedDay, onSelectDay) => {
           : levelOf(value, history.usual) === "none"
             ? "none"
             : "usual";
-      item.dataset.level = level;
       const name = weekdayName(lang, day);
       const text =
         value === null ? `${name}: –` : `${name}: ${formatPrice(lang, value, history.unit)}`;
@@ -219,6 +218,7 @@ const renderWeek = (section, lang, history, selectedDay, onSelectDay) => {
         item.append(button);
       } else {
         item.className = "price-day";
+        item.dataset.level = level;
         item.title = text;
         item.append(initial, label);
       }
