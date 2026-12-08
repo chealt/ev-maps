@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Přihlaste se, abyste měli své filtry na všech zařízeních.",
     operatorFilter: "Provozovatel",
     showAllOperators: "Zobrazit všechny",
+    onlyOperator: "Jen",
     operatorFilterHint:
       "Provozovatelé nabíječek na mapě. Zrušte zaškrtnutí, abyste skryli jejich nabíječky.",
     noOperators: "Posuňte mapu k nabíječkám, abyste si mohli vybrat z jejich provozovatelů.",
@@ -272,6 +273,7 @@ const map = {
     noLiveStatus: "Bez živého stavu",
     statusUpdated: "Aktualizováno {time}",
     unknownOperator: "Neznámý provozovatel",
+    onlyOperator: "Jen {operator}",
     filtersNotSaved:
       "Vaše filtry se nepodařilo uložit do účtu. Na tomto zařízení zůstávají uložené.",
   },

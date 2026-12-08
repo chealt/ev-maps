@@ -100,6 +100,7 @@ const map = {
     signInToSaveFilters: "Log ind for at beholde dine filtre på alle dine enheder.",
     operatorFilter: "Operatør",
     showAllOperators: "Vis alle",
+    onlyOperator: "Kun",
     operatorFilterHint:
       "Operatørerne af ladestanderne på kortet. Fjern fluebenet ved en for at skjule dens ladestandere.",
     noOperators: "Flyt kortet hen til ladestandere for at vælge mellem deres operatører.",
@@ -262,6 +263,7 @@ const map = {
     noLiveStatus: "Ingen aktuel status",
     statusUpdated: "Opdateret {time}",
     unknownOperator: "Ukendt operatør",
+    onlyOperator: "Kun {operator}",
     filtersNotSaved:
       "Dine filtre kunne ikke gemmes på din konto. De er stadig gemt på denne enhed.",
   },

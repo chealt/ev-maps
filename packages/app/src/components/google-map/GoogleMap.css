@@ -251,10 +251,6 @@ ev-google-map {
     font-size: var(--font-size-sm);
     text-align: center;
     color: var(--color-text-muted);
-
-    .sync-sign-in-button {
-      color: var(--color-primary-light-text);
-    }
   }
 
   .save-status {
@@ -284,10 +280,6 @@ ev-google-map {
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-sm);
-
-    .show-all-operators {
-      color: var(--color-primary-light-text);
-    }
   }
 
   .hint {
@@ -317,7 +309,16 @@ ev-google-map {
     gap: var(--spacing-2xs) var(--spacing-md);
   }
 
+  .operator-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+  }
+
   .operator-option {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
@@ -349,6 +350,10 @@ ev-google-map {
       color: var(--color-text-muted);
       cursor: not-allowed;
     }
+  }
+
+  .operator-only {
+    flex-shrink: 0;
   }
 
   /* Inline buttons, each as wide as its label, wrapping to the next line

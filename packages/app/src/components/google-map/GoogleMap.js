@@ -875,6 +875,11 @@ class GoogleMapElement extends HTMLElement {
       this.filtersChanged();
       return;
     }
+    const onlyOperator = event.target.closest(".operator-only");
+    if (onlyOperator) {
+      this.selectOnlyOperator(onlyOperator.dataset.operator);
+      return;
+    }
     const signedInFilter = event.target.closest(
       ".favorites-filter, .availability-filter, .nearby-filter"
     );
@@ -894,6 +899,23 @@ class GoogleMapElement extends HTMLElement {
       // Which kind of filter: "power", "connector", "price", "favorites", "nearby".
       track("filter_used", button.className.match(/\b(\w+)-filter\b/)?.[1] ?? "other");
     }
+    this.filtersChanged();
+  }
+
+  // Shows only this operator's chargers, turning every other listed operator off.
+  selectOnlyOperator(operator) {
+    const list = this.filterPanel?.querySelector(".operator-options");
+    if (!list) {
+      return;
+    }
+    this.excludedOperators.clear();
+    for (const checkbox of list.querySelectorAll(".operator-filter")) {
+      if (checkbox.dataset.operator !== operator) {
+        this.excludedOperators.add(checkbox.dataset.operator);
+      }
+    }
+    track("filter_used", "operator");
+    this.showOperatorChoices();
     this.filtersChanged();
   }
 
@@ -950,12 +972,15 @@ class GoogleMapElement extends HTMLElement {
       list.replaceChildren(
         ...operators.map(([operator, count]) => {
           const option = template.content.cloneNode(true);
+          const name = operator || message("unknownOperator");
           const checkbox = option.querySelector(".operator-filter");
           checkbox.dataset.operator = operator;
           checkbox.dataset.count = String(count);
-          option.querySelector(".operator-name").textContent =
-            operator || message("unknownOperator");
+          option.querySelector(".operator-name").textContent = name;
           option.querySelector(".operator-count").textContent = formatNumber(count);
+          const onlyButton = option.querySelector(".operator-only");
+          onlyButton.dataset.operator = operator;
+          onlyButton.setAttribute("aria-label", message("onlyOperator", { operator: name }));
           return option;
         })
       );
@@ -968,10 +993,21 @@ class GoogleMapElement extends HTMLElement {
     if (!this.filterPanel) {
       return;
     }
-    for (const checkbox of this.filterPanel.querySelectorAll(".operator-filter")) {
+    const checkboxes = [...this.filterPanel.querySelectorAll(".operator-filter")];
+    let checkedCount = 0;
+    for (const checkbox of checkboxes) {
       const excluded = this.excludedOperators.has(checkbox.dataset.operator);
       checkbox.checked = !excluded;
       checkbox.disabled = !excluded && checkbox.dataset.count === "0";
+      if (!excluded) {
+        checkedCount += 1;
+      }
+    }
+    for (const onlyButton of this.filterPanel.querySelectorAll(".operator-only")) {
+      const excluded = this.excludedOperators.has(onlyButton.dataset.operator);
+      const checkbox = onlyButton.closest(".operator-item")?.querySelector(".operator-filter");
+      onlyButton.hidden = checkboxes.length <= 1;
+      onlyButton.disabled = Boolean(checkbox?.disabled) || (checkedCount === 1 && !excluded);
     }
     this.filterPanel.querySelector(".show-all-operators").hidden =
       this.excludedOperators.size === 0;

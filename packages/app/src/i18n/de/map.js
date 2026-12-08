@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Melde dich an, um deine Filter auf allen Geräten zu behalten.",
     operatorFilter: "Betreiber",
     showAllOperators: "Alle zeigen",
+    onlyOperator: "Nur",
     operatorFilterHint:
       "Betreiber der Ladestationen auf der Karte. Entferne ein Häkchen, um ihre Ladestationen auszublenden.",
     noOperators: "Verschiebe die Karte zu Ladestationen, um zwischen ihren Betreibern zu wählen.",
@@ -265,6 +266,7 @@ const map = {
     noLiveStatus: "Kein Live-Status",
     statusUpdated: "Aktualisiert {time}",
     unknownOperator: "Unbekannter Betreiber",
+    onlyOperator: "Nur {operator}",
     filtersNotSaved:
       "Deine Filter konnten nicht in deinem Konto gespeichert werden. Auf diesem Gerät sind sie weiterhin gespeichert.",
   },

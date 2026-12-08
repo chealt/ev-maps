@@ -66,6 +66,10 @@
     background-color: transparent;
     color: var(--color-text-muted);
 
+    &.accent {
+      color: var(--color-primary-light-text);
+    }
+
     &:hover:not(:disabled) {
       background-color: var(--color-surface-hover);
       color: var(--color-text);

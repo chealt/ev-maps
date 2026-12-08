@@ -100,6 +100,7 @@ const map = {
     signInToSaveFilters: "Acceda per conservare i filtri su tutti i Suoi dispositivi.",
     operatorFilter: "Operatore",
     showAllOperators: "Mostra tutti",
+    onlyOperator: "Solo",
     operatorFilterHint:
       "Operatori delle colonnine sulla mappa. Ne deselezioni uno per nasconderne le colonnine.",
     noOperators: "Sposti la mappa sulle colonnine per scegliere tra i loro operatori.",
@@ -262,6 +263,7 @@ const map = {
     noLiveStatus: "Nessuno stato in tempo reale",
     statusUpdated: "Aggiornato {time}",
     unknownOperator: "Operatore sconosciuto",
+    onlyOperator: "Solo {operator}",
     filtersNotSaved:
       "Impossibile salvare i filtri nel Suo account. Restano salvati su questo dispositivo.",
   },

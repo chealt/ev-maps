@@ -142,10 +142,48 @@ test.describe("filters", () => {
     // None left by the other filters: still listed, so the list doesn't jump,
     // but not to pick.
     await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeEnabled();
+    await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
     await dialog.getByRole("button", { name: "CCS" }).click();
     await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeDisabled();
+    await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeDisabled();
     await expect(operators.getByRole("checkbox", { name: "Ionity" })).toBeEnabled();
     await dialog.getByRole("button", { name: "CCS" }).click();
     await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeEnabled();
+    await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
   });
+
+  test(
+    "selects a single operator with Only and switches between them",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await page.goto("/");
+      await expect(page.getByRole("status")).toHaveText("4 EV chargers found");
+      const dialog = await openFilters(page);
+      const operators = dialog.getByRole("group", { name: "Operator" });
+
+      await operators.getByRole("button", { name: "Only Ionity" }).click();
+      await expect(operators.getByRole("checkbox", { name: "Ionity" })).toBeChecked();
+      await expect(operators.getByRole("checkbox", { name: "Tesla" })).not.toBeChecked();
+      await expect(operators.getByRole("checkbox", { name: "Unknown operator" })).not.toBeChecked();
+      await expect(operators.getByRole("button", { name: "Only Ionity" })).toBeDisabled();
+      await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
+      await expect(operators.getByRole("button", { name: "Show all" })).toBeVisible();
+      await expect(page.getByRole("status")).toHaveText("2 of 4 EV chargers match the filters");
+      await captureUi(page, testInfo, "single operator selected");
+
+      // Switching directly to another operator with Only.
+      await operators.getByRole("button", { name: "Only Tesla" }).click();
+      await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeChecked();
+      await expect(operators.getByRole("checkbox", { name: "Ionity" })).not.toBeChecked();
+      await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeDisabled();
+      await expect(operators.getByRole("button", { name: "Only Ionity" })).toBeEnabled();
+      await expect(page.getByRole("status")).toHaveText("1 of 4 EV chargers match the filters");
+
+      // Show all brings every operator back.
+      await operators.getByRole("button", { name: "Show all" }).click();
+      await expect(operators.getByRole("checkbox", { checked: false })).toHaveCount(0);
+      await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
+      await expect(page.getByRole("status")).toHaveText("4 EV chargers found");
+    }
+  );
 });

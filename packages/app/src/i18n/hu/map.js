@@ -100,6 +100,7 @@ const map = {
     signInToSaveFilters: "Jelentkezz be, hogy a szűrőid minden eszközödön meglegyenek.",
     operatorFilter: "Üzemeltető",
     showAllOperators: "Összes mutatása",
+    onlyOperator: "Csak",
     operatorFilterHint:
       "A térképen lévő töltők üzemeltetői. Vedd ki a pipát, hogy elrejtsd a töltőit.",
     noOperators: "Mozgasd a térképet töltőkhöz, hogy az üzemeltetőik közül választhass.",
@@ -264,6 +265,7 @@ const map = {
     noLiveStatus: "Nincs élő adat",
     statusUpdated: "Frissítve {time}",
     unknownOperator: "Ismeretlen üzemeltető",
+    onlyOperator: "Csak {operator}",
     filtersNotSaved:
       "Nem sikerült a fiókodba menteni a szűrőket. Ezen az eszközön továbbra is megvannak.",
   },
