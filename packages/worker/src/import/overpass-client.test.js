@@ -36,6 +36,9 @@ beforeEach(() => {
       if (answer instanceof Error) {
         throw answer;
       }
+      if (answer?.body !== undefined) {
+        return new Response(answer.body, { status: 200 });
+      }
       return new Response(JSON.stringify({ elements: [{ type: "node", id: 1 }] }), {
         status: answer,
       });
@@ -95,6 +98,32 @@ describe("overpassClient", () => {
     answers = { [first]: [504, 504] };
     await fetchOverpass("q");
     expect(asked).toEqual([first, first, second]);
+  });
+
+  test("treats a 200 JSON error as the mirror's failure, not an empty result", async () => {
+    const banned = { body: JSON.stringify({ error: "You are permanently banned." }) };
+    answers = { [first]: [banned, banned] };
+    expect(await fetchOverpass("q")).toEqual([{ type: "node", id: 1 }]);
+    expect(asked).toEqual([first, first, second]);
+
+    asked = [];
+    answers = { [first]: [banned, banned], [second]: { body: "{}" }, [third]: [banned, banned] };
+    // The second one still cooling down: asked last.
+    time += MIRROR_COOLDOWN_MS;
+    await expect(fetchOverpass("q")).rejects.toThrow(
+      "Overpass failed: one.example: You are permanently banned.; two.example: no elements in the answer"
+    );
+  });
+
+  test("records an XHTML error page's message and asks that mirror again", async () => {
+    const page = {
+      body: '<?xml version="1.0"?>\n<html><body><p><strong style="color:#FF0000">Error</strong>: runtime error: open64: 2 No such file /opt/osm/db//osm3s_osm_base</p></body></html>',
+    };
+    answers = { [first]: [page, page], [second]: [page, page], [third]: [page, page] };
+    await expect(fetchOverpass("q")).rejects.toThrow(
+      "one.example: runtime error: open64: 2 No such file /opt/osm/db//osm3s_osm_base;"
+    );
+    expect(asked).toEqual([first, first, second, second, third, third]);
   });
 
   test("doesn't ask a mirror again that took its time to fail", async () => {
