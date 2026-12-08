@@ -47,6 +47,17 @@ const selectE2e = (changedFiles, { everything, domains }) => {
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// The files whose change can change which tests a shard runs: a spec's
+// tests, and the config that finds them. Shards split the tests by index, so
+// a test added, removed or renamed moves the ones after it to another shard.
+const SHARDING_FILES = [/\.spec\.js$/, /(?:^|\/)playwright\.config\.js$/];
+
+// Whether a pull request splits its tests into the same shards as its base:
+// its shards can then take just their own tests' screenshots from the base,
+// rather than all of them (app.yml, "Take main's screenshots").
+const sameShards = (changedFiles) =>
+  !changedFiles.some((file) => SHARDING_FILES.some((pattern) => pattern.test(file)));
+
 // The pattern for `playwright test --grep`: the selected specs' files or the
 // regression tag; "" runs everything.
 const grepOf = (selection) =>
@@ -54,4 +65,4 @@ const grepOf = (selection) =>
     ? ""
     : [...selection.tests.map((test) => `${escape(test)}\\.spec\\.js`), REGRESSION_TAG].join("|");
 
-export { REGRESSION_TAG, grepOf, selectE2e };
+export { REGRESSION_TAG, grepOf, sameShards, selectE2e };

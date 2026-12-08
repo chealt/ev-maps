@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import mapping from "../e2e-domains.json" with { type: "json" };
-import { grepOf, selectE2e } from "./e2e-selection.js";
+import { grepOf, sameShards, selectE2e } from "./e2e-selection.js";
 
 const specs = [];
 const specSources = {};
@@ -87,6 +87,33 @@ describe("grepOf", () => {
 
   test("is empty, so everything runs, when everything is selected", () => {
     expect(grepOf({ all: true })).toBe("");
+  });
+});
+
+describe("sameShards", () => {
+  test("holds when the pull request changes no test and no Playwright config", () => {
+    expect(
+      sameShards([
+        "packages/app/src/components/favorites-dialog/FavoritesDialog.js",
+        "docs/CI.md",
+        "packages/e2e/fixtures/chargers-api.js",
+      ])
+    ).toBe(true);
+  });
+
+  // Shards split the tests by index, so a test added, removed or renamed
+  // moves the ones after it to another shard.
+  test("does not hold when the pull request changes a spec, which moves the tests after it", () => {
+    expect(sameShards(["packages/app/src/components/favorites-dialog/favorites.spec.js"])).toBe(
+      false
+    );
+    expect(sameShards(["packages/app/src/components/favorites-dialog/brand-new.spec.js"])).toBe(
+      false
+    );
+  });
+
+  test("does not hold when the pull request changes the config that finds the tests", () => {
+    expect(sameShards(["packages/app/playwright.config.js"])).toBe(false);
   });
 });
 
