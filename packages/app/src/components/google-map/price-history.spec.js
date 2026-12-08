@@ -192,6 +192,28 @@ test.describe("map", () => {
     }
   );
 
+  test(
+    "highlights the current hour when the live price differs from usual for that hour and day",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      // Monday 12:00 in Europe/Warsaw: usual is 2.50 PLN/kWh, current is 3.00 PLN/kWh.
+      await page.clock.setFixedTime(new Date("2026-11-02T11:00:00Z"));
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
+      const liveBar = bars.locator(".price-bar[data-now] .price-bar-live");
+      await expect(liveBar).toHaveAttribute("data-live", "higher");
+      await captureUi(page, testInfo, "the current hour highlighted when price differs from usual");
+
+      // Switching to another day hides the live overlay.
+      const week = prices.getByRole("list", { name: "Price by day of the week" });
+      await week.getByRole("button", { name: /Sunday/ }).click();
+      await expect(bars.locator(".price-bar-live")).toHaveCount(0);
+    }
+  );
+
   // Converting prices with the exchange rates is unit tested
   // (src/lib/currency.test.js); this checks the chosen currency reaches the panel.
   test(

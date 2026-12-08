@@ -236,9 +236,10 @@ const renderChart = (section, lang, history, selectedDay) => {
   if (!hours) {
     return;
   }
-  const allValues = (history.byWeekdayHour ? history.byWeekdayHour.flat() : hours).filter(
-    (value) => value !== null
-  );
+  const allValues = [
+    ...(history.byWeekdayHour ? history.byWeekdayHour.flat() : hours),
+    ...(history.current !== null ? [history.current] : []),
+  ].filter((value) => value !== null);
   const max = allValues.length ? Math.max(...allValues) : 0;
   const isToday = selectedDay === null || selectedDay === weekdayNow(history.timeZone);
   const now = isToday ? hourNow(history.timeZone) : -1;
@@ -246,7 +247,8 @@ const renderChart = (section, lang, history, selectedDay) => {
     const bar = document.createElement("li");
     bar.className = "price-bar";
     bar.dataset.level = levelOf(value, history.usual);
-    bar.style.setProperty("--share", value === null || !max ? 0 : value / max);
+    const share = value === null || !max ? 0 : value / max;
+    bar.style.setProperty("--share", share);
     const text =
       value === null
         ? `${formatHour(lang, hour)}: –`
@@ -254,6 +256,21 @@ const renderChart = (section, lang, history, selectedDay) => {
     bar.title = text;
     if (hour === now) {
       bar.dataset.now = "";
+      if (
+        history.current !== null &&
+        value !== null &&
+        Math.round(history.current * 100) !== Math.round(value * 100)
+      ) {
+        const liveShare = max ? history.current / max : 0;
+        bar.style.setProperty("--now-share", Math.max(share, liveShare));
+        const live = document.createElement("span");
+        live.className = "price-bar-live";
+        live.dataset.live = history.current > value ? "higher" : "lower";
+        live.style.setProperty("--live-share", liveShare);
+        live.setAttribute("aria-hidden", "true");
+        bar.append(live);
+        bar.title = `${text} (${formatPrice(lang, history.current, history.unit)})`;
+      }
     }
     const label = document.createElement("span");
     label.className = "visually-hidden";

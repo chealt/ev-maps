@@ -1120,13 +1120,33 @@ ev-google-map {
         &::after {
           content: "";
           position: absolute;
-          inset-block-end: calc(100% + 0.25rem);
+          inset-block-end: calc(
+            var(--now-share, var(--share, 0)) * var(--price-chart-height) + var(--spacing-2xs)
+          );
           inset-inline-start: 50%;
           width: 0.3125rem;
           height: 0.3125rem;
           translate: -50% 0;
           border-radius: var(--border-radius-full);
           background: var(--color-text);
+        }
+      }
+
+      .price-bar-live {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: 0;
+        height: calc(var(--live-share, 0) * var(--price-chart-height));
+        min-height: var(--border-width-thick);
+        border-radius: var(--border-radius-full);
+        opacity: 0.85;
+
+        &[data-live="lower"] {
+          background: var(--price-lower);
+        }
+
+        &[data-live="higher"] {
+          background: var(--price-higher);
         }
       }
     }
