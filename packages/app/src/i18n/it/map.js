@@ -104,6 +104,9 @@ const map = {
     operatorFilterHint:
       "Operatori delle colonnine sulla mappa. Ne deselezioni uno per nasconderne le colonnine.",
     noOperators: "Sposti la mappa sulle colonnine per scegliere tra i loro operatori.",
+    searchOperators: "Cerca operatori",
+    clearOperatorSearch: "Cancella ricerca operatori",
+    noMatchingOperators: "Nessun operatore corrispondente.",
     sortBy: "Ordina per",
     sortByDistance: "Distanza",
     sortByOptions: {

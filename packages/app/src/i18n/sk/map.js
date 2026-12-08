@@ -105,6 +105,9 @@ const map = {
     operatorFilterHint:
       "Prevádzkovatelia nabíjačiek na mape. Zrušte začiarknutie, aby ste skryli ich nabíjačky.",
     noOperators: "Posuňte mapu k nabíjačkám, aby ste si mohli vybrať z ich prevádzkovateľov.",
+    searchOperators: "Hľadať prevádzkovateľov",
+    clearOperatorSearch: "Vymazať vyhľadávanie prevádzkovateľov",
+    noMatchingOperators: "Žiadni zodpovedajúci prevádzkovatelia.",
     sortBy: "Zoradiť podľa",
     sortByDistance: "Vzdialenosť",
     sortByOptions: {

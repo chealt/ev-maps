@@ -105,6 +105,9 @@ const map = {
     operatorFilterHint:
       "Provozovatelé nabíječek na mapě. Zrušte zaškrtnutí, abyste skryli jejich nabíječky.",
     noOperators: "Posuňte mapu k nabíječkám, abyste si mohli vybrat z jejich provozovatelů.",
+    searchOperators: "Hledat provozovatele",
+    clearOperatorSearch: "Vymazat hledání provozovatelů",
+    noMatchingOperators: "Žádní odpovídající provozovatelé.",
     sortBy: "Seřadit podle",
     sortByDistance: "Vzdálenost",
     sortByOptions: {

@@ -227,8 +227,8 @@ const readActiveConnectorTypes = (panel) =>
     )
   );
 
-// How many of the chargers each operator has: most first, then by name, the
-// unknown operator last. The `kept` operators are listed even without
+// How many of the chargers each operator has, sorted alphabetically by name,
+// with the unknown operator last. The `kept` operators are listed even without
 // chargers, e.g. ones turned off, so they can be turned back on.
 const countOperators = (chargers, kept, available = chargers) => {
   // Every loaded charger's operator is listed, with how many of the
@@ -239,8 +239,7 @@ const countOperators = (chargers, kept, available = chargers) => {
     counts.set(operator, counts.get(operator) + 1);
   }
   return [...counts].sort(
-    ([nameA, countA], [nameB, countB]) =>
-      countB - countA || (nameA === "") - (nameB === "") || nameA.localeCompare(nameB)
+    ([nameA], [nameB]) => (nameA === "") - (nameB === "") || nameA.localeCompare(nameB)
   );
 };
 
@@ -592,6 +591,13 @@ class GoogleMapElement extends HTMLElement {
     });
     this.filterPanel?.addEventListener("click", (event) => this.handleFilterClick(event));
     this.filterPanel?.addEventListener("change", (event) => this.handleOperatorChange(event));
+    this.operatorSearchInput = this.filterPanel?.querySelector(".operator-search-input");
+    this.clearOperatorSearchButton = this.filterPanel?.querySelector(".clear-operator-search");
+    this.operatorSearchInput?.addEventListener("input", () => this.filterOperatorList());
+    this.clearOperatorSearchButton?.addEventListener("click", () => {
+      this.clearOperatorSearch();
+      this.operatorSearchInput?.focus();
+    });
     for (const button of this.querySelectorAll(".clear-filters")) {
       button.addEventListener("click", () => this.clearFilters());
     }
@@ -607,6 +613,7 @@ class GoogleMapElement extends HTMLElement {
         button.setAttribute("aria-expanded", "false");
       }
       // Operators kept in place while the dialog was open can go now.
+      this.clearOperatorSearch();
       this.listOperators(this.loaded?.chargers ?? [], this.availableChargers);
       this.flushAccountSave();
     });
@@ -986,6 +993,40 @@ class GoogleMapElement extends HTMLElement {
       );
     }
     this.showOperatorChoices();
+    this.filterOperatorList();
+  }
+
+  clearOperatorSearch() {
+    if (!this.operatorSearchInput) {
+      return;
+    }
+    this.operatorSearchInput.value = "";
+    this.filterOperatorList();
+  }
+
+  filterOperatorList() {
+    if (!this.filterPanel) {
+      return;
+    }
+    const raw = this.operatorSearchInput?.value ?? "";
+    const query = raw.trim().toLocaleLowerCase();
+    if (this.clearOperatorSearchButton) {
+      this.clearOperatorSearchButton.hidden = raw.length === 0;
+    }
+    const items = [...this.filterPanel.querySelectorAll(".operator-item")];
+    let visibleCount = 0;
+    for (const item of items) {
+      const name = item.querySelector(".operator-name")?.textContent.toLocaleLowerCase() ?? "";
+      const matches = !query || name.includes(query);
+      item.hidden = !matches;
+      if (matches) {
+        visibleCount += 1;
+      }
+    }
+    const noMatches = this.filterPanel.querySelector(".no-matching-operators");
+    if (noMatches) {
+      noMatches.hidden = items.length === 0 || visibleCount > 0;
+    }
   }
 
   // Ticks the operators that are on, and offers "Show all" while any is off.

@@ -282,10 +282,15 @@ ev-google-map {
     gap: var(--spacing-sm);
   }
 
-  .hint {
-    margin-block-start: calc(-1 * var(--spacing-sm));
+  .hint,
+  .status-hint {
     font-size: var(--font-size-sm);
     color: var(--color-text-muted);
+  }
+
+  /* A hint tucks up under the control it describes. */
+  .hint {
+    margin-block-start: calc(-1 * var(--spacing-sm));
   }
 
   .favorites-filter[aria-disabled="true"],
@@ -294,12 +299,12 @@ ev-google-map {
     cursor: not-allowed;
   }
 
-  .no-operators {
-    margin-block-start: 0;
+  .no-operators:not(:has(~ .operator-options:empty)) {
+    display: none;
+  }
 
-    &:not(:has(~ .operator-options:empty)) {
-      display: none;
-    }
+  .operator-search:has(~ .operator-options:empty) {
+    display: none;
   }
 
   .operator-options {
@@ -1686,4 +1691,9 @@ ev-google-map.picking :is(.map-controls, .map-status) {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* The page's view transitions slide the details in and out. */
+.charger-details:not([hidden]) {
+  view-transition-name: charger-details;
 }

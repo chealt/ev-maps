@@ -105,6 +105,9 @@ const map = {
     operatorFilterHint:
       "Les opérateurs des bornes sur la carte. Décoche-en un pour masquer ses bornes.",
     noOperators: "Déplace la carte vers des bornes pour choisir parmi leurs opérateurs.",
+    searchOperators: "Rechercher des opérateurs",
+    clearOperatorSearch: "Effacer la recherche d'opérateurs",
+    noMatchingOperators: "Aucun opérateur correspondant.",
     sortBy: "Trier par",
     sortByDistance: "Distance",
     sortByOptions: {

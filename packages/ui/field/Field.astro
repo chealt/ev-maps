@@ -7,40 +7,66 @@
 // The label wraps the control; with `for` (the control's ID) it doesn't,
 // so the `actions` slot can hold buttons next to it. `after` is under the
 // control, e.g. suggestions.
+import { X } from "lucide-static";
+import Button from "../button/Button.astro";
+import Icon from "../icon/Icon.astro";
 import "./Field.css";
 
 interface Props {
-  label: string;
+  label?: string;
   /** The control's ID: the label points at it instead of wrapping it. */
   for?: string;
   hint?: string;
   /** Small: the admin area's filter bars. */
   size?: "medium" | "small";
+  /** Renders an inline clear button inside the control wrapper when set. */
+  clearLabel?: string;
+  clearClass?: string;
   class?: string;
 }
 
-const { label, for: controlId, hint, size = "medium", class: className } = Astro.props;
-const Root = controlId ? "div" : "label";
+const {
+  label,
+  for: controlId,
+  hint,
+  size = "medium",
+  clearLabel,
+  clearClass,
+  class: className,
+} = Astro.props;
+const Root = !label || controlId ? "div" : "label";
 const hasActions = Astro.slots.has("actions");
 ---
 
 <Root class:list={["field", size, className]}>
-  {controlId ? (
-    <div class="field-label-row">
-      <label class="field-label" for={controlId}>
-        {label}
-      </label>
-      {hasActions && (
-        <div class="field-actions">
-          <slot name="actions" />
-        </div>
-      )}
-    </div>
-  ) : (
-    <span class="field-label">{label}</span>
-  )}
+  {label &&
+    (controlId ? (
+      <div class="field-label-row">
+        <label class="field-label" for={controlId}>
+          {label}
+        </label>
+        {hasActions && (
+          <div class="field-actions">
+            <slot name="actions" />
+          </div>
+        )}
+      </div>
+    ) : (
+      <span class="field-label">{label}</span>
+    ))}
   <span class="field-control-wrap">
     <slot />
+    {clearLabel && (
+      <Button
+        variant="ghost"
+        size="icon-only"
+        class:list={["field-clear", clearClass]}
+        aria-label={clearLabel}
+        hidden
+      >
+        <Icon icon={X} size="sm" />
+      </Button>
+    )}
   </span>
   {hint && <span class="field-hint">{hint}</span>}
   <slot name="after" />
