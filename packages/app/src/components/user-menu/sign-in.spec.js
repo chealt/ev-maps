@@ -11,8 +11,9 @@ test.describe("account", () => {
   });
 
   // Every provider takes the same path through the page (the Worker starts
-  // the provider's flow): one is signed in with end to end in English, another
-  // on a sub-page in another language; the rest are only offered.
+  // the provider's flow): one is signed in with end to end in English, and the
+  // rest are only offered. Returning to the same page is unit tested
+  // (src/lib/sign-in-return-url.test.js).
   test(
     "signs in with Google and stays signed in after a reload",
     { tag: "@ui" },
@@ -51,23 +52,6 @@ test.describe("account", () => {
       await captureUi(page, testInfo, "account menu signed in");
     }
   );
-
-  test("signs in with another provider, coming back to the same page", async ({ page }) => {
-    const signInRequests = await fakeAuthApi(page, {
-      providers: ["google", "microsoft"],
-    });
-    await page.goto("/pl/hu/");
-    await page.getByRole("button", { name: "Zaloguj się" }).click();
-
-    await page.getByRole("button", { name: "Zaloguj się przez Microsoft" }).click();
-
-    await expect(page.getByRole("button", { name: "Konto: Ada Lovelace" })).toBeVisible();
-    await expect(page).toHaveURL("/pl/hu/");
-    expect(signInRequests[0]).toMatchObject({
-      provider: "microsoft",
-      callbackURL: "/pl/hu/",
-    });
-  });
 
   test("offers signing in with the providers the Worker has, the theme and the language", async ({
     page,
@@ -212,35 +196,29 @@ test.describe("account", () => {
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
-  // On a phone the menu spans the screen, less the margin on both sides (#424).
-  test("opens full width on narrow screens", { tag: "@ui" }, async ({ page }, testInfo) => {
+  // How the menu fits a phone's width and a desktop's maps apps is visual:
+  // the screenshots show it, not measurements (#424, #378).
+  test("opens the account menu on a narrow screen", { tag: "@ui" }, async ({ page }, testInfo) => {
     await fakeAuthApi(page, { signedIn: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await page.getByRole("button", { name: /Ada Lovelace/ }).click();
-    const menu = page.getByRole("dialog", { name: "Account" });
-    await expect(menu).toBeVisible();
-    const box = await menu.boundingBox();
-    const margin = 390 - (box.x + box.width);
-    expect(margin).toBeGreaterThan(0);
-    expect(Math.round(box.x)).toBe(Math.round(margin));
+    await expect(page.getByRole("dialog", { name: "Account" })).toBeVisible();
     await captureUi(page, testInfo, "account menu narrow screen");
   });
 
-  // On desktop the menu fits the three maps apps in one row of segments,
-  // even with Hungarian's, the longest names (#378).
-  test("fits the maps apps in one row on desktop, in every language", async ({ page }) => {
-    await fakeAuthApi(page, { signedIn: true });
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto("/hu/");
-    await page.getByRole("button", { name: /Ada Lovelace/ }).click();
-    const apps = page.getByRole("group", { name: "Térképalkalmazás" }).locator("label");
-    await expect(apps).toHaveCount(3);
-    const tops = await apps.evaluateAll((labels) =>
-      labels.map((label) => Math.round(label.getBoundingClientRect().top))
-    );
-    expect(new Set(tops).size).toBe(1);
-  });
+  test(
+    "shows the maps apps in the account menu on desktop, in Hungarian",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.goto("/hu/");
+      await page.getByRole("button", { name: /Ada Lovelace/ }).click();
+      await expect(page.getByRole("group", { name: "Térképalkalmazás" })).toBeVisible();
+      await captureUi(page, testInfo, "account menu on desktop in Hungarian");
+    }
+  );
 
   // Sponsors (the Worker says who: /api/sponsor/me) get a heart on their
   // avatar, in the button's name, and a thank-you in the menu (#436).

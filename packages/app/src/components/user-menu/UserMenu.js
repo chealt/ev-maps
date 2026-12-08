@@ -3,6 +3,7 @@
 // reads on every load.
 import { message } from "../../lib/messages.js";
 import { requestFavorites } from "../../lib/favorites.js";
+import { SIGN_IN_ERROR_PARAM, returnUrl } from "../../lib/sign-in-return-url.js";
 import { requestSuggestCharger } from "../suggest-charger-dialog/SuggestChargerDialog.js";
 import { setSignedIn } from "../../lib/session.js";
 import { track } from "../../lib/usage.js";
@@ -20,9 +21,6 @@ const SIGN_IN_URL = "/api/auth/sign-in/social";
 const SIGN_OUT_URL = "/api/auth/sign-out";
 // Counts a click on a support link (packages/worker/src/support-clicks.js).
 const SUPPORT_CLICKS_URL = "/api/support-clicks";
-// Added to the page's URL when sign-in fails, so the menu can say so.
-const SIGN_IN_ERROR_PARAM = "sign-in-error";
-
 const initialsOf = (name) =>
   name
     .split(/\s+/)
@@ -37,16 +35,6 @@ const postJson = (url, body) =>
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-
-// This page, to come back to after signing in, with or without the error.
-const returnUrl = ({ failed }) => {
-  const url = new URL(window.location.href);
-  url.searchParams.delete(SIGN_IN_ERROR_PARAM);
-  if (failed) {
-    url.searchParams.set(SIGN_IN_ERROR_PARAM, "");
-  }
-  return `${url.pathname}${url.search}`;
-};
 
 class UserMenuElement extends HTMLElement {
   connectedCallback() {

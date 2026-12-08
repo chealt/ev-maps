@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterAll, describe, expect, mock, test } from "bun:test";
 import { TILE_FORMAT_VERSION } from "@ev-maps/tiles";
 
 // The tiles asked for, and the API's answer for each: full ones are a
@@ -13,6 +13,9 @@ mock.module("@ev-maps/ui/fetch-json.js", () => ({
   },
 }));
 const { fetchChargersInBounds } = await import("./chargers.js");
+
+// Undo the module mock, as the other test files share the module registry.
+afterAll(() => mock.restore());
 
 const fakeApi = (fullWhen) => {
   asked = [];

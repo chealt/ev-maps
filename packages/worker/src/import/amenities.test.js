@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  test,
+} from "bun:test";
 import { testD1 } from "../test-d1.js";
 import { upsertChargers } from "../db.js";
 
@@ -33,6 +42,8 @@ beforeEach(() => {
 afterEach(() => {
   setSystemTime();
 });
+// Undo the module mock, as the other test files share the module registry.
+afterAll(() => mock.restore());
 
 const db = () => {
   const database = testD1(

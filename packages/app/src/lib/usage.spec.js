@@ -61,6 +61,8 @@ test.describe("reporting", () => {
     expect(batches).toHaveLength(1);
   });
 
+  // Which page has which kind is unit tested (page-kind.test.js); this checks
+  // the counts the page sends, and that the admin area sends none.
   test("counts the kind of page and the page, but not the admin area", async ({ page }) => {
     const batches = await fakeUsageApi(page);
     await page.goto("/en/privacy/");
