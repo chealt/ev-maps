@@ -3,6 +3,7 @@ import {
   deleteOldErrors,
   errorReportResponse,
   fingerprintOf,
+  pruneLastRecorded,
   recordWorkerError,
 } from "@ev-maps/admin/errors.js";
 
@@ -91,6 +92,14 @@ describe("errorReportResponse", () => {
     expect(env.ADMIN_DB.runs[0].values[3]).toHaveLength(1000);
   });
 
+  test("records repeated page reports: only the Worker's are de-duplicated", async () => {
+    const env = { ADMIN_DB: fakeDb() };
+    const body = { message: "boom", stack: "Error: boom" };
+    await errorReportResponse(report(body), env, null);
+    await errorReportResponse(report(body), env, null);
+    expect(env.ADMIN_DB.runs).toHaveLength(2);
+  });
+
   test("refuses what isn't an error report", async () => {
     const env = { ADMIN_DB: fakeDb() };
     expect((await errorReportResponse(report("nope"), env, null)).status).toBe(400);
@@ -116,8 +125,29 @@ describe("recordWorkerError", () => {
     expect(env.ADMIN_DB.runs[0].values[7]).toBe("import amenities 47,19");
   });
 
+  test("records the same Worker error again after the repeat window", async () => {
+    const env = { ADMIN_DB: fakeDb() };
+    const error = new Error("Database busy");
+    setSystemTime(new Date(NOW));
+    await recordWorkerError(env, error, { context: "statuses eipa" });
+    setSystemTime(new Date(NOW + 60 * 1000));
+    await recordWorkerError(env, error, { context: "statuses eipa" });
+    expect(env.ADMIN_DB.runs).toHaveLength(2);
+  });
+
   test("does nothing without the admin database", async () => {
     await recordWorkerError({}, new Error("nowhere to go"));
+  });
+});
+
+describe("pruneLastRecorded", () => {
+  test("drops the fingerprints older than the repeat window", () => {
+    const recorded = new Map([
+      ["old", NOW - 60 * 1000],
+      ["fresh", NOW - 59 * 1000],
+    ]);
+    pruneLastRecorded(recorded, NOW);
+    expect([...recorded.keys()]).toEqual(["fresh"]);
   });
 });
 

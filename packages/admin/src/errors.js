@@ -12,8 +12,21 @@ const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const LIMITS = { name: 100, message: 1000, stack: 8000, url: 500, context: 200, userAgent: 300 };
 // The same error from one Worker instance is recorded once a minute at most.
+// Only the Worker's errors are remembered: page errors come from anyone
+// (POST /api/errors is public), so remembering them would let a client grow
+// this without bound. Entries older than the window are dropped too.
 const REPEAT_WINDOW_MS = 60 * 1000;
 const lastRecorded = new Map();
+
+// Drops the entries older than the repeat window, so the map only keeps the
+// errors seen in the last minute.
+const pruneLastRecorded = (recorded, now) => {
+  for (const [fingerprint, recordedAt] of recorded) {
+    if (now - recordedAt >= REPEAT_WINDOW_MS) {
+      recorded.delete(fingerprint);
+    }
+  }
+};
 
 const clip = (value, max) =>
   typeof value === "string" && value.length ? value.slice(0, max) : null;
@@ -58,10 +71,13 @@ const recordError = async (env, error) => {
   };
   const fingerprint = fingerprintOf(record);
   const now = Date.now();
-  if (record.source === "worker" && now - (lastRecorded.get(fingerprint) ?? 0) < REPEAT_WINDOW_MS) {
-    return;
+  if (record.source === "worker") {
+    pruneLastRecorded(lastRecorded, now);
+    if (lastRecorded.has(fingerprint)) {
+      return;
+    }
+    lastRecorded.set(fingerprint, now);
   }
-  lastRecorded.set(fingerprint, now);
   try {
     await env.ADMIN_DB.prepare(
       `INSERT INTO errors (fingerprint, source, name, message, stack, url, method, context,
@@ -171,6 +187,7 @@ export {
   errorReportResponse,
   fingerprintOf,
   jobs,
+  pruneLastRecorded,
   recordError,
   recordWorkerError,
   routes,
