@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   adminCharger,
   idParam,
+  pageParam,
   searchChargers,
   searchFilters,
   searchParam,
@@ -126,6 +127,32 @@ describe("searchChargers", () => {
     expect(await names(null, { nearby: "toilets" })).toEqual([]);
     expect(await names(null, { operator: "far" })).toEqual(["Far away"]);
     expect(await names("Reduta", { operator: "far" })).toEqual([]);
+  });
+});
+
+const NO_FILTERS = { country: null, power: null, connector: null, nearby: null, operator: null };
+
+describe("search pages", () => {
+  test("pages through the matches, a page at a time", async () => {
+    const db = await createDb();
+    const names = async (filters, page) => {
+      const data = await searchChargers(db, null, { ...NO_FILTERS, ...filters }, page, 1);
+      return [data.chargers.map(({ name }) => name), data.page, data.pages, data.total];
+    };
+    expect(await names({ country: "PL" }, 1)).toEqual([["EKOEN CH Reduta"], 1, 2, 2]);
+    expect(await names({ country: "PL" }, 2)).toEqual([["EKOEN CH Reduta"], 2, 2, 2]);
+    expect(await names({ power: "50-150" }, 1)).toEqual([["EKOEN CH Reduta"], 1, 1, 1]);
+    // Past the last page, the last.
+    expect(await names({ connector: "ccs" }, 5)).toEqual([["EKOEN CH Reduta"], 1, 1, 1]);
+    expect(await names({ operator: "nothing" }, 3)).toEqual([[], 1, 0, 0]);
+  });
+
+  test("reads ?page=, the first when not a page number", () => {
+    const page = (search) => pageParam(new URL(`https://ev-maps.test/${search}`));
+    expect(page("?page=3")).toBe(3);
+    expect(page("")).toBe(1);
+    expect(page("?page=0")).toBe(1);
+    expect(page("?page=x")).toBe(1);
   });
 });
 

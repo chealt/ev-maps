@@ -377,6 +377,17 @@
     margin-block-end: var(--spacing-md);
     font-size: var(--font-size-sm);
   }
+
+  /* Links to the previous and next page; at either end, a disabled button
+     (AdminErrors, AdminReports, AdminChargers). */
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-md);
+    margin-block-start: var(--spacing-lg);
+    font-size: var(--font-size-sm);
+  }
 }
 
 :where(.admin-page) a {
