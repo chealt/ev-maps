@@ -83,7 +83,7 @@
 }
 
 /* Wraps a control with an inline adornment such as a select chevron or
-   clear button; usable both inside .field and on its own. */
+   clear button. */
 .field-control-wrap {
   --clear-button-inset: var(--spacing-xs);
   /* icon-only button (2 × --spacing-sm padding + --icon-size-sm) and the inset on both sides */
@@ -100,9 +100,9 @@
   &:has(> .field-control:is(select, .field-select))::after {
     content: "";
     position: absolute;
-    inset-inline-end: var(--field-padding-inline, var(--spacing-md));
-    width: var(--field-chevron-size, var(--icon-size-sm));
-    height: var(--field-chevron-size, var(--icon-size-sm));
+    inset-inline-end: var(--field-padding-inline);
+    width: var(--field-chevron-size);
+    height: var(--field-chevron-size);
     background: var(--color-text-muted);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
       center / contain no-repeat;
