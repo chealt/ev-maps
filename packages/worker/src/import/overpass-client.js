@@ -9,6 +9,44 @@ const MIRROR_COOLDOWN_MS = 15 * 60 * 1000;
 const QUICK_FAILURE_MS = 5000;
 const RETRY_DELAY_MS = 2000;
 
+// The server's own message in an Overpass error document: an XHTML page
+// with "Error: runtime error: ..." in a <p>, sent with a 200 when the
+// mirror fails internally (#577).
+const errorDocumentMessage = (text) => {
+  const plain = text
+    .replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>|<head>[\s\S]*<\/head>/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  const message = plain.match(/Error:\s*(.*)/)?.[1] ?? plain;
+  return message.slice(0, 200) || "an empty answer";
+};
+
+// A 200 answer's elements, or the error it carries instead: an XHTML error
+// document (#577), or JSON with `error` and no `elements` (#576), which
+// must not pass for an empty result, or the import deletes what it
+// didn't see.
+const readAnswer = async (response) => {
+  const text = await response.text();
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { error: errorDocumentMessage(text) };
+  }
+  if (body?.error) {
+    return { error: String(body.error).slice(0, 200) };
+  }
+  if (!Array.isArray(body?.elements)) {
+    return { error: "no elements in the answer" };
+  }
+  return { elements: body.elements };
+};
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const overpassClient = ({ urls, timeoutMs, fetchImpl = fetch, now = Date.now, sleep = wait }) => {
@@ -37,7 +75,15 @@ const overpassClient = ({ urls, timeoutMs, fetchImpl = fetch, now = Date.now, sl
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (response.ok) {
-        return { elements: (await response.json()).elements ?? [] };
+        const answer = await readAnswer(response);
+        if (answer.elements) {
+          return answer;
+        }
+        return {
+          error: `${new URL(url).host}: ${answer.error}`,
+          // An internal error answered at once: likely passing, ask again.
+          quick: now() - started < QUICK_FAILURE_MS,
+        };
       }
       return {
         error: `${new URL(url).host}: ${response.status}`,
