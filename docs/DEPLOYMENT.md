@@ -46,8 +46,8 @@ hourly cheap price alert cron (`5 * * * *`, after `ev-maps` gathers prices at
 call it over RPC through a service binding (`sendSignInLink`,
 `sendPriceAlertEmail`, `canSendEmail`, in
 `packages/notifications-worker/src/index.js`). Pushes to `main` deploy it
-before the `ev-maps` Worker; pull request previews use production's. To deploy it by hand:
-`cd packages/notifications-worker && bunx wrangler deploy --env=`.
+before the `ev-maps` Worker; pull request previews use production's. To deploy it
+by hand: `cd packages/notifications-worker && bunx wrangler deploy --env=`.
 
 The Worker also serves `/api/chargers/…` and the redirect for `/`, and imports
 chargers into the `ev-maps` D1 database on a schedule (see
