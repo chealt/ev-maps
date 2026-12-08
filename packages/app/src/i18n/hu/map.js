@@ -104,6 +104,9 @@ const map = {
     operatorFilterHint:
       "A térképen lévő töltők üzemeltetői. Vedd ki a pipát, hogy elrejtsd a töltőit.",
     noOperators: "Mozgasd a térképet töltőkhöz, hogy az üzemeltetőik közül választhass.",
+    searchOperators: "Üzemeltetők keresése",
+    clearOperatorSearch: "Üzemeltetőkeresés törlése",
+    noMatchingOperators: "Nincs találat az üzemeltetők között.",
     sortBy: "Rendezés",
     sortByDistance: "Távolság",
     sortByOptions: {

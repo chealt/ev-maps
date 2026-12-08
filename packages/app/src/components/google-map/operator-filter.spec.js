@@ -71,7 +71,7 @@ test.describe("filters", () => {
     let dialog = await openFilters(page);
     const operators = dialog.getByRole("group", { name: "Operator" });
 
-    // All of them, ticked, most chargers first.
+    // All of them, ticked, sorted alphabetically with the unknown operator last.
     await expect(operators.locator(".operator-name")).toHaveText([
       "Ionity",
       "Tesla",
@@ -184,6 +184,60 @@ test.describe("filters", () => {
       await expect(operators.getByRole("checkbox", { checked: false })).toHaveCount(0);
       await expect(operators.getByRole("button", { name: "Only Tesla" })).toBeEnabled();
       await expect(page.getByRole("status")).toHaveText("4 EV chargers found");
+    }
+  );
+
+  test(
+    "sorts operators alphabetically, filters them while searching, and clears the search",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeChargersApi(page, {
+        chargers: [
+          charger(1, "Tesla North", [40.71, -74.0], "Tesla"),
+          charger(2, "Tesla South", [40.75, -73.95], "Tesla"),
+          charger(3, "Ionity Mall", [40.79, -74.02], "Ionity"),
+          charger(4, "Allego Plaza", [40.68, -74.05], "Allego"),
+          charger(5, "Mystery post", [40.66, -74.08], undefined),
+        ],
+      });
+      await page.goto("/");
+      await expect(page.getByRole("status")).toHaveText("5 EV chargers found");
+      const dialog = await openFilters(page);
+      const operators = dialog.getByRole("group", { name: "Operator" });
+
+      // Alphabetical regardless of charger count, unknown operator last.
+      await expect(operators.locator(".operator-name")).toHaveText([
+        "Allego",
+        "Ionity",
+        "Tesla",
+        "Unknown operator",
+      ]);
+
+      const search = operators.getByRole("textbox", { name: "Search operators" });
+      const clear = operators.getByRole("button", { name: "Clear operator search" });
+      await expect(clear).toBeHidden();
+
+      // Typing hides non-matching operators and reveals the clear button.
+      await search.fill("tes");
+      await expect(clear).toBeVisible();
+      await expect(operators.locator(".operator-item:visible .operator-name")).toHaveText([
+        "Tesla",
+      ]);
+      await expect(operators.getByText("No matching operators.")).toBeHidden();
+      await captureUi(page, testInfo, "searching operators");
+
+      // A query with no matches hides all items and shows the empty message.
+      await search.fill("nonexistent");
+      await expect(operators.locator(".operator-item:visible")).toHaveCount(0);
+      await expect(operators.getByText("No matching operators.")).toBeVisible();
+
+      // Clicking the clear button restores the full list and keeps focus in the field.
+      await clear.click();
+      await expect(search).toHaveValue("");
+      await expect(search).toBeFocused();
+      await expect(clear).toBeHidden();
+      await expect(operators.getByText("No matching operators.")).toBeHidden();
+      await expect(operators.locator(".operator-item:visible")).toHaveCount(4);
     }
   );
 });

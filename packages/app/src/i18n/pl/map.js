@@ -103,6 +103,9 @@ const map = {
     onlyOperator: "Tylko",
     operatorFilterHint: "Operatorzy stacji na mapie. Odznacz operatora, aby ukryć jego stacje.",
     noOperators: "Przesuń mapę do stacji ładowania, aby wybrać ich operatorów.",
+    searchOperators: "Szukaj operatorów",
+    clearOperatorSearch: "Wyczyść wyszukiwanie operatorów",
+    noMatchingOperators: "Brak pasujących operatorów.",
     sortBy: "Sortuj według",
     sortByDistance: "Odległość",
     sortByOptions: {

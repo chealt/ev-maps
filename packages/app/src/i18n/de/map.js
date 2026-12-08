@@ -105,6 +105,9 @@ const map = {
     operatorFilterHint:
       "Betreiber der Ladestationen auf der Karte. Entferne ein Häkchen, um ihre Ladestationen auszublenden.",
     noOperators: "Verschiebe die Karte zu Ladestationen, um zwischen ihren Betreibern zu wählen.",
+    searchOperators: "Betreiber suchen",
+    clearOperatorSearch: "Betreibersuche löschen",
+    noMatchingOperators: "Keine passenden Betreiber.",
     sortBy: "Sortieren nach",
     sortByDistance: "Entfernung",
     sortByOptions: {

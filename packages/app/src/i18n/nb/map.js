@@ -104,6 +104,9 @@ const map = {
     operatorFilterHint:
       "Operatørene til ladestasjonene på kartet. Fjern haken for å skjule ladestasjonene deres.",
     noOperators: "Flytt kartet til ladestasjoner for å velge mellom operatørene deres.",
+    searchOperators: "Søk etter operatører",
+    clearOperatorSearch: "Tøm operatørsøk",
+    noMatchingOperators: "Ingen samsvarende operatører.",
     sortBy: "Sorter etter",
     sortByDistance: "Avstand",
     sortByOptions: {

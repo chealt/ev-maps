@@ -105,6 +105,9 @@ const map = {
     operatorFilterHint:
       "Operadores dos carregadores no mapa. Desmarque um para ocultar os respetivos carregadores.",
     noOperators: "Mova o mapa para junto de carregadores para escolher entre os seus operadores.",
+    searchOperators: "Pesquisar operadores",
+    clearOperatorSearch: "Limpar pesquisa de operadores",
+    noMatchingOperators: "Nenhum operador correspondente.",
     sortBy: "Ordenar por",
     sortByDistance: "Distância",
     sortByOptions: {

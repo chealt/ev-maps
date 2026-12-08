@@ -103,6 +103,9 @@ const map = {
     onlyOperator: "Only",
     operatorFilterHint: "Operators of the chargers on the map. Untick one to hide its chargers.",
     noOperators: "Move the map to chargers to choose between their operators.",
+    searchOperators: "Search operators",
+    clearOperatorSearch: "Clear operator search",
+    noMatchingOperators: "No matching operators.",
     sortBy: "Sort by",
     sortByDistance: "Distance",
     sortByOptions: {
