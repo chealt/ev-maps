@@ -99,6 +99,36 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/en\/admin\/chargers\/$/);
   });
 
+  test("pages through many matches", { tag: "@ui" }, async ({ page }, testInfo) => {
+    // 120 matches, 50 to a page, as the Worker's searchChargers (#582).
+    await fakePageData(page, CHARGERS_PAGE, (url) => {
+      const number = Number(url.searchParams.get("page") ?? 1);
+      return {
+        data: {
+          query: "EKOEN",
+          filters: {},
+          countries: ["PL"],
+          chargers: [{ ...CHARGERS[0], name: `EKOEN page ${number}` }],
+          total: 120,
+          page: number,
+          pages: 3,
+        },
+      };
+    });
+    await page.goto("/en/admin/chargers/?q=EKOEN");
+    await expect(page.getByText("Chargers matching “EKOEN”: 120")).toBeVisible();
+    const pager = page.getByRole("navigation", { name: "Pages" });
+    await expect(pager).toContainText("Page 1 of 3");
+    await captureUi(page, testInfo, "admin paging through the chargers");
+
+    await pager.getByRole("link", { name: "Next" }).click();
+    await expect(page).toHaveURL(/\?q=EKOEN&page=2$/);
+    await expect(page.getByRole("link", { name: "EKOEN page 2" })).toBeVisible();
+    await pager.getByRole("link", { name: "Previous" }).click();
+    await expect(page).toHaveURL(/\?q=EKOEN$/);
+    await expect(page.getByRole("link", { name: "EKOEN page 1" })).toBeVisible();
+  });
+
   test("says when no charger matches", async ({ page }) => {
     await fakePageData(page, CHARGERS_PAGE, pageData);
     await page.goto("/en/admin/chargers/?q=nothing");

@@ -11,12 +11,14 @@ import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
 import { countryOptions } from "../country-options.js";
+import "./AdminChargers.css";
 
 // Rendered on the server: the Chargers admin's search (#534, #544), ?q=,
 // the chargers whose ID is it or whose name, operator or address has it,
 // and the filters (country, charging power, connectors, places nearby,
 // operator), merged as the map shows them
-// (packages/worker/src/charger-admin.js). Each opens its page.
+// (packages/worker/src/charger-admin.js), a page at a time (#582). Each
+// opens its page.
 interface Option {
   value: string;
   label: string;
@@ -47,13 +49,26 @@ const filtering = Boolean(
   filters.country || filters.power || filters.connector || filters.nearby || filters.operator
 );
 const searched = Boolean(query || filtering);
+const total: number = data?.total ?? chargers.length;
+
+// A link to another page of the search: its ?q= and filters, and ?page=
+// after the first.
+const pageUrl = (number: number) => {
+  const params = new URLSearchParams(Astro.url.search);
+  params.delete("page");
+  if (number > 1) {
+    params.set("page", String(number));
+  }
+  const search = params.toString();
+  return search ? `?${search}` : Astro.url.pathname;
+};
 
 const summary = failed
   ? messages.adminChargersNotLoaded
   : query
-    ? formatMessage(lang, messages.adminChargersFound, { count: chargers.length, query })
+    ? formatMessage(lang, messages.adminChargersFound, { count: total, query })
     : filtering
-      ? formatMessage(lang, messages.adminPriceChartSummary, { count: chargers.length })
+      ? formatMessage(lang, messages.adminPriceChartSummary, { count: total })
       : messages.adminChargersHint;
 const selects = [
   { name: "power", label: page.chargingPower, options: powerOptions },
@@ -151,6 +166,31 @@ const selects = [
           ))}
         </tbody>
       </Table>
+    )}
+    {data?.pages > 1 && (
+      <nav class="pager" aria-label={page.adminPages}>
+        {data.page > 1 ? (
+          <Button variant="secondary" size="small" href={pageUrl(data.page - 1)}>
+            {page.adminPreviousPage}
+          </Button>
+        ) : (
+          <Button variant="secondary" size="small" disabled>
+            {page.adminPreviousPage}
+          </Button>
+        )}
+        <span>
+          {formatMessage(lang, messages.adminPageOf, { page: data.page, pages: data.pages })}
+        </span>
+        {data.page < data.pages ? (
+          <Button variant="secondary" size="small" href={pageUrl(data.page + 1)}>
+            {page.adminNextPage}
+          </Button>
+        ) : (
+          <Button variant="secondary" size="small" disabled>
+            {page.adminNextPage}
+          </Button>
+        )}
+      </nav>
     )}
     {data && searched && chargers.length === 0 && (
       <EmptyState class="empty">

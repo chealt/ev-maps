@@ -8,7 +8,7 @@
 //   the filters (#534, #544): &country= (an ISO 3166-1 alpha-2 code),
 //   &power= (a charging power range), &connector= (a connector group),
 //   &nearby= (a kind of place next to it) and &operator= (in its operator
-//   or name)
+//   or name), a page of them at a time, &page= (#582)
 // - GET /api/admin/chargers/charger?id=eipa:1: a charger and its data
 //
 // The admin pages /{lang}/admin/chargers/ and /{lang}/admin/chargers/charger/
@@ -24,10 +24,11 @@ import { CONNECTOR_GROUPS, POWER_RANGES, connectorTypes } from "./price-spread.j
 
 const ADMIN_CHARGERS_PATH = "/api/admin/chargers";
 const ADMIN_CHARGER_PATH = "/api/admin/chargers/charger";
-const MAX_MATCHES = 50;
+// The chargers on a page of the search.
+const PAGE_SIZE = 50;
 const MAX_QUERY = 200;
-// The rows a filtered search looks through for its matches: the connector
-// filter is applied to them, as the connectors are JSON.
+// The rows a search with the connector filter looks through for its
+// matches: the filter is applied to them, as the connectors are JSON.
 const MAX_CANDIDATES = 1000;
 
 const json = (data) =>
@@ -120,40 +121,75 @@ const countriesOf = async (db) => {
 };
 
 // The chargers matching `query` and the filters, merged: each merged charger
-// once, under its best record's ID. Searching scans the chargers' names, an
-// admin's search.
-const searchChargers = async (db, query, filters = NO_FILTERS) => {
+// once on a page, under its best record's ID, a page of PAGE_SIZE rows at a
+// time (#582). The total counts the rows, so a duplicate pair counts twice;
+// a pair split by a page's end shows on both. Searching scans the chargers'
+// names, an admin's search.
+const searchChargers = async (db, query, filters = NO_FILTERS, page = 1, pageSize = PAGE_SIZE) => {
   const filtering = Object.values(filters).some(Boolean);
   if (!query && !filtering) {
-    return { query: null, filters, countries: await countriesOf(db), chargers: [] };
+    return {
+      query: null,
+      filters,
+      countries: await countriesOf(db),
+      chargers: [],
+      total: 0,
+      page: 1,
+      pages: 0,
+    };
   }
   const { where, params } = conditionsOf(query, filters);
-  const [countries, { results }] = await Promise.all([
-    countriesOf(db),
-    db
-      .prepare(
-        `SELECT source, source_id, connectors FROM chargers WHERE ${where}
-         ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id LIMIT ?`
-      )
-      .bind(...params, query ?? "", filters.connector ? MAX_CANDIDATES : MAX_MATCHES)
-      .all(),
-  ]);
-  const types = filters.connector && CONNECTOR_GROUPS[filters.connector];
-  const ids = results
-    .filter((row) => !types || connectorTypes(row.connectors).some((type) => types.includes(type)))
-    .slice(0, MAX_MATCHES)
-    .map((row) => `${row.source}:${row.source_id}`);
-  const merged = await mergedChargers(db, ids);
+  const order = `ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id`;
+  const idOf = (row) => `${row.source}:${row.source_id}`;
+  let total;
+  let pageIds;
+  const countries = countriesOf(db);
+  if (filters.connector) {
+    const { results } = await db
+      .prepare(`SELECT source, source_id, connectors FROM chargers WHERE ${where} ${order} LIMIT ?`)
+      .bind(...params, query ?? "", MAX_CANDIDATES)
+      .all();
+    const types = CONNECTOR_GROUPS[filters.connector];
+    const ids = results
+      .filter((row) => connectorTypes(row.connectors).some((type) => types.includes(type)))
+      .map(idOf);
+    total = ids.length;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    page = Math.min(page, pages);
+    pageIds = ids.slice((page - 1) * pageSize, page * pageSize);
+  } else {
+    const count = await db
+      .prepare(`SELECT COUNT(*) AS total FROM chargers WHERE ${where}`)
+      .bind(...params)
+      .first();
+    total = count?.total ?? 0;
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    page = Math.min(page, pages);
+    const { results } = await db
+      .prepare(`SELECT source, source_id FROM chargers WHERE ${where} ${order} LIMIT ? OFFSET ?`)
+      .bind(...params, query ?? "", pageSize, (page - 1) * pageSize)
+      .all();
+    pageIds = results.map(idOf);
+  }
+  const merged = await mergedChargers(db, pageIds);
   const seen = new Set();
   const chargers = [];
-  for (const id of ids) {
+  for (const id of pageIds) {
     const charger = merged.get(id);
     if (charger && !seen.has(charger.id)) {
       seen.add(charger.id);
       chargers.push(summaryOf(charger));
     }
   }
-  return { query, filters, countries, chargers };
+  return {
+    query,
+    filters,
+    countries: await countries,
+    chargers,
+    total,
+    page,
+    pages: Math.ceil(total / pageSize),
+  };
 };
 
 // The price history of the first of the IDs with one (only some sources
@@ -198,6 +234,12 @@ const adminCharger = async (db, id, now = Date.now()) => {
 // The search's ?q=.
 const searchParam = (url) => url.searchParams.get("q")?.trim().slice(0, MAX_QUERY) || null;
 
+// The search's ?page=: a page number, the first when not one.
+const pageParam = (url) => {
+  const page = Number.parseInt(url.searchParams.get("page") ?? "", 10);
+  return Number.isInteger(page) && page > 0 ? page : 1;
+};
+
 // The charger page's ?id=: a charger ID.
 const idParam = (url) => {
   const id = url.searchParams.get("id")?.trim();
@@ -212,7 +254,7 @@ const routes = [
     admin: true,
     matches: (request, url) => request.method === "GET" && url.pathname === ADMIN_CHARGERS_PATH,
     handle: async ({ env, url }) =>
-      json(await searchChargers(env.DB, searchParam(url), searchFilters(url))),
+      json(await searchChargers(env.DB, searchParam(url), searchFilters(url), pageParam(url))),
   },
   {
     name: "admin-charger",
@@ -224,4 +266,4 @@ const routes = [
   },
 ];
 
-export { adminCharger, idParam, routes, searchChargers, searchFilters, searchParam };
+export { adminCharger, idParam, pageParam, routes, searchChargers, searchFilters, searchParam };
