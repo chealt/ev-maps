@@ -11,7 +11,7 @@
 // scripts/vapid-keys.js, see docs/DEPLOYMENT.md). Without them, push isn't
 // offered (GET /api/price-alerts's pushKey is null) and nothing is sent.
 
-import { PRICE_ALERT_MESSAGES, fill } from "./email.js";
+import { PRICE_ALERT_MESSAGES, fill } from "@ev-maps/email-worker/email";
 
 const SUBSCRIPTIONS_PATH = "/api/push-subscriptions";
 const MAX_BODY_BYTES = 2 * 1024;

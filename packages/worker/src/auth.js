@@ -9,7 +9,7 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
 import { appleClientSecret, hasAppleCredentials } from "./apple-client-secret.js";
-import { canSendEmail, sendSignInLink } from "./email.js";
+import { canSendEmail, sendSignInLink } from "@ev-maps/email-worker/email";
 import { countEvent } from "./admin-area.js";
 
 const AUTH_PATH = "/api/auth";

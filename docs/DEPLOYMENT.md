@@ -38,6 +38,15 @@ through a Wrangler remote binding (`packages/worker/wrangler.export.toml`,
 which is never deployed), so the token needs
 **Workers Scripts: Edit** (in the Workers template) as well as D1.
 
+The emails (sign-in links, price alerts) are sent by a second Worker,
+`ev-maps-email` (`packages/email-worker`), which holds the Resend key. It has
+no address (`workers_dev = false`, no routes): other Workers call it over RPC
+through a service binding (`sendSignInLink`, `sendPriceAlertEmail`,
+`canSendEmail`, in `packages/email-worker/src/index.js`). Pushes to `main`
+deploy it before the `ev-maps` Worker; pull request previews use
+production's. To deploy it by hand:
+`cd packages/email-worker && bunx wrangler deploy --env=`.
+
 The Worker also serves `/api/chargers/…` and the redirect for `/`, and imports
 chargers into the `ev-maps` D1 database on a schedule (see
 [Architecture](ARCHITECTURE.md)). Pushes to `main` apply new database
@@ -287,10 +296,14 @@ signed in for the rest of the API.
 
 1. In Resend, add and verify the domain `chealt.com` (it gives the DNS records
    to add in Cloudflare).
-2. Create an API key with **Sending access**, and set it as the Worker's
-   secret: `bunx wrangler secret put RESEND_API_KEY`.
-3. The sender is `EMAIL_FROM` in `wrangler.toml` (`EV Maps
-   <sign-in@chealt.com>`).
+2. Create an API key with **Sending access**, and set it as the email
+   Worker's secret:
+   `cd packages/email-worker && bunx wrangler secret put RESEND_API_KEY`.
+   Until the `ev-maps` Worker sends through it, set it on that Worker too
+   (`packages/worker`).
+3. The sender is `EMAIL_FROM` in `packages/email-worker/wrangler.toml` (`EV
+   Maps <sign-in@chealt.com>`), and in `packages/worker/wrangler.toml` until
+   then.
 
 Without `RESEND_API_KEY` the Worker doesn't offer email sign-in, except
 locally, where it logs the link instead (`bun run dev`'s output). Passkeys need

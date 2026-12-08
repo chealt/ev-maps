@@ -20,7 +20,7 @@
 // src/live-status.js).
 
 import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
-import { sendPriceAlertEmail } from "./email.js";
+import { sendPriceAlertEmail } from "@ev-maps/email-worker/email";
 import { withMergedNames } from "./merged-chargers.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { isMonthlySponsor } from "./sponsor-status.js";
