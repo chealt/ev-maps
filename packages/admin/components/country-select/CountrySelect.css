@@ -1,16 +1,14 @@
 .country-select {
-  position: relative;
+  --listbox-offset: var(--spacing-2xs);
+  --listbox-padding: var(--spacing-2xs);
+  --listbox-option-padding: var(--spacing-xs) var(--spacing-sm);
 
-  .options {
-    margin-block-start: var(--spacing-2xs);
-    padding: var(--spacing-2xs);
-  }
+  position: relative;
 
   .option {
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-sm);
     font-size: var(--font-size-sm);
     white-space: nowrap;
 

@@ -39,7 +39,7 @@
   }
 
   /* A select's chevron, in the text's muted color. */
-  .field-control-wrap:has(> select.field-control, > .field-control.field-select)::after {
+  .field-control-wrap:has(> .field-control:is(select, .field-select))::after {
     content: "";
     position: absolute;
     inset-inline-end: var(--field-padding-inline);

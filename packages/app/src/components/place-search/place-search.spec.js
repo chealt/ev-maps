@@ -25,6 +25,8 @@ test.describe("routes", () => {
       await expect(showButton).toBeDisabled();
 
       await dialog.getByRole("combobox", { name: "Search" }).fill("Buda");
+      await expect(dialog.getByRole("option", { name: "Budapest, Hungary" })).toBeVisible();
+      await captureUi(page, testInfo, "place suggestions dropdown");
       await dialog.getByRole("option", { name: "Budapest, Hungary" }).click();
       await expect(showButton).toBeEnabled();
       await captureUi(page, testInfo, "search dialog");
