@@ -390,7 +390,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           </Button>
         </div>
         <p class="hint">{page.operatorFilterHint}</p>
-        <p class="hint no-operators">{page.noOperators}</p>
+        <p class="status-hint no-operators">{page.noOperators}</p>
         <Field
           class="operator-search"
           clearLabel={page.clearOperatorSearch}
@@ -404,7 +404,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
             placeholder={page.searchOperators}
           />
         </Field>
-        <p class="hint no-matching-operators" hidden>
+        <p class="status-hint no-matching-operators" hidden>
           {page.noMatchingOperators}
         </p>
         <!-- The operators of the chargers on the map, from the template below. -->

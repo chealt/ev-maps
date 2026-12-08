@@ -285,10 +285,6 @@ img {
   view-transition-name: dialog;
 }
 
-.charger-details:not([hidden]) {
-  view-transition-name: charger-details;
-}
-
 ::view-transition-new(dialog) {
   animation: dialog-rise-in var(--transition-base) both;
 }
