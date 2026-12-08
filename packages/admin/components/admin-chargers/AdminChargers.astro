@@ -10,11 +10,11 @@ import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
 
-// Rendered on the server: the Chargers admin's search (#534), ?q=, the
-// chargers whose ID is it or whose name, operator or address has it, and
-// the map's filters (charging power, connectors, places nearby, operator),
-// merged as the map shows them (packages/worker/src/charger-admin.js). Each
-// opens its page.
+// Rendered on the server: the Chargers admin's search (#534, #544), ?q=,
+// the chargers whose ID is it or whose name, operator or address has it,
+// and the filters (country, charging power, connectors, places nearby,
+// operator), merged as the map shows them
+// (packages/worker/src/charger-admin.js). Each opens its page.
 interface Option {
   value: string;
   label: string;
@@ -40,7 +40,10 @@ const { data, failed } = Astro.props.pageData;
 const chargers: any[] = data?.chargers ?? [];
 const query: string = data?.query ?? Astro.url.searchParams.get("q") ?? "";
 const filters = data?.filters ?? {};
-const filtering = Boolean(filters.power || filters.connector || filters.nearby || filters.operator);
+const countries: string[] = data?.countries ?? [];
+const filtering = Boolean(
+  filters.country || filters.power || filters.connector || filters.nearby || filters.operator
+);
 const searched = Boolean(query || filtering);
 
 const summary = failed
@@ -51,6 +54,11 @@ const summary = failed
       ? formatMessage(lang, messages.adminPriceChartSummary, { count: chargers.length })
       : messages.adminChargersHint;
 const selects = [
+  {
+    name: "country",
+    label: page.adminCountryLabel,
+    options: countries.map((country) => ({ value: country, label: country })),
+  },
   { name: "power", label: page.chargingPower, options: powerOptions },
   { name: "connector", label: page.connectors, options: connectorOptions },
   { name: "nearby", label: page.nearby, options: nearbyOptions },
