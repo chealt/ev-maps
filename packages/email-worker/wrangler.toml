@@ -1,8 +1,9 @@
 # The ev-maps-email Worker: sends the sign-in link and cheap price alert
 # emails with Resend (src/email.js), for other Workers over RPC
-# (src/index.js). It has no address of its own: only service bindings reach
-# it, so it holds the RESEND_API_KEY secret (docs/DEPLOYMENT.md) and nothing
-# else does.
+# (src/index.js), and runs the hourly cheap price alert cron
+# (src/price-alerts.js). It has no address of its own: only service bindings
+# reach it, so it holds the RESEND_API_KEY secret (docs/DEPLOYMENT.md) and
+# nothing else does.
 #
 # The top level is production; [env.local] is local development. CI deploys
 # it before the ev-maps Worker; to deploy by hand:
@@ -18,6 +19,22 @@ preview_urls = false
 [vars]
 # The sender; RESEND_API_KEY is a Worker secret.
 EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
+# Users with a verified email at this domain have no price alert limit.
+ADMIN_EMAIL_DOMAIN = "chealt.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ev-maps"
+database_id = "b1dd75de-35c9-46f3-b2f8-14ba0463f7c4"
+
+[[d1_databases]]
+binding = "ADMIN_DB"
+database_name = "ev-maps-admin"
+database_id = "3b2fee8f-80a5-451a-9a7e-2c4355852ac5"
+
+# Hourly, after the ev-maps Worker gathers prices at :00.
+[triggers]
+crons = ["5 * * * *"]
 
 [observability]
 enabled = true
@@ -29,3 +46,14 @@ workers_dev = false
 
 [env.local.vars]
 EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
+ADMIN_EMAIL_DOMAIN = "chealt.com"
+
+[[env.local.d1_databases]]
+binding = "DB"
+database_name = "ev-maps"
+database_id = "b1dd75de-35c9-46f3-b2f8-14ba0463f7c4"
+
+[[env.local.d1_databases]]
+binding = "ADMIN_DB"
+database_name = "ev-maps-admin"
+database_id = "3b2fee8f-80a5-451a-9a7e-2c4355852ac5"

@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { testD1 } from "./test-d1.js";
-import {
-  isCheap,
-  listAdminPriceAlerts,
-  notifyCheapPrices,
-  priceAlertsResponse,
-} from "./price-alerts.js";
+import { listAdminPriceAlerts, priceAlertsResponse } from "./price-alerts.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const HOUR = Date.UTC(2026, 10, 25, 12);
@@ -35,23 +30,6 @@ const monthlySponsor = (env, userId) =>
        VALUES ('github-sponsors', ?, '2026-01-01T00:00:00Z', 1, ?)`
     )
     .run(`p-${userId}`, userId);
-
-// A charger at 3 for 10 days, then at `now` from `HOUR`.
-const prices = (env, chargerId, now) => {
-  env.DB.sqlite
-    .query("INSERT INTO charger_prices VALUES (?, ?, ?), (?, ?, ?), (?, ?, ?)")
-    .run(
-      chargerId,
-      HOUR - 240 * HOUR_MS,
-      3,
-      chargerId,
-      HOUR - 100 * HOUR_MS,
-      2,
-      chargerId,
-      HOUR,
-      now
-    );
-};
 
 const call = (env, method, path, body, userId = "u-ada") =>
   priceAlertsResponse(
@@ -135,115 +113,6 @@ describe("price alerts API", () => {
   test("refuses chargers without live prices", async () => {
     const env = environment();
     expect((await call(env, "PUT", "/api/price-alerts/ocm:1", {})).status).toBe(400);
-  });
-});
-
-describe("isCheap", () => {
-  test("close to the lowest of a range, never a steady price", () => {
-    expect(isCheap({ current: 2.05, min: 2, max: 3 })).toBe(true);
-    expect(isCheap({ current: 2.5, min: 2, max: 3 })).toBe(false);
-    expect(isCheap({ current: 2, min: 2, max: 2 })).toBe(false);
-    expect(isCheap({ current: null, min: 2, max: 3 })).toBe(false);
-    expect(isCheap(null)).toBe(false);
-  });
-});
-
-describe("notifyCheapPrices", () => {
-  const sender = () => {
-    const sent = [];
-    const send = async (env, email) => {
-      sent.push(email);
-    };
-    return { sent, send: { email: send, push: send } };
-  };
-
-  test("emails the alerts of cheap chargers, once a day", async () => {
-    const env = environment();
-    prices(env, "eipa:1", 2);
-    prices(env, "eipa:2", 3);
-    await call(env, "PUT", "/api/price-alerts/eipa:1", { chargerName: "Rondo", lang: "en" });
-    await call(env, "PUT", "/api/price-alerts/eipa:2", {}, "u-bob");
-    const { sent, send } = sender();
-    expect(await notifyCheapPrices(env, HOUR, send)).toBe(1);
-    expect(sent).toEqual([
-      {
-        email: "ada@example.com",
-        userId: "u-ada",
-        lang: "en",
-        charger: "Rondo",
-        price: "2.00 PLN/kWh",
-        min: "2.00 PLN/kWh",
-        url: "https://ev.chealt.com/en/",
-      },
-    ]);
-    expect(await notifyCheapPrices(env, HOUR, send)).toBe(0);
-  });
-
-  test("sends a user at most their daily limit", async () => {
-    const env = environment();
-    monthlySponsor(env, "u-ada");
-    for (const id of ["eipa:1", "eipa:2", "eipa:3"]) {
-      prices(env, id, 2);
-      await call(env, "PUT", `/api/price-alerts/${id}`, {});
-    }
-    const { send } = sender();
-    expect(await notifyCheapPrices(env, HOUR, send)).toBe(3);
-    // Without the sponsorship, one a day: the next day sends one of three.
-    env.DB.sqlite.exec("DELETE FROM sponsorships");
-    env.DB.sqlite.exec(`UPDATE charger_price_runs SET recorded_at = ${HOUR + 24 * HOUR_MS}`);
-    expect(await notifyCheapPrices(env, HOUR + 24 * HOUR_MS, send)).toBe(1);
-  });
-
-  test("sends every alert of a user at the admin email domain", async () => {
-    const env = { ...environment(), ADMIN_EMAIL_DOMAIN: "chealt.com" };
-    env.DB.sqlite.exec(`INSERT INTO "user" VALUES ('u-ceo', 'C', 'ceo@chealt.com', 1, NULL, 0, 0)`);
-    for (const id of ["eipa:1", "eipa:2", "eipa:3"]) {
-      prices(env, id, 2);
-      await call(env, "PUT", `/api/price-alerts/${id}`, {}, "u-ceo");
-    }
-    const { send } = sender();
-    expect(await notifyCheapPrices(env, HOUR, send)).toBe(3);
-  });
-
-  test("pushes push alerts, and tries again when no device got it", async () => {
-    const env = environment();
-    prices(env, "eipa:1", 2);
-    await call(env, "PUT", "/api/price-alerts/eipa:1", { channel: "push" });
-    const pushed = [];
-    let delivered = false;
-    const push = async (env, alert) => {
-      pushed.push(alert.userId);
-      return delivered;
-    };
-    expect(await notifyCheapPrices(env, HOUR, { push })).toBe(0);
-    delivered = true;
-    expect(await notifyCheapPrices(env, HOUR, { push })).toBe(1);
-    expect(pushed).toEqual(["u-ada", "u-ada"]);
-  });
-
-  test("sends email alerts through the env.EMAIL binding by default", async () => {
-    const sent = [];
-    const env = {
-      ...environment(),
-      EMAIL: {
-        sendPriceAlertEmail: async (payload) => {
-          sent.push(payload);
-        },
-      },
-    };
-    prices(env, "eipa:1", 2);
-    await call(env, "PUT", "/api/price-alerts/eipa:1", { chargerName: "Rondo", lang: "en" });
-    expect(await notifyCheapPrices(env, HOUR)).toBe(1);
-    expect(sent).toEqual([
-      {
-        email: "ada@example.com",
-        lang: "en",
-        charger: "Rondo",
-        price: "2.00 PLN/kWh",
-        min: "2.00 PLN/kWh",
-        url: "https://ev.chealt.com/en/",
-      },
-    ]);
   });
 });
 
