@@ -83,7 +83,8 @@ test.describe("admin", () => {
       await expect(chart.locator("circle")).toHaveCount(72);
 
       const filters = page.getByRole("form", { name: "Filter the chargers" });
-      await filters.getByLabel("Country").selectOption("PL");
+      await filters.getByRole("combobox", { name: "Country" }).fill("Pol");
+      await filters.getByRole("option", { name: /Poland/ }).click();
       await filters.getByLabel("Charging power").selectOption("150-300");
       await filters.getByLabel("Connectors").selectOption("ccs");
       await filters.getByLabel("Spread by").selectOption("week");

@@ -6,6 +6,7 @@ import Card from "@ev-maps/ui/Card.astro";
 import Field from "@ev-maps/ui/Field.astro";
 import Icon from "@ev-maps/ui/Icon.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
+import CountrySelect from "../country-select/CountrySelect.astro";
 import "./AdminErrors.css";
 
 // Rendered on the server: the error groups, or with ?error={fingerprint} one
@@ -175,16 +176,14 @@ const occurrenceFacts = (occurrence: any) => [
               ))}
             </select>
           </Field>
-          <Field label={page.adminCountryLabel} size="small">
-            <select class="field-control" name="country">
-              <option value="">{page.adminFilterAll}</option>
-              {facets.countries.map((country: string) => (
-                <option value={country} selected={filters.country === country}>
-                  {country}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <CountrySelect
+            id="admin-errors-country"
+            label={page.adminCountryLabel}
+            allLabel={page.adminFilterAll}
+            countries={facets.countries}
+            value={filters.country}
+            lang={lang}
+          />
           <Field label={page.adminFilterSearch} size="small" class="search">
             <input type="search" class="field-control" name="q" value={filters.q ?? ""} />
           </Field>

@@ -3,6 +3,7 @@ import Button from "@ev-maps/ui/Button.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Field from "@ev-maps/ui/Field.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
+import CountrySelect from "../country-select/CountrySelect.astro";
 import "./AdminPriceChart.css";
 
 // Rendered on the server: the spread of the prices of the chargers that
@@ -96,16 +97,14 @@ const summary = failed
       {page.adminPriceChart}
     </h2>
     <form class="filters" method="get" aria-label={page.adminPriceChartFilters}>
-      <Field label={page.adminCountryLabel} size="small">
-        <select class="field-control" name="country">
-          <option value="">{page.adminFilterAll}</option>
-          {(data?.countries ?? []).map((country: string) => (
-            <option value={country} selected={filters.country === country}>
-              {country}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <CountrySelect
+        id="admin-price-chart-country"
+        label={page.adminCountryLabel}
+        allLabel={page.adminFilterAll}
+        countries={data?.countries ?? []}
+        value={filters.country}
+        lang={lang}
+      />
       <Field label={page.chargingPower} size="small">
         <select class="field-control" name="power">
           <option value="">{page.adminFilterAll}</option>
