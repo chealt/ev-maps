@@ -150,11 +150,13 @@ const selects = [
           {chargers.map((charger) => (
             <tr>
               <th scope="row">
-                <a href={chargerPageUrl(lang, charger.id)}>{charger.name ?? charger.id}</a>
+                <a href={chargerPageUrl(lang, charger.id)}>
+                  {charger.name ?? page.adminChargerUnnamed}
+                </a>
                 <span class="charger-id">{charger.ids.join(", ")}</span>
               </th>
               <td>{charger.operator ?? "–"}</td>
-              <td>{charger.address ?? "–"}</td>
+              <td>{charger.address || "–"}</td>
               <td>
                 <BadgeList as="span">
                   {charger.sources.map((source: string) => (

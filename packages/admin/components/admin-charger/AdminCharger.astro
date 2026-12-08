@@ -50,6 +50,15 @@ const labels: Record<string, string> = {
   alerts: page.adminChargerTabAlerts,
 };
 const number = (value: number) => new Intl.NumberFormat(lang).format(value);
+// "Type 2 22 kW × 2": a connector's type, power and how many.
+const connectorText = (connector: { type: string; powerKw?: number; quantity?: number }) =>
+  [
+    values.connectors?.[connector.type] ?? connector.type,
+    connector.powerKw && `${number(connector.powerKw)} kW`,
+    connector.quantity && `× ${number(connector.quantity)}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 const mapUrl = (location: { lat: number; lng: number }) =>
   `https://www.openstreetmap.org/?mlat=${location.lat}&mlon=${location.lng}#map=19/${location.lat}/${location.lng}`;
 ---
@@ -63,7 +72,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
       {page.adminChargersBack}
     </a>
     <h2 class="section-title" id="admin-charger-title">
-      {charger?.name ?? chargerId ?? page.adminChargers}
+      {charger ? (charger.name ?? page.adminChargerUnnamed) : (chargerId ?? page.adminChargers)}
     </h2>
 
     {failed && (
@@ -115,6 +124,30 @@ const mapUrl = (location: { lat: number; lng: number }) =>
           <div>
             <dt class="fact-label">{page.adminChargerPower}</dt>
             <dd class="fact-value">{`${number(charger.maxPowerKw)} kW`}</dd>
+          </div>
+        )}
+        {charger.numberOfPoints && (
+          <div>
+            <dt class="fact-label">{page.adminChargerPoints}</dt>
+            <dd class="fact-value">{number(charger.numberOfPoints)}</dd>
+          </div>
+        )}
+        {charger.connectors?.length > 0 && (
+          <div>
+            <dt class="fact-label">{page.adminChargerConnectors}</dt>
+            <dd class="fact-value">{charger.connectors.map(connectorText).join(", ")}</dd>
+          </div>
+        )}
+        {charger.access && (
+          <div>
+            <dt class="fact-label">{page.adminChargerAccess}</dt>
+            <dd class="fact-value">{values.access?.[charger.access] ?? charger.access}</dd>
+          </div>
+        )}
+        {(charger.free || charger.usageCost) && (
+          <div>
+            <dt class="fact-label">{page.adminChargerCost}</dt>
+            <dd class="fact-value">{charger.free ? values.free : charger.usageCost}</dd>
           </div>
         )}
         <div>

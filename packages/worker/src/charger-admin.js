@@ -56,6 +56,12 @@ const summaryOf = (charger) => ({
   status: charger.status ?? null,
   maxPowerKw: charger.maxPowerKw ?? null,
   numberOfPoints: charger.numberOfPoints ?? null,
+  // What else the source says, so a charger without a name (many of
+  // OpenStreetMap's, #584) still has details on its page.
+  access: charger.access ?? null,
+  usageCost: charger.usageCost ?? null,
+  free: charger.free ?? false,
+  connectors: charger.connectors ?? [],
 });
 
 // The search's filters, as the map's (packages/app GoogleMap.astro), each
