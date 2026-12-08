@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Connecte-toi pour garder tes filtres sur tous tes appareils.",
     operatorFilter: "Opérateur",
     showAllOperators: "Tout afficher",
+    onlyOperator: "Seulement",
     operatorFilterHint:
       "Les opérateurs des bornes sur la carte. Décoche-en un pour masquer ses bornes.",
     noOperators: "Déplace la carte vers des bornes pour choisir parmi leurs opérateurs.",
@@ -267,6 +268,7 @@ const map = {
     noLiveStatus: "Pas de statut en direct",
     statusUpdated: "Mis à jour {time}",
     unknownOperator: "Opérateur inconnu",
+    onlyOperator: "Seulement {operator}",
     filtersNotSaved:
       "Tes filtres n'ont pas pu être enregistrés dans ton compte. Ils restent enregistrés sur cet appareil.",
   },

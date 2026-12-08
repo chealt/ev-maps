@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Logga in för att behålla dina filter på alla dina enheter.",
     operatorFilter: "Operatör",
     showAllOperators: "Visa alla",
+    onlyOperator: "Endast",
     operatorFilterHint:
       "Operatörerna för laddstationerna på kartan. Avmarkera en för att dölja dess laddstationer.",
     noOperators: "Flytta kartan till laddstationer för att välja mellan deras operatörer.",
@@ -263,6 +264,7 @@ const map = {
     noLiveStatus: "Ingen aktuell status",
     statusUpdated: "Uppdaterad {time}",
     unknownOperator: "Okänd operatör",
+    onlyOperator: "Endast {operator}",
     filtersNotSaved:
       "Dina filter kunde inte sparas till ditt konto. De är fortfarande sparade på den här enheten.",
   },

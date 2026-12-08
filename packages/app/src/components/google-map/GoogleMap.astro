@@ -384,7 +384,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           <h3 class="subtitle" id="operator-filter-title">
             {page.operatorFilter}
           </h3>
-          <Button variant="ghost" size="small" class="show-all-operators" hidden>
+          <Button variant="ghost" size="small" class="accent show-all-operators" hidden>
             {page.showAllOperators}
           </Button>
         </div>
@@ -393,12 +393,15 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
         <!-- The operators of the chargers on the map, from the template below. -->
         <ul class="operator-options"></ul>
         <template class="operator-option-template">
-          <li>
+          <li class="operator-item">
             <label class="operator-option">
               <input type="checkbox" class="operator-filter" checked />
               <span class="operator-name"></span>
               <span class="operator-count"></span>
             </label>
+            <Button variant="ghost" size="small" class="accent operator-only">
+              {page.onlyOperator}
+            </Button>
           </li>
         </template>
       </div>
@@ -412,7 +415,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
         <!-- Signed in, filters are saved to the account as they change. -->
         <p class="sync-sign-in" hidden>
           {page.signInToSaveFilters}
-          <Button variant="ghost" size="small" class="sync-sign-in-button">
+          <Button variant="ghost" size="small" class="accent sync-sign-in-button">
             {page.signIn}
           </Button>
         </p>

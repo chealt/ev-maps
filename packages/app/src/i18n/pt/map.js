@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Inicie sessão para manter os seus filtros em todos os seus dispositivos.",
     operatorFilter: "Operador",
     showAllOperators: "Mostrar todos",
+    onlyOperator: "Apenas",
     operatorFilterHint:
       "Operadores dos carregadores no mapa. Desmarque um para ocultar os respetivos carregadores.",
     noOperators: "Mova o mapa para junto de carregadores para escolher entre os seus operadores.",
@@ -264,6 +265,7 @@ const map = {
     noLiveStatus: "Sem estado em tempo real",
     statusUpdated: "Atualizado {time}",
     unknownOperator: "Operador desconhecido",
+    onlyOperator: "Apenas {operator}",
     filtersNotSaved:
       "Não foi possível guardar os seus filtros na sua conta. Continuam guardados neste dispositivo.",
   },

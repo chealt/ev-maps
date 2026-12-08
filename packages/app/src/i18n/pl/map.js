@@ -100,6 +100,7 @@ const map = {
     signInToSaveFilters: "Zaloguj się, aby mieć swoje filtry na wszystkich urządzeniach.",
     operatorFilter: "Operator",
     showAllOperators: "Pokaż wszystkie",
+    onlyOperator: "Tylko",
     operatorFilterHint: "Operatorzy stacji na mapie. Odznacz operatora, aby ukryć jego stacje.",
     noOperators: "Przesuń mapę do stacji ładowania, aby wybrać ich operatorów.",
     sortBy: "Sortuj według",
@@ -274,6 +275,7 @@ const map = {
     noLiveStatus: "Brak danych na żywo",
     statusUpdated: "Zaktualizowano {time}",
     unknownOperator: "Nieznany operator",
+    onlyOperator: "Tylko {operator}",
     filtersNotSaved:
       "Nie udało się zapisać filtrów na Twoim koncie. Nadal są zapisane na tym urządzeniu.",
   },

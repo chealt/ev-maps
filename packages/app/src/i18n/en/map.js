@@ -100,6 +100,7 @@ const map = {
     signInToSaveFilters: "Sign in to keep your filters on all your devices.",
     operatorFilter: "Operator",
     showAllOperators: "Show all",
+    onlyOperator: "Only",
     operatorFilterHint: "Operators of the chargers on the map. Untick one to hide its chargers.",
     noOperators: "Move the map to chargers to choose between their operators.",
     sortBy: "Sort by",
@@ -261,6 +262,7 @@ const map = {
     noLiveStatus: "No live status",
     statusUpdated: "Updated {time}",
     unknownOperator: "Unknown operator",
+    onlyOperator: "Only {operator}",
     filtersNotSaved:
       "Your filters couldn't be saved to your account. They're still saved on this device.",
   },

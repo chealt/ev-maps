@@ -101,6 +101,7 @@ const map = {
     signInToSaveFilters: "Prihláste sa, aby ste mali svoje filtre na všetkých zariadeniach.",
     operatorFilter: "Prevádzkovateľ",
     showAllOperators: "Zobraziť všetkých",
+    onlyOperator: "Len",
     operatorFilterHint:
       "Prevádzkovatelia nabíjačiek na mape. Zrušte začiarknutie, aby ste skryli ich nabíjačky.",
     noOperators: "Posuňte mapu k nabíjačkám, aby ste si mohli vybrať z ich prevádzkovateľov.",
@@ -272,6 +273,7 @@ const map = {
     noLiveStatus: "Bez živého stavu",
     statusUpdated: "Aktualizované {time}",
     unknownOperator: "Neznámy prevádzkovateľ",
+    onlyOperator: "Len {operator}",
     filtersNotSaved:
       "Vaše filtre sa nepodarilo uložiť do účtu. Na tomto zariadení zostávajú uložené.",
   },
