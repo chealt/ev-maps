@@ -1,8 +1,5 @@
 ---
-import { X } from "lucide-static";
-import Button from "@ev-maps/ui/Button.astro";
 import Field from "@ev-maps/ui/Field.astro";
-import Icon from "@ev-maps/ui/Icon.astro";
 import "@ev-maps/ui/Listbox.css";
 import "./PlaceInput.css";
 
@@ -18,7 +15,7 @@ const listId = `${id}-options`;
 ---
 
 <ev-place-input class="place-input">
-  <Field label={label} for={id}>
+  <Field label={label} for={id} clearLabel={clearLabel} clearClass="clear-place">
     {Astro.slots.has("default") && (
       <Fragment slot="actions">
         <slot />
@@ -35,17 +32,6 @@ const listId = `${id}-options`;
       aria-controls={listId}
       placeholder={placeholder}
     />
-    {clearLabel && (
-      <Button
-        variant="ghost"
-        size="icon-only"
-        class="field-clear clear-place"
-        aria-label={clearLabel}
-        hidden
-      >
-        <Icon icon={X} size="sm" />
-      </Button>
-    )}
   </Field>
   <slot name="after" />
   <ul class="listbox options" id={listId} role="listbox" aria-label={label} hidden></ul>

@@ -4,6 +4,7 @@ import Badge from "@ev-maps/ui/Badge.astro";
 import BadgeList from "@ev-maps/ui/BadgeList.astro";
 import Button from "@ev-maps/ui/Button.astro";
 import Dialog from "@ev-maps/ui/Dialog.astro";
+import Field from "@ev-maps/ui/Field.astro";
 import SegmentedControl from "@ev-maps/ui/SegmentedControl.astro";
 import Switch from "@ev-maps/ui/Switch.astro";
 import Tooltip from "@ev-maps/ui/Tooltip.astro";
@@ -390,7 +391,11 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
         </div>
         <p class="hint">{page.operatorFilterHint}</p>
         <p class="hint no-operators">{page.noOperators}</p>
-        <div class="field-control-wrap operator-search">
+        <Field
+          class="operator-search"
+          clearLabel={page.clearOperatorSearch}
+          clearClass="clear-operator-search"
+        >
           <input
             type="text"
             class="field-control operator-search-input"
@@ -398,16 +403,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
             aria-label={page.searchOperators}
             placeholder={page.searchOperators}
           />
-          <Button
-            variant="ghost"
-            size="icon-only"
-            class="field-clear clear-operator-search"
-            aria-label={page.clearOperatorSearch}
-            hidden
-          >
-            <Icon icon={X} size="sm" />
-          </Button>
-        </div>
+        </Field>
         <p class="hint no-matching-operators" hidden>
           {page.noMatchingOperators}
         </p>
