@@ -6,9 +6,11 @@ import Button from "@ev-maps/ui/Button.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Field from "@ev-maps/ui/Field.astro";
 import Icon from "@ev-maps/ui/Icon.astro";
+import SearchableSelect from "@ev-maps/ui/SearchableSelect.astro";
 import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
+import { countryOptions } from "../country-options.js";
 
 // Rendered on the server: the Chargers admin's search (#534, #544), ?q=,
 // the chargers whose ID is it or whose name, operator or address has it,
@@ -54,11 +56,6 @@ const summary = failed
       ? formatMessage(lang, messages.adminPriceChartSummary, { count: chargers.length })
       : messages.adminChargersHint;
 const selects = [
-  {
-    name: "country",
-    label: page.adminCountryLabel,
-    options: countries.map((country) => ({ value: country, label: country })),
-  },
   { name: "power", label: page.chargingPower, options: powerOptions },
   { name: "connector", label: page.connectors, options: connectorOptions },
   { name: "nearby", label: page.nearby, options: nearbyOptions },
@@ -87,6 +84,15 @@ const selects = [
           value={query}
         />
       </Field>
+      <SearchableSelect
+        id="admin-chargers-country"
+        name="country"
+        label={page.adminCountryLabel}
+        allLabel={page.adminFilterAll}
+        options={countryOptions(countries, lang)}
+        value={filters.country}
+        size="small"
+      />
       {selects.map(({ name, label, options }) => (
         <Field label={label} size="small">
           <select class="field-control" name={name}>

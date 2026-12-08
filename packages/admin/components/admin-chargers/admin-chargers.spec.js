@@ -77,7 +77,9 @@ test.describe("admin", () => {
     await fakePageData(page, CHARGERS_PAGE, pageData);
     await page.goto("/en/admin/chargers/");
     const search = page.getByRole("search", { name: "Search" });
-    await search.getByLabel("Country").selectOption("PL");
+    const country = search.getByRole("combobox", { name: "Country" });
+    await country.fill("Pol");
+    await search.getByRole("option", { name: /Poland/ }).click();
     await search.getByLabel("Charging power").selectOption("50-150");
     await search.getByLabel("Connectors").selectOption("ccs");
     await search.getByRole("combobox", { name: "Nearby" }).selectOption("coffee");
@@ -85,10 +87,11 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/country=PL&power=50-150&connector=ccs&nearby=coffee/);
     await expect(page.getByText("Chargers matching: 1")).toBeVisible();
     await expect(page.getByRole("link", { name: "EKOEN CH Reduta" })).toBeVisible();
-    await expect(search.getByLabel("Country")).toHaveValue("PL");
+    await expect(country).toHaveValue("Poland");
     await expect(search.getByLabel("Charging power")).toHaveValue("50-150");
 
-    await search.getByLabel("Country").selectOption("DE");
+    await country.fill("Ger");
+    await search.getByRole("option", { name: /Germany/ }).click();
     await search.getByRole("button", { name: "Search" }).click();
     await expect(page.getByText("No chargers match these filters.")).toBeVisible();
 

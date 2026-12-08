@@ -1,0 +1,33 @@
+/* Shared dropdown listbox popup and option styles (used by CountrySelect and
+   PlaceInput). Positioned under a `position: relative` ancestor. */
+.listbox {
+  --listbox-max-height: 16rem;
+
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  min-width: 100%;
+  max-height: var(--listbox-max-height);
+  overflow-y: auto;
+  z-index: var(--z-dropdown);
+  margin-block-start: var(--listbox-offset, var(--spacing-xs));
+  padding: var(--listbox-padding, var(--spacing-xs));
+  list-style: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+
+  .option {
+    display: flex;
+    padding: var(--listbox-option-padding, var(--spacing-sm));
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+
+    &:hover,
+    &.active,
+    &[aria-selected="true"] {
+      background: var(--color-surface-hover);
+    }
+  }
+}

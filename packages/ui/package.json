@@ -25,6 +25,8 @@
     "./Tooltip.astro": "./tooltip/Tooltip.astro",
     "./Stat.astro": "./stat/Stat.astro",
     "./Table.astro": "./table/Table.astro",
+    "./SearchableSelect.astro": "./searchable-select/SearchableSelect.astro",
+    "./Listbox.css": "./listbox/Listbox.css",
     "./ProofPhotos.css": "./proof-photos/ProofPhotos.css"
   },
   "scripts": {

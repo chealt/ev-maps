@@ -154,6 +154,7 @@
     "suggestions": {
       "paths": [
         "packages/app/src/components/suggest-charger-dialog/**",
+        "packages/app/src/components/place-input/**",
         "packages/app/src/components/user-suggestions/**",
         "packages/app/src/components/report-change-dialog/**",
         "packages/app/src/components/report-unavailable-dialog/**",
@@ -213,6 +214,7 @@
         "packages/admin/components/admin-*/**",
         "packages/admin/components/charger-page.js",
         "packages/admin/components/charger-proof/**",
+        "packages/admin/components/country-options.js",
         "packages/admin/components/review-list/**",
         "packages/app/public/sw.js",
         "packages/app/src/lib/day-count.js",
