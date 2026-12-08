@@ -1,0 +1,9 @@
+{
+  "cron": "daily",
+  "prompt": "Fix the flakiest end-to-end test. Run `cd packages/app && bun scripts/flaky-tests.js`: it lists the tests that failed and then passed on retry in the App workflow's recent runs on main, the most often flaky first, with the runs (`gh run view <id> --log` has their output) and a failed attempt's error. Take the flakiest test no open pull request fixes yet and fix only that one: find why it sometimes fails (a race with the page, a fixed timeout, shared or leaking state, a real clock, an order it depends on, a slow CI runner; the error and the test's code say where to look) and fix the cause, in the test or, when the flakiness is a real bug, in the code. Don't retry, skip, loosen or delete the test to hide it. Run the test several times (`bunx playwright test <file> --repeat-each 20`) to check it passes every time. If no test is flaky, change nothing.",
+  "model": "cheap",
+  "fixes": {
+    "labels": ["AI"],
+    "prefix": "Fix flaky test"
+  }
+}
