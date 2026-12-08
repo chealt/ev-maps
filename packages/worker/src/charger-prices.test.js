@@ -179,6 +179,9 @@ describe("pricePattern", () => {
     expect(pattern.current).toBe(3);
     expect(pattern.currentLevel).toBe("higher");
     expect(pattern.byHour).toHaveLength(24);
+    expect(pattern.byWeekdayHour).toHaveLength(7);
+    expect(pattern.byWeekdayHour[0][0]).toBe(2);
+    expect(pattern.byWeekdayHour[6][0]).toBe(3);
   });
 
   test("a steady price has no highlights", () => {
@@ -190,7 +193,9 @@ describe("pricePattern", () => {
   });
 
   test("needs a few days for a pattern, and a price at all", () => {
-    expect(pricePattern(Array(10).fill(2), MONDAY, "Europe/Warsaw").byHour).toBeNull();
+    const short = pricePattern(Array(10).fill(2), MONDAY, "Europe/Warsaw");
+    expect(short.byHour).toBeNull();
+    expect(short.byWeekdayHour).toBeNull();
     expect(pricePattern([null, null], MONDAY, "Europe/Warsaw")).toBeNull();
   });
 });

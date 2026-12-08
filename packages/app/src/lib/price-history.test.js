@@ -44,6 +44,7 @@ describe("convertHistory", () => {
     max: 8,
     byHour: [2, null],
     byWeekday: null,
+    byWeekdayHour: [[2, null]],
     timeZone: "Europe/Warsaw",
   };
   const rates = { PLN: 4, EUR: 1 };
@@ -57,6 +58,7 @@ describe("convertHistory", () => {
       min: 0.25,
       max: 2,
       byHour: [0.5, null],
+      byWeekdayHour: [[0.5, null]],
     });
   });
 

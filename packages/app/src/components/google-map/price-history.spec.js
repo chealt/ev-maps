@@ -28,6 +28,9 @@ const byHour = Array.from({ length: 24 }, (_, hour) => {
   }
   return hour >= 17 && hour < 19 ? 3 : 2.5;
 });
+const byWeekdayHour = Array.from({ length: 7 }, (_, day) =>
+  day === 6 ? Array(24).fill(3) : byHour
+);
 const history = {
   id: "eipa:1",
   unit: "PLN/kWh",
@@ -44,6 +47,7 @@ const history = {
   pricedHours: 720,
   byHour,
   byWeekday: [2.4, 2.4, 2.4, 2.4, 2.4, 2.4, 3],
+  byWeekdayHour,
   cheapHours: [{ from: 22, to: 6 }],
   expensiveHours: [{ from: 17, to: 19 }],
   cheapDays: [],
@@ -153,11 +157,38 @@ test.describe("map", () => {
       await expect(week.getByRole("listitem")).toHaveCount(7);
       await expect(week.getByRole("listitem").last()).toHaveAttribute("data-level", "higher");
       await expect(week.getByRole("listitem").last()).toContainText("Sunday: 3.00 PLN/kWh");
+      await week.getByRole("button", { name: /Monday/ }).click();
       const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
       await expect(bars.getByRole("listitem")).toHaveCount(24);
       await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 2.00 PLN/kWh");
       expect(requests).toEqual([["eipa:1"]]);
       await captureUi(page, testInfo, "the charger's price history");
+    }
+  );
+
+  test(
+    "switches the hourly chart between days of the week",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakeAuthApi(page, { signedIn: true });
+      await fakePricesApi(page);
+      await page.goto("/");
+      const prices = await priceSection(page);
+      const week = prices.getByRole("list", { name: "Price by day of the week" });
+      const monday = week.getByRole("button", { name: /Monday/ });
+      const sunday = week.getByRole("button", { name: /Sunday/ });
+      const bars = prices.getByRole("list", { name: "Average price by hour of the day" });
+
+      await monday.click();
+      await expect(monday).toHaveAttribute("aria-pressed", "true");
+      await expect(sunday).toHaveAttribute("aria-pressed", "false");
+      await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 2.00 PLN/kWh");
+
+      await sunday.click();
+      await expect(sunday).toHaveAttribute("aria-pressed", "true");
+      await expect(monday).toHaveAttribute("aria-pressed", "false");
+      await expect(bars.getByRole("listitem").first()).toHaveText("00:00: 3.00 PLN/kWh");
+      await captureUi(page, testInfo, "the price history on Sunday");
     }
   );
 
@@ -387,6 +418,7 @@ test.describe("map", () => {
               pricedHours: 16,
               byHour: null,
               byWeekday: null,
+              byWeekdayHour: null,
               cheapHours: [],
               expensiveHours: [],
               cheapDays: [],

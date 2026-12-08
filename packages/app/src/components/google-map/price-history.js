@@ -73,6 +73,23 @@ const hourNow = (timeZone) => {
   }
 };
 
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// The day of the week now where the charger is (0 is Monday), for the chart's
+// default day.
+const weekdayNow = (timeZone) => {
+  try {
+    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(new Date());
+    const index = WEEKDAYS.indexOf(day);
+    if (index !== -1) {
+      return index;
+    }
+  } catch {
+    // Fall back to the browser's local time zone below.
+  }
+  return (new Date().getDay() + 6) % 7;
+};
+
 const renderNow = (section, lang, history) => {
   const now = section.querySelector(".price-now");
   now.hidden = history.current === null;
@@ -160,10 +177,12 @@ const renderHighlights = (section, lang, history) => {
   list.hidden = list.children.length === 0;
 };
 
-// A dot per weekday, green where it's much cheaper, red where it's pricier.
-const renderWeek = (section, lang, history) => {
+// A dot per weekday, green where it's much cheaper, red where it's pricier;
+// interactive when per-weekday hourly data is available, to switch days.
+const renderWeek = (section, lang, history, selectedDay, onSelectDay) => {
   const week = section.querySelector(".price-week");
   const days = history.byWeekday ?? [];
+  const interactive = Boolean(history.byWeekdayHour);
   week.hidden = !days.some((value) => value !== null);
   week.replaceChildren(
     ...days.map((value, day) => {
@@ -175,12 +194,10 @@ const renderWeek = (section, lang, history) => {
           : levelOf(value, history.usual) === "none"
             ? "none"
             : "usual";
-      item.className = "price-day";
       item.dataset.level = level;
       const name = weekdayName(lang, day);
       const text =
         value === null ? `${name}: –` : `${name}: ${formatPrice(lang, value, history.unit)}`;
-      item.title = text;
       const initial = document.createElement("span");
       initial.setAttribute("aria-hidden", "true");
       initial.textContent = new Intl.DateTimeFormat(lang, {
@@ -190,23 +207,42 @@ const renderWeek = (section, lang, history) => {
       const label = document.createElement("span");
       label.className = "visually-hidden";
       label.textContent = text;
-      item.append(initial, label);
+      if (interactive) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "price-day";
+        button.dataset.level = level;
+        button.setAttribute("aria-pressed", String(day === selectedDay));
+        button.title = text;
+        button.addEventListener("click", () => onSelectDay(day));
+        button.append(initial, label);
+        item.append(button);
+      } else {
+        item.className = "price-day";
+        item.title = text;
+        item.append(initial, label);
+      }
       return item;
     })
   );
 };
 
-const renderChart = (section, lang, history) => {
+const renderChart = (section, lang, history, selectedDay) => {
   const chart = section.querySelector(".price-chart");
   const bars = chart.querySelector(".price-bars");
   bars.replaceChildren();
-  chart.hidden = !history.byHour;
-  if (!history.byHour) {
+  const hours = (selectedDay !== null && history.byWeekdayHour?.[selectedDay]) || history.byHour;
+  chart.hidden = !hours;
+  if (!hours) {
     return;
   }
-  const max = Math.max(...history.byHour.filter((value) => value !== null));
-  const now = hourNow(history.timeZone);
-  for (const [hour, value] of history.byHour.entries()) {
+  const allValues = (history.byWeekdayHour ? history.byWeekdayHour.flat() : hours).filter(
+    (value) => value !== null
+  );
+  const max = allValues.length ? Math.max(...allValues) : 0;
+  const isToday = selectedDay === null || selectedDay === weekdayNow(history.timeZone);
+  const now = isToday ? hourNow(history.timeZone) : -1;
+  for (const [hour, value] of hours.entries()) {
     const bar = document.createElement("li");
     bar.className = "price-bar";
     bar.dataset.level = levelOf(value, history.usual);
@@ -229,7 +265,7 @@ const renderChart = (section, lang, history) => {
 
 // Fills in the section with `history` in the chosen currency (the source's
 // own without one, or without the rates to convert).
-const renderHistory = async (section, history) => {
+const renderHistory = async (section, history, selectedDay) => {
   const currency = chosenCurrency();
   const rates = currency ? await fetchExchangeRates() : null;
   const shown = convertHistory(history, currency, rates);
@@ -237,16 +273,23 @@ const renderHistory = async (section, history) => {
   renderNow(section, lang, shown);
   renderGauge(section, lang, shown);
   renderHighlights(section, lang, shown);
-  renderWeek(section, lang, shown);
+  const selectDay = (day) => {
+    if (shownHistory) {
+      shownHistory.selectedDay = day;
+    }
+    renderWeek(section, lang, shown, day, selectDay);
+    renderChart(section, lang, shown, day);
+  };
+  renderWeek(section, lang, shown, selectedDay, selectDay);
   section.querySelector(".price-not-enough").hidden = Boolean(shown.byHour);
-  renderChart(section, lang, shown);
+  renderChart(section, lang, shown, selectedDay);
 };
 
 // The section and history shown, re-rendered when the currency changes.
 let shownHistory = null;
 onCurrencyChange(() => {
   if (shownHistory && !shownHistory.section.hidden) {
-    renderHistory(shownHistory.section, shownHistory.history);
+    renderHistory(shownHistory.section, shownHistory.history, shownHistory.selectedDay);
   }
 });
 
@@ -269,11 +312,12 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   if (!history || !isCurrent()) {
     return;
   }
-  await renderHistory(section, history);
+  const selectedDay = history.byWeekdayHour ? weekdayNow(history.timeZone) : null;
+  await renderHistory(section, history, selectedDay);
   if (!isCurrent()) {
     return;
   }
-  shownHistory = { section, history };
+  shownHistory = { section, history, selectedDay };
   section.hidden = false;
   showPriceAlert(section, history, charger.name, { isCurrent });
 };

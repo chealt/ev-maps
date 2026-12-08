@@ -57,6 +57,8 @@ const convertHistory = (history, currency, rates) => {
     max: value(history.max),
     byHour: history.byHour?.map(value) ?? history.byHour,
     byWeekday: history.byWeekday?.map(value) ?? history.byWeekday,
+    byWeekdayHour:
+      history.byWeekdayHour?.map((hours) => hours?.map(value) ?? hours) ?? history.byWeekdayHour,
   };
 };
 
