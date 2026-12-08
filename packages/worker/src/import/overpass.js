@@ -3,11 +3,13 @@
 
 import { overpassClient } from "./overpass-client.js";
 
-// Public Overpass instances are often overloaded; try them in turn.
+// Public Overpass instances that allow an app's use and have the whole
+// planet (#578): VK Maps (formerly maps.mail.ru) first, Private.coffee
+// (formerly overpass.kumi.systems) when VK fails. overpass-api.de's usage
+// policy rules out apps that only show OSM data, and it has banned ours.
 const OVERPASS_URLS = [
-  "https://overpass-api.de/api/interpreter",
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
-  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
 // Overpass queries time out on the server (60 s for chargers, 120 s for the
