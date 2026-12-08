@@ -299,11 +299,9 @@ signed in for the rest of the API.
 2. Create an API key with **Sending access**, and set it as the email
    Worker's secret:
    `cd packages/email-worker && bunx wrangler secret put RESEND_API_KEY`.
-   Until the `ev-maps` Worker sends through it, set it on that Worker too
-   (`packages/worker`).
 3. The sender is `EMAIL_FROM` in `packages/email-worker/wrangler.toml` (`EV
-   Maps <ev-maps@chealt.com>`), and in `packages/worker/wrangler.toml` until
-   then.
+   Maps <ev-maps@chealt.com>`). The `ev-maps` Worker sends through it via its
+   `EMAIL` service binding.
 
 Without `RESEND_API_KEY` the Worker doesn't offer email sign-in, except
 locally, where it logs the link instead (`bun run dev`'s output). Passkeys need

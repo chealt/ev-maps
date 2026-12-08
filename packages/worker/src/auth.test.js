@@ -63,14 +63,17 @@ const passkeyOptions = (auth, cookie) =>
     })
   );
 
-const freshAuth = async () => {
+const freshAuth = async (extraEnv = {}, baseURL = BASE_URL) => {
   const sqlite = new Database(":memory:");
   for (const name of ["0002_auth.sql", "0007_passkeys.sql"]) {
     sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"));
   }
   // better-auth takes a bun:sqlite database directly (its BunSqliteDialect).
-  const { auth } = await createAuth({ DB: sqlite, BETTER_AUTH_SECRET: "a".repeat(32) }, BASE_URL);
-  return { auth, sqlite };
+  const { auth, providers } = await createAuth(
+    { DB: sqlite, BETTER_AUTH_SECRET: "a".repeat(32), ...extraEnv },
+    baseURL
+  );
+  return { auth, providers, sqlite };
 };
 
 describe("passkey registration", () => {
@@ -94,5 +97,41 @@ describe("passkey registration", () => {
     expect(options.user.name).toBe("ada@example.com");
     expect(options.rp.name).toBe("EV Maps");
     expect(options.challenge).toBeTruthy();
+  });
+});
+
+describe("email Worker binding", () => {
+  test("sends sign-in links through env.EMAIL when bound", async () => {
+    const sent = [];
+    const EMAIL = {
+      canSendEmail: async () => true,
+      sendSignInLink: async (payload) => {
+        sent.push(payload);
+      },
+    };
+    const { auth, providers } = await freshAuth({ EMAIL }, "https://ev.chealt.com");
+    expect(providers).toContain("email");
+    const response = await auth.handler(
+      new Request("https://ev.chealt.com/api/auth/sign-in/magic-link", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "https://ev.chealt.com" },
+        body: JSON.stringify({ email: "ada@example.com" }),
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].email).toBe("ada@example.com");
+    expect(sent[0].url).toStartWith("https://ev.chealt.com/api/auth/magic-link/verify?token=");
+  });
+
+  test("omits email provider on non-local hosts when env.EMAIL is absent or disabled", async () => {
+    const withoutBinding = await freshAuth({}, "https://ev.chealt.com");
+    expect(withoutBinding.providers).not.toContain("email");
+
+    const disabled = await freshAuth(
+      { EMAIL: { canSendEmail: async () => false } },
+      "https://ev.chealt.com"
+    );
+    expect(disabled.providers).not.toContain("email");
   });
 });

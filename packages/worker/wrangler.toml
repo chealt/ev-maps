@@ -30,9 +30,6 @@ preview_urls = true
 # .dev.vars.
 [vars]
 GOOGLE_CLIENT_ID = "605162380909-92ejnikf2hpgjd6hk6t17rgp1hjtauua.apps.googleusercontent.com"
-# Sign-in links are sent from this address with Resend (RESEND_API_KEY secret,
-# see docs/DEPLOYMENT.md).
-EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
 # Users with a verified email at this domain see the admin area.
 ADMIN_EMAIL_DOMAIN = "chealt.com"
 # Production's addresses: only their traffic counts in the admin area's
@@ -66,6 +63,13 @@ migrations_dir = "../admin/migrations/admin-migrations"
 [[r2_buckets]]
 binding = "REPORTS"
 bucket_name = "ev-maps-test-reports"
+
+# The ev-maps-email Worker (packages/email-worker): sends the sign-in link
+# and price alert emails with Resend over RPC, so only it holds
+# RESEND_API_KEY.
+[[services]]
+binding = "EMAIL"
+service = "ev-maps-email"
 
 # Rate limits for the API (src/guard.js), per IP address or signed-in user.
 # Namespace IDs are the account's, so they're unusual numbers.

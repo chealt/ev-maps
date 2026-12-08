@@ -220,6 +220,31 @@ describe("notifyCheapPrices", () => {
     expect(await notifyCheapPrices(env, HOUR, { push })).toBe(1);
     expect(pushed).toEqual(["u-ada", "u-ada"]);
   });
+
+  test("sends email alerts through the env.EMAIL binding by default", async () => {
+    const sent = [];
+    const env = {
+      ...environment(),
+      EMAIL: {
+        sendPriceAlertEmail: async (payload) => {
+          sent.push(payload);
+        },
+      },
+    };
+    prices(env, "eipa:1", 2);
+    await call(env, "PUT", "/api/price-alerts/eipa:1", { chargerName: "Rondo", lang: "en" });
+    expect(await notifyCheapPrices(env, HOUR)).toBe(1);
+    expect(sent).toEqual([
+      {
+        email: "ada@example.com",
+        lang: "en",
+        charger: "Rondo",
+        price: "2.00 PLN/kWh",
+        min: "2.00 PLN/kWh",
+        url: "https://ev.chealt.com/en/",
+      },
+    ]);
+  });
 });
 
 describe("listAdminPriceAlerts", () => {
