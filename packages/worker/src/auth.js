@@ -9,7 +9,6 @@ import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
 import { appleClientSecret, hasAppleCredentials } from "./apple-client-secret.js";
-import { canSendEmail, sendSignInLink } from "@ev-maps/email-worker/email";
 import { countEvent } from "./admin-area.js";
 
 const AUTH_PATH = "/api/auth";
@@ -90,7 +89,13 @@ const createAuth = async (env, baseURL) => {
       // verified email.
       magicLink({
         expiresIn: SIGN_IN_LINK_SECONDS,
-        sendMagicLink: ({ email, url }) => sendSignInLink(env, { email, url }),
+        sendMagicLink: async ({ email, url }) => {
+          if (env.EMAIL) {
+            await env.EMAIL.sendSignInLink({ email, url });
+          } else {
+            console.log(`Sign-in link for ${email}: ${url}`);
+          }
+        },
       }),
       // Only for signed-in users (the plugin's default), so every passkey
       // belongs to a verified email. Each deployment's own host.
@@ -112,11 +117,8 @@ const createAuth = async (env, baseURL) => {
   // Passkeys always; email where it can be sent (or locally, where the link
   // is logged).
   const isLocal = hostname === "localhost" || hostname === "127.0.0.1";
-  const methods = [
-    ...Object.keys(providers),
-    "passkey",
-    ...(canSendEmail(env) || isLocal ? ["email"] : []),
-  ];
+  const hasEmail = Boolean(env.EMAIL && (await env.EMAIL.canSendEmail()));
+  const methods = [...Object.keys(providers), "passkey", ...(hasEmail || isLocal ? ["email"] : [])];
   return { auth, providers: methods };
 };
 

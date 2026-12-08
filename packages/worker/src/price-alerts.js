@@ -20,7 +20,6 @@
 // src/live-status.js).
 
 import { PRICE_SOURCES, priceHistory } from "./charger-prices.js";
-import { sendPriceAlertEmail } from "@ev-maps/email-worker/email";
 import { withMergedNames } from "./merged-chargers.js";
 import { recordWorkerError } from "@ev-maps/admin/errors.js";
 import { isMonthlySponsor } from "./sponsor-status.js";
@@ -174,6 +173,14 @@ const formatPrice = (lang, value, unit) =>
   `${new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} ${unit}`;
 
 const startOfDay = (time) => Math.floor(time / DAY_MS) * DAY_MS;
+
+const sendPriceAlertEmail = async (env, { email, lang, charger, price, min, url }) => {
+  if (!env.EMAIL) {
+    console.log(`Price alert for ${email}: ${charger} (${price}, min ${min})`);
+    return;
+  }
+  await env.EMAIL.sendPriceAlertEmail({ email, lang, charger, price, min, url });
+};
 
 const SENDERS = {
   email: sendPriceAlertEmail,
