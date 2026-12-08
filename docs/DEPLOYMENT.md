@@ -302,7 +302,7 @@ signed in for the rest of the API.
    Until the `ev-maps` Worker sends through it, set it on that Worker too
    (`packages/worker`).
 3. The sender is `EMAIL_FROM` in `packages/email-worker/wrangler.toml` (`EV
-   Maps <sign-in@chealt.com>`), and in `packages/worker/wrangler.toml` until
+   Maps <ev-maps@chealt.com>`), and in `packages/worker/wrangler.toml` until
    then.
 
 Without `RESEND_API_KEY` the Worker doesn't offer email sign-in, except

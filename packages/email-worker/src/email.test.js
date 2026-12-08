@@ -27,7 +27,7 @@ describe("sendSignInLink", () => {
       sent.push({ url, init });
       return new Response("{}", { status: 200 });
     };
-    const env = { RESEND_API_KEY: "key", EMAIL_FROM: "EV Maps <sign-in@chealt.com>" };
+    const env = { RESEND_API_KEY: "key", EMAIL_FROM: "EV Maps <ev-maps@chealt.com>" };
     expect(canSendEmail(env)).toBe(true);
     await sendSignInLink(env, { email: "ada@example.com", url: link("/pl/") }, fetcher);
     expect(sent).toHaveLength(1);
@@ -65,7 +65,7 @@ describe("sendPriceAlertEmail", () => {
       return new Response("{}", { status: 200 });
     };
     await sendPriceAlertEmail(
-      { RESEND_API_KEY: "key", EMAIL_FROM: "EV Maps <sign-in@chealt.com>" },
+      { RESEND_API_KEY: "key", EMAIL_FROM: "EV Maps <ev-maps@chealt.com>" },
       {
         email: "ada@example.com",
         lang: "hu",
