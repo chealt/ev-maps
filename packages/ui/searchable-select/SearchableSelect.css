@@ -1,4 +1,4 @@
-.country-select {
+.searchable-select {
   --listbox-offset: var(--spacing-2xs);
   --listbox-padding: var(--spacing-2xs);
   --listbox-option-padding: var(--spacing-xs) var(--spacing-sm);
@@ -17,7 +17,7 @@
     }
   }
 
-  .code {
+  .detail {
     font-size: var(--font-size-xs);
     color: var(--color-text-muted);
   }

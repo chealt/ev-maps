@@ -6,10 +6,11 @@ import Button from "@ev-maps/ui/Button.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Field from "@ev-maps/ui/Field.astro";
 import Icon from "@ev-maps/ui/Icon.astro";
+import SearchableSelect from "@ev-maps/ui/SearchableSelect.astro";
 import Table from "@ev-maps/ui/Table.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
 import { chargerPageUrl } from "../charger-page.js";
-import CountrySelect from "../country-select/CountrySelect.astro";
+import { countryOptions } from "../country-options.js";
 
 // Rendered on the server: the Chargers admin's search (#534, #544), ?q=,
 // the chargers whose ID is it or whose name, operator or address has it,
@@ -83,13 +84,14 @@ const selects = [
           value={query}
         />
       </Field>
-      <CountrySelect
+      <SearchableSelect
         id="admin-chargers-country"
+        name="country"
         label={page.adminCountryLabel}
         allLabel={page.adminFilterAll}
-        countries={countries}
+        options={countryOptions(countries, lang)}
         value={filters.country}
-        lang={lang}
+        size="small"
       />
       {selects.map(({ name, label, options }) => (
         <Field label={label} size="small">

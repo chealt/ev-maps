@@ -1,16 +1,18 @@
-// Searchable country dropdown (<ev-country-select>) for admin filter forms.
-// Submits the ISO country code via a hidden <input> while showing localized
-// full country names in the combobox and listbox.
+// Generic searchable dropdown (<ev-searchable-select>) for forms.
+// Submits the selected option's value via a hidden <input> while displaying
+// human-readable labels in the combobox and listbox.
 
-class CountrySelect extends HTMLElement {
+class SearchableSelect extends HTMLElement {
   connectedCallback() {
-    this.input = this.querySelector("input.country-input");
+    this.input = this.querySelector("input.searchable-select-input");
     this.hiddenInput = this.querySelector('input[type="hidden"]');
     this.listbox = this.querySelector('[role="listbox"]');
     this.options = [...this.querySelectorAll('[role="option"]')];
     this.activeIndex = -1;
 
-    if (!this.input || !this.hiddenInput || !this.listbox) return;
+    if (!this.input || !this.hiddenInput || !this.listbox) {
+      return;
+    }
 
     this.input.addEventListener("focus", () => {
       this.open();
@@ -73,9 +75,10 @@ class CountrySelect extends HTMLElement {
   filter(query) {
     const q = query.toLowerCase();
     for (const option of this.options) {
-      const code = (option.dataset.value ?? "").toLowerCase();
+      const value = (option.dataset.value ?? "").toLowerCase();
       const label = (option.dataset.label ?? "").toLowerCase();
-      const matches = !q || label.includes(q) || code.includes(q);
+      const detail = (option.dataset.detail ?? "").toLowerCase();
+      const matches = !q || label.includes(q) || value.includes(q) || detail.includes(q);
       option.hidden = !matches;
     }
     this.setActive(-1);
@@ -161,6 +164,6 @@ class CountrySelect extends HTMLElement {
   }
 }
 
-if (!customElements.get("ev-country-select")) {
-  customElements.define("ev-country-select", CountrySelect);
+if (!customElements.get("ev-searchable-select")) {
+  customElements.define("ev-searchable-select", SearchableSelect);
 }

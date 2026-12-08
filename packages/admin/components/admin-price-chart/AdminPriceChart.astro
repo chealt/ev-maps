@@ -2,8 +2,9 @@
 import Button from "@ev-maps/ui/Button.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Field from "@ev-maps/ui/Field.astro";
+import SearchableSelect from "@ev-maps/ui/SearchableSelect.astro";
 import { formatMessage } from "@ev-maps/ui/format.js";
-import CountrySelect from "../country-select/CountrySelect.astro";
+import { countryOptions } from "../country-options.js";
 import "./AdminPriceChart.css";
 
 // Rendered on the server: the spread of the prices of the chargers that
@@ -97,13 +98,14 @@ const summary = failed
       {page.adminPriceChart}
     </h2>
     <form class="filters" method="get" aria-label={page.adminPriceChartFilters}>
-      <CountrySelect
+      <SearchableSelect
         id="admin-price-chart-country"
+        name="country"
         label={page.adminCountryLabel}
         allLabel={page.adminFilterAll}
-        countries={data?.countries ?? []}
+        options={countryOptions(data?.countries ?? [], lang)}
         value={filters.country}
-        lang={lang}
+        size="small"
       />
       <Field label={page.chargingPower} size="small">
         <select class="field-control" name="power">
