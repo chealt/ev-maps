@@ -5,9 +5,10 @@
 //
 // - GET /api/admin/chargers?q=Reduta: the chargers whose ID is q, or whose
 //   name, operator or address has it, merged, a duplicate pair once; and
-//   the map's filters (#534): &power= (a charging power range), &connector=
-//   (a connector group), &nearby= (a kind of place next to it) and
-//   &operator= (in its operator or name)
+//   the filters (#534, #544): &country= (an ISO 3166-1 alpha-2 code),
+//   &power= (a charging power range), &connector= (a connector group),
+//   &nearby= (a kind of place next to it) and &operator= (in its operator
+//   or name)
 // - GET /api/admin/chargers/charger?id=eipa:1: a charger and its data
 //
 // The admin pages /{lang}/admin/chargers/ and /{lang}/admin/chargers/charger/
@@ -61,8 +62,10 @@ const summaryOf = (charger) => ({
 const searchFilters = (url) => {
   const params = url.searchParams;
   const pick = (name, values) => (values.includes(params.get(name)) ? params.get(name) : null);
+  const country = params.get("country")?.trim().toUpperCase();
   const operator = params.get("operator")?.trim();
   return {
+    country: country && /^[A-Z]{2}$/.test(country) ? country : null,
     power: pick("power", Object.keys(POWER_RANGES)),
     connector: pick("connector", Object.keys(CONNECTOR_GROUPS)),
     nearby: pick(
@@ -73,7 +76,7 @@ const searchFilters = (url) => {
   };
 };
 
-const NO_FILTERS = { power: null, connector: null, nearby: null, operator: null };
+const NO_FILTERS = { country: null, power: null, connector: null, nearby: null, operator: null };
 
 // The SQL conditions of the query and the filters but the connector's.
 const conditionsOf = (query, filters) => {
@@ -84,6 +87,10 @@ const conditionsOf = (query, filters) => {
     conditions.push(`((source || ':' || source_id) = ?
       OR name LIKE ? ESCAPE '\\' OR operator LIKE ? ESCAPE '\\' OR address LIKE ? ESCAPE '\\')`);
     params.push(query, pattern, pattern, pattern);
+  }
+  if (filters.country) {
+    conditions.push("country = ?");
+    params.push(filters.country);
   }
   if (filters.power) {
     const { minKw, maxKw } = POWER_RANGES[filters.power];
@@ -105,22 +112,32 @@ const conditionsOf = (query, filters) => {
   return { where: conditions.join(" AND ") || "TRUE", params };
 };
 
+const countriesOf = async (db) => {
+  const { results } = await db
+    .prepare("SELECT DISTINCT country FROM chargers WHERE country IS NOT NULL ORDER BY country")
+    .all();
+  return results.map(({ country }) => country);
+};
+
 // The chargers matching `query` and the filters, merged: each merged charger
 // once, under its best record's ID. Searching scans the chargers' names, an
 // admin's search.
 const searchChargers = async (db, query, filters = NO_FILTERS) => {
   const filtering = Object.values(filters).some(Boolean);
   if (!query && !filtering) {
-    return { query: null, filters, chargers: [] };
+    return { query: null, filters, countries: await countriesOf(db), chargers: [] };
   }
   const { where, params } = conditionsOf(query, filters);
-  const { results } = await db
-    .prepare(
-      `SELECT source, source_id, connectors FROM chargers WHERE ${where}
-       ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id LIMIT ?`
-    )
-    .bind(...params, query ?? "", filters.connector ? MAX_CANDIDATES : MAX_MATCHES)
-    .all();
+  const [countries, { results }] = await Promise.all([
+    countriesOf(db),
+    db
+      .prepare(
+        `SELECT source, source_id, connectors FROM chargers WHERE ${where}
+         ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id LIMIT ?`
+      )
+      .bind(...params, query ?? "", filters.connector ? MAX_CANDIDATES : MAX_MATCHES)
+      .all(),
+  ]);
   const types = filters.connector && CONNECTOR_GROUPS[filters.connector];
   const ids = results
     .filter((row) => !types || connectorTypes(row.connectors).some((type) => types.includes(type)))
@@ -136,7 +153,7 @@ const searchChargers = async (db, query, filters = NO_FILTERS) => {
       chargers.push(summaryOf(charger));
     }
   }
-  return { query, filters, chargers };
+  return { query, filters, countries, chargers };
 };
 
 // The price history of the first of the IDs with one (only some sources

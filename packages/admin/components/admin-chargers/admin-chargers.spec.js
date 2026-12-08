@@ -20,6 +20,7 @@ const CHARGERS = [
 const pageData = (url) => {
   const query = url.searchParams.get("q") || null;
   const filters = {
+    country: url.searchParams.get("country") || null,
     power: url.searchParams.get("power") || null,
     connector: url.searchParams.get("connector") || null,
     nearby: url.searchParams.get("nearby") || null,
@@ -27,10 +28,11 @@ const pageData = (url) => {
   };
   const matches =
     (!query || /reduta|ekoen/i.test(query)) &&
+    [null, "PL"].includes(filters.country) &&
     [null, "50-150"].includes(filters.power) &&
     [null, "ccs"].includes(filters.connector) &&
     (query || Object.values(filters).some(Boolean));
-  return { data: { query, filters, chargers: matches ? CHARGERS : [] } };
+  return { data: { query, filters, countries: ["DE", "PL"], chargers: matches ? CHARGERS : [] } };
 };
 
 test.describe("admin", () => {
@@ -75,16 +77,18 @@ test.describe("admin", () => {
     await fakePageData(page, CHARGERS_PAGE, pageData);
     await page.goto("/en/admin/chargers/");
     const search = page.getByRole("search", { name: "Search" });
+    await search.getByLabel("Country").selectOption("PL");
     await search.getByLabel("Charging power").selectOption("50-150");
     await search.getByLabel("Connectors").selectOption("ccs");
     await search.getByRole("combobox", { name: "Nearby" }).selectOption("coffee");
     await search.getByRole("button", { name: "Search" }).click();
-    await expect(page).toHaveURL(/power=50-150&connector=ccs&nearby=coffee/);
+    await expect(page).toHaveURL(/country=PL&power=50-150&connector=ccs&nearby=coffee/);
     await expect(page.getByText("Chargers matching: 1")).toBeVisible();
     await expect(page.getByRole("link", { name: "EKOEN CH Reduta" })).toBeVisible();
+    await expect(search.getByLabel("Country")).toHaveValue("PL");
     await expect(search.getByLabel("Charging power")).toHaveValue("50-150");
 
-    await search.getByLabel("Connectors").selectOption("chademo");
+    await search.getByLabel("Country").selectOption("DE");
     await search.getByRole("button", { name: "Search" }).click();
     await expect(page.getByText("No chargers match these filters.")).toBeVisible();
 

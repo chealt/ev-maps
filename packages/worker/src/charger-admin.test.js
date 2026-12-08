@@ -34,6 +34,7 @@ const createDb = async () => {
       {
         source: "eipa",
         sourceId: "95424",
+        country: "PL",
         lat: 50.06,
         lng: 19.94,
         operator: "EKOEN",
@@ -44,12 +45,21 @@ const createDb = async () => {
       {
         source: "osm",
         sourceId: "way/1465662019",
+        country: "PL",
         name: "EKOEN CH Reduta",
         lat: 50.06018,
         lng: 19.94,
         connectors: [],
       },
-      { source: "osm", sourceId: "node/9", name: "Far away", lat: 51, lng: 20, connectors: [] },
+      {
+        source: "osm",
+        sourceId: "node/9",
+        country: "DE",
+        name: "Far away",
+        lat: 51,
+        lng: 20,
+        connectors: [],
+      },
     ],
     NOW
   );
@@ -101,9 +111,13 @@ describe("searchChargers", () => {
   test("filters as the map does, with or without a search", async () => {
     const db = await createDb();
     await db.prepare("UPDATE chargers SET amenities = 1 WHERE source = 'eipa'").run();
-    const filters = { power: null, connector: null, nearby: null, operator: null };
+    const filters = { country: null, power: null, connector: null, nearby: null, operator: null };
     const names = async (query, filter) =>
       (await searchChargers(db, query, { ...filters, ...filter })).chargers.map(({ name }) => name);
+    expect((await searchChargers(db, null)).countries).toEqual(["DE", "PL"]);
+    expect(await names(null, { country: "PL" })).toEqual(["EKOEN CH Reduta"]);
+    expect(await names(null, { country: "DE" })).toEqual(["Far away"]);
+    expect(await names(null, { country: "FR" })).toEqual([]);
     expect(await names(null, { power: "50-150" })).toEqual(["EKOEN CH Reduta"]);
     expect(await names(null, { power: "300-plus" })).toEqual([]);
     expect(await names(null, { connector: "ccs" })).toEqual(["EKOEN CH Reduta"]);
@@ -162,10 +176,19 @@ describe("params", () => {
     expect(idParam(new URL("https://x/?id=nope"))).toBeNull();
     expect(
       searchFilters(
-        new URL("https://x/?power=50-150&connector=ccs&nearby=coffee&operator=%20Orlen")
+        new URL("https://x/?country=pl&power=50-150&connector=ccs&nearby=coffee&operator=%20Orlen")
       )
-    ).toEqual({ power: "50-150", connector: "ccs", nearby: "coffee", operator: "Orlen" });
-    expect(searchFilters(new URL("https://x/?power=9&connector=x&nearby=zoo"))).toEqual({
+    ).toEqual({
+      country: "PL",
+      power: "50-150",
+      connector: "ccs",
+      nearby: "coffee",
+      operator: "Orlen",
+    });
+    expect(
+      searchFilters(new URL("https://x/?country=poland&power=9&connector=x&nearby=zoo"))
+    ).toEqual({
+      country: null,
       power: null,
       connector: null,
       nearby: null,
