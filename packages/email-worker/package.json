@@ -1,0 +1,27 @@
+{
+  "name": "@ev-maps/email-worker",
+  "version": "0.0.1",
+  "private": true,
+  "description": "EV Maps email Worker: sends the sign-in and price alert emails with Resend, over RPC",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./email": "./src/email.js"
+  },
+  "scripts": {
+    "dev": "wrangler dev --env local",
+    "build": "wrangler deploy --dry-run --outdir dist --env=",
+    "test": "bun test",
+    "lint": "oxlint -c ../dev-config/oxlint.json src",
+    "format": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "format:check": "oxfmt -c ../dev-config/.oxfmtrc.json --ignore-path ../../.gitignore --check ."
+  },
+  "devDependencies": {
+    "@ev-maps/dev-config": "workspace:*",
+    "wrangler": "4.169.1"
+  },
+  "engines": {
+    "bun": ">=1.4.4",
+    "node": ">=26.0.0"
+  }
+}

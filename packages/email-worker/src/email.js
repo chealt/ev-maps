@@ -1,6 +1,7 @@
-// Sends the sign-in link emails (Better Auth's magic link, src/auth.js) with
-// Resend's API (https://resend.com), as EMAIL_FROM. Without RESEND_API_KEY,
-// e.g. locally, the link is only logged, and the page can't offer email.
+// Sends the sign-in link emails (Better Auth's magic link, packages/worker/
+// src/auth.js) and the cheap price alerts with Resend's API
+// (https://resend.com), as EMAIL_FROM. Without RESEND_API_KEY, e.g. locally,
+// the email is only logged, and the page can't offer email sign-in.
 
 // The sign-in email, in the language of the page the link returns to.
 const MESSAGES = {
@@ -58,8 +59,8 @@ const MESSAGES = {
   },
 };
 
-// The cheap price alert (src/price-alerts.js), in the language the alert
-// was set in.
+// The cheap price alert (packages/worker/src/price-alerts.js), in the
+// language the alert was set in.
 const PRICE_ALERT_MESSAGES = {
   en: {
     subject: "Cheap charging now at {charger}",

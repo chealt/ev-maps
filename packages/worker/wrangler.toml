@@ -32,7 +32,7 @@ preview_urls = true
 GOOGLE_CLIENT_ID = "605162380909-92ejnikf2hpgjd6hk6t17rgp1hjtauua.apps.googleusercontent.com"
 # Sign-in links are sent from this address with Resend (RESEND_API_KEY secret,
 # see docs/DEPLOYMENT.md).
-EMAIL_FROM = "EV Maps <sign-in@chealt.com>"
+EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
 # Users with a verified email at this domain see the admin area.
 ADMIN_EMAIL_DOMAIN = "chealt.com"
 # Production's addresses: only their traffic counts in the admin area's

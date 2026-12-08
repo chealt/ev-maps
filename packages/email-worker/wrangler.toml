@@ -1,0 +1,31 @@
+# The ev-maps-email Worker: sends the sign-in link and cheap price alert
+# emails with Resend (src/email.js), for other Workers over RPC
+# (src/index.js). It has no address of its own: only service bindings reach
+# it, so it holds the RESEND_API_KEY secret (docs/DEPLOYMENT.md) and nothing
+# else does.
+#
+# The top level is production; [env.local] is local development. CI deploys
+# it before the ev-maps Worker; to deploy by hand:
+#   bunx wrangler deploy --env=
+name = "ev-maps-email"
+main = "src/index.js"
+compatibility_date = "2026-11-09"
+
+routes = []
+workers_dev = false
+preview_urls = false
+
+[vars]
+# The sender; RESEND_API_KEY is a Worker secret.
+EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
+
+[observability]
+enabled = true
+
+# Local development: without RESEND_API_KEY the emails are only logged.
+[env.local]
+routes = []
+workers_dev = false
+
+[env.local.vars]
+EMAIL_FROM = "EV Maps <ev-maps@chealt.com>"
