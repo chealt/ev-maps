@@ -1,60 +1,18 @@
 .country-select {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-
-  .field-control-wrap::after {
-    content: "";
-    position: absolute;
-    inset-inline-end: var(--field-padding-inline, var(--spacing-sm));
-    width: var(--field-chevron-size, var(--icon-size-sm));
-    height: var(--field-chevron-size, var(--icon-size-sm));
-    background: var(--color-text-muted);
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-      center / contain no-repeat;
-    pointer-events: none;
-  }
-
-  .country-input {
-    padding-inline-end: calc(
-      2 * var(--field-padding-inline, var(--spacing-sm)) + var(--field-chevron-size, 1rem)
-    );
-  }
 
   .options {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-start: 0;
-    min-width: 100%;
-    max-height: 16rem;
-    overflow-y: auto;
-    z-index: var(--z-dropdown);
-    margin: var(--spacing-2xs) 0 0;
+    margin-block-start: var(--spacing-2xs);
     padding: var(--spacing-2xs);
-    list-style: none;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-md);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-lg);
   }
 
   .option {
-    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-sm);
     padding: var(--spacing-xs) var(--spacing-sm);
-    border-radius: var(--border-radius-sm);
     font-size: var(--font-size-sm);
     white-space: nowrap;
-    cursor: pointer;
-
-    &:hover,
-    &.active,
-    &[aria-selected="true"] {
-      background: var(--color-surface-hover);
-    }
 
     &[aria-selected="true"] .name {
       font-weight: var(--font-weight-semibold);

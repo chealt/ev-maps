@@ -213,6 +213,7 @@
         "packages/admin/components/admin-*/**",
         "packages/admin/components/charger-page.js",
         "packages/admin/components/charger-proof/**",
+        "packages/admin/components/country-select/**",
         "packages/admin/components/review-list/**",
         "packages/app/public/sw.js",
         "packages/app/src/lib/day-count.js",

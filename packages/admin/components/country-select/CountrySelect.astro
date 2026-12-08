@@ -1,5 +1,6 @@
 ---
 import Field from "@ev-maps/ui/Field.astro";
+import "@ev-maps/ui/Listbox.css";
 import "./CountrySelect.css";
 
 interface Props {
@@ -46,7 +47,7 @@ const listId = `${id}-options`;
   <Field label={label} for={id} size="small">
     <input
       id={id}
-      class="field-control country-input"
+      class="field-control field-select country-input"
       type="text"
       role="combobox"
       autocomplete="off"
@@ -58,7 +59,7 @@ const listId = `${id}-options`;
     />
     <input type="hidden" name={name} value={selected} />
   </Field>
-  <ul class="options" id={listId} role="listbox" aria-label={label} hidden>
+  <ul class="listbox options" id={listId} role="listbox" aria-label={label} hidden>
     <li
       id={`${listId}-all`}
       class="option"

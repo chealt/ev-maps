@@ -84,6 +84,8 @@ test.describe("admin", () => {
 
       const filters = page.getByRole("form", { name: "Filter the chargers" });
       await filters.getByRole("combobox", { name: "Country" }).fill("Pol");
+      await expect(filters.getByRole("option", { name: /Poland/ })).toBeVisible();
+      await captureUi(page, testInfo, "admin filtering countries with the searchable dropdown");
       await filters.getByRole("option", { name: /Poland/ }).click();
       await filters.getByLabel("Charging power").selectOption("150-300");
       await filters.getByLabel("Connectors").selectOption("ccs");
