@@ -390,7 +390,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
         </div>
         <p class="hint">{page.operatorFilterHint}</p>
         <p class="hint no-operators">{page.noOperators}</p>
-        <div class="operator-search">
+        <div class="field-control-wrap operator-search">
           <input
             type="text"
             class="field-control operator-search-input"
@@ -401,7 +401,7 @@ const chargersJson = chargers && JSON.stringify(chargers).replaceAll("<", "\\u00
           <Button
             variant="ghost"
             size="icon-only"
-            class="clear-operator-search"
+            class="field-clear clear-operator-search"
             aria-label={page.clearOperatorSearch}
             hidden
           >

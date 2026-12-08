@@ -31,13 +31,6 @@
     color: var(--color-text-muted);
   }
 
-  .field-control-wrap {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-
   /* A select's chevron, in the text's muted color. */
   .field-control-wrap:has(> .field-control:is(select, .field-select))::after {
     content: "";
@@ -99,5 +92,26 @@
     height: auto;
     min-height: calc(2 * var(--field-height, 3rem));
     padding-block: var(--spacing-sm);
+  }
+}
+
+/* Wraps a control with an inline adornment such as a select chevron or
+   clear button; usable both inside .field and on its own. */
+.field-control-wrap {
+  --clear-button-inset: 0.25rem;
+  --field-clear-padding: 2.5rem;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  .field-control:has(+ .field-clear:not([hidden])) {
+    padding-inline-end: var(--field-clear-padding);
+  }
+
+  .field-clear {
+    position: absolute;
+    inset-inline-end: var(--clear-button-inset);
   }
 }

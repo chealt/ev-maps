@@ -36,7 +36,13 @@ const listId = `${id}-options`;
       placeholder={placeholder}
     />
     {clearLabel && (
-      <Button variant="ghost" size="icon-only" class="clear-place" aria-label={clearLabel} hidden>
+      <Button
+        variant="ghost"
+        size="icon-only"
+        class="field-clear clear-place"
+        aria-label={clearLabel}
+        hidden
+      >
         <Icon icon={X} size="sm" />
       </Button>
     )}

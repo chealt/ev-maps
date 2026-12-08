@@ -294,42 +294,17 @@ ev-google-map {
     cursor: not-allowed;
   }
 
-  .no-operators {
-    margin-block-start: 0;
-
-    &:not(:has(~ .operator-options:empty)) {
-      display: none;
-    }
-  }
-
-  .operator-search {
-    --clear-button-inset: 0.25rem;
-    --field-clear-padding: 2.5rem;
-
-    position: relative;
-    display: flex;
-    align-items: center;
-
-    &:has(~ .operator-options:empty) {
-      display: none;
-    }
-
-    .operator-search-input:has(+ .clear-operator-search:not([hidden])) {
-      padding-inline-end: var(--field-clear-padding);
-    }
-
-    .clear-operator-search {
-      position: absolute;
-      inset-inline-end: var(--clear-button-inset);
-    }
-  }
-
+  .no-operators,
   .no-matching-operators {
     margin-block-start: 0;
+  }
 
-    &[hidden] {
-      display: none;
-    }
+  .no-operators:not(:has(~ .operator-options:empty)) {
+    display: none;
+  }
+
+  .operator-search:has(~ .operator-options:empty) {
+    display: none;
   }
 
   .operator-options {
@@ -344,10 +319,6 @@ ev-google-map {
     align-items: center;
     gap: var(--spacing-xs);
     min-width: 0;
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   .operator-option {
