@@ -187,6 +187,36 @@ describe("adminCharger", () => {
     expect(await adminCharger(db, null)).toEqual({ chargerId: null, charger: null });
   });
 
+  test("has the details of a charger without a name (#584)", async () => {
+    const db = await createDb();
+    await upsertChargers(
+      db,
+      [
+        {
+          source: "osm",
+          sourceId: "node/584",
+          country: "HU",
+          lat: 47.5,
+          lng: 19.05,
+          usageType: "private",
+          usageCost: "Free",
+          numberOfPoints: 2,
+          connectors: [{ type: "Type 2", powerKw: 22, quantity: 2 }],
+        },
+      ],
+      NOW
+    );
+    const { charger } = await adminCharger(db, "osm:node/584", NOW);
+    expect(charger).toMatchObject({
+      name: null,
+      access: "private",
+      free: true,
+      usageCost: null,
+      numberOfPoints: 2,
+      connectors: [{ type: "type2", powerKw: 22, quantity: 2 }],
+    });
+  });
+
   test("shows a gone charger's data under its ID", async () => {
     const db = await createDb();
     const data = await adminCharger(db, "ocm:1", NOW);

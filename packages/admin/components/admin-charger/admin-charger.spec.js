@@ -182,6 +182,46 @@ test.describe("admin", () => {
     await expect(page.getByText("No price history for ocm:9.")).toBeVisible();
   });
 
+  test(
+    "admin sees the details of a charger without a name (#584)",
+    { tag: "@ui" },
+    async ({ page }, testInfo) => {
+      await fakePageData(page, CHARGER_PAGE, (url) => {
+        const { data } = pageData(url);
+        return {
+          data: {
+            ...data,
+            chargerId: "osm:node/584",
+            charger: {
+              id: "osm:node/584",
+              ids: ["osm:node/584"],
+              sources: ["osm"],
+              name: null,
+              operator: null,
+              address: null,
+              location: { lat: 47.5, lng: 19.05 },
+              status: null,
+              maxPowerKw: 22,
+              numberOfPoints: 2,
+              access: "private",
+              usageCost: null,
+              free: true,
+              connectors: [{ type: "type2", powerKw: 22, quantity: 2 }],
+            },
+          },
+        };
+      });
+      await page.goto("/en/admin/chargers/charger/?id=osm%3Anode%2F584");
+
+      await expect(page.getByRole("heading", { level: 2, name: "Unnamed charger" })).toBeVisible();
+      await expect(page.getByText("osm:node/584", { exact: true })).toBeVisible();
+      await expect(page.getByText("Type 2 22 kW × 2")).toBeVisible();
+      await expect(page.getByText("Private", { exact: true })).toBeVisible();
+      await expect(page.getByText("Free", { exact: true })).toBeVisible();
+      await captureUi(page, testInfo, "admin viewing a charger without a name");
+    }
+  );
+
   test("says when the charger couldn't be loaded", async ({ page }) => {
     await fakePageData(page, CHARGER_PAGE, { failed: true });
     await page.goto("/en/admin/chargers/charger/?id=eipa%3A1");
