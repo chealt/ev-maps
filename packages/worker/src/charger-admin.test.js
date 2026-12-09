@@ -128,6 +128,38 @@ describe("searchChargers", () => {
     expect(await names(null, { operator: "far" })).toEqual(["Far away"]);
     expect(await names("Reduta", { operator: "far" })).toEqual([]);
   });
+
+  test("sorts chargers alphabetically, case-insensitively, with unnamed last (#591)", async () => {
+    const db = await createDb();
+    await upsertChargers(
+      db,
+      [
+        { source: "osm", sourceId: "node/1", country: "HU", name: "Zeta", lat: 47.1, lng: 19.1 },
+        { source: "osm", sourceId: "node/2", country: "HU", name: "alpha", lat: 47.2, lng: 19.2 },
+        {
+          source: "osm",
+          sourceId: "node/3",
+          country: "HU",
+          operator: "Beta",
+          lat: 47.3,
+          lng: 19.3,
+        },
+        { source: "osm", sourceId: "node/4", country: "HU", lat: 47.4, lng: 19.4 },
+        { source: "osm", sourceId: "node/5", country: "HU", name: "   ", lat: 47.5, lng: 19.5 },
+        { source: "osm", sourceId: "node/6", country: "HU", name: "  Gamma", lat: 47.6, lng: 19.6 },
+      ],
+      NOW
+    );
+    const { chargers } = await searchChargers(db, null, { ...NO_FILTERS, country: "HU" });
+    expect(chargers.map(({ name }) => name)).toEqual([
+      "alpha",
+      "Beta",
+      "  Gamma",
+      "Zeta",
+      null,
+      "   ",
+    ]);
+  });
 });
 
 const NO_FILTERS = { country: null, power: null, connector: null, nearby: null, operator: null };
