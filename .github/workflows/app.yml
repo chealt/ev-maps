@@ -75,10 +75,10 @@ jobs:
     if: ${{ !cancelled() }}
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    # Whether this check runs: every one on app changes, the YAML lint on
-    # YAML changes too.
+    # Whether this check has changes to check: every one on app changes, the
+    # YAML lint on YAML changes too.
     env:
-      RUN: ${{ needs.changes.outputs.app == 'true' || (matrix.script == 'lint:yaml' && needs.changes.outputs.yaml == 'true') }}
+      HAS_CHANGES: ${{ needs.changes.outputs.app == 'true' || (matrix.script == 'lint:yaml' && needs.changes.outputs.yaml == 'true') }}
     strategy:
       fail-fast: false
       matrix:
@@ -139,29 +139,29 @@ jobs:
           exit 1
 
       - name: Nothing to check
-        if: env.RUN != 'true'
+        if: env.HAS_CHANGES != 'true'
         working-directory: .
         run: echo "No app changes; skipping." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v7
-        if: env.RUN == 'true'
+        if: env.HAS_CHANGES == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: env.RUN == 'true'
+        if: env.HAS_CHANGES == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: env.RUN == 'true'
+        if: env.HAS_CHANGES == 'true'
         run: bun install --frozen-lockfile
 
       # yamllint is Python's, not a package of the workspace.
       - name: Install yamllint
-        if: env.RUN == 'true' && matrix.script == 'lint:yaml'
+        if: env.HAS_CHANGES == 'true' && matrix.script == 'lint:yaml'
         run: pipx install yamllint
 
       - name: ${{ matrix.name }}
-        if: env.RUN == 'true'
+        if: env.HAS_CHANGES == 'true'
         working-directory: packages/${{ matrix.package }}
         run: bun run ${{ matrix.script }}
 
