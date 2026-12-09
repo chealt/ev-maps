@@ -145,7 +145,10 @@ const searchChargers = async (db, query, filters = NO_FILTERS, page = 1, pageSiz
     };
   }
   const { where, params } = conditionsOf(query, filters);
-  const order = `ORDER BY ((source || ':' || source_id) = ?) DESC, name, source, source_id`;
+  // Alphabetically by the name shown (name, else operator), case-insensitively,
+  // with unnamed chargers last and an exact ID match first (#591).
+  const display = "COALESCE(NULLIF(TRIM(name), ''), NULLIF(TRIM(operator), ''))";
+  const order = `ORDER BY ((source || ':' || source_id) = ?) DESC, ${display} IS NULL, ${display} COLLATE NOCASE, source, source_id`;
   const idOf = (row) => `${row.source}:${row.source_id}`;
   let total;
   let pageIds;
