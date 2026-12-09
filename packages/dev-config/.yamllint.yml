@@ -1,0 +1,19 @@
+# yamllint's config for the repository's YAML (bun run lint:yaml at the root).
+# Strings are quoted only when YAML needs it, so a quoted string that could be
+# plain fails, and the generated AI workflows match what yamllint accepts.
+extends: default
+
+ignore-from-file: .gitignore
+
+rules:
+  quoted-strings:
+    quote-type: double
+    required: only-when-needed
+  # GitHub Actions' `on:` isn't a boolean.
+  truthy:
+    check-keys: false
+  # Prompts and comments run long; the formatter doesn't wrap YAML either.
+  line-length: disable
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1

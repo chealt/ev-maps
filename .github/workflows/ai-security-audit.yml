@@ -4,7 +4,7 @@ name: "AI: security-audit"
 
 on:
   schedule:
-    - cron: "28 6 * * *"
+    - cron: 28 6 * * *
   workflow_dispatch:
 
 permissions:
@@ -70,4 +70,4 @@ jobs:
           title: "Security: ${{ steps.report.outputs.title }}"
           commit-message: "fix: ${{ steps.report.outputs.title }}"
           body-path: ${{ runner.temp }}/pull-request-body.md
-          labels: "security"
+          labels: security

@@ -104,7 +104,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          MARKER: "<!-- e2e-map-check -->"
+          MARKER: <!-- e2e-map-check -->
         run: |
           {
             printf '%s\n### E2E map check\n\n' "$MARKER"

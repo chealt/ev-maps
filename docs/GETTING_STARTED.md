@@ -111,6 +111,7 @@ Run from the repository root:
 | `bun run test`            | Run Playwright tests                                                                               |
 | `bun run lint`            | Lint JS, CSS and Markdown                                                                          |
 | `bun run lint:md`         | Lint Markdown only                                                                                 |
+| `bun run lint:yaml`       | Lint YAML with yamllint (install it with `brew install yamllint` or `pipx install yamllint`)       |
 | `bun run format`          | Format code                                                                                        |
 | `bun run format:check`    | Check formatting                                                                                   |
 | `bun run format:md`       | Format Markdown only                                                                               |

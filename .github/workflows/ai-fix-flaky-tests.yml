@@ -4,7 +4,7 @@ name: "AI: fix-flaky-tests"
 
 on:
   schedule:
-    - cron: "15 6 * * *"
+    - cron: 15 6 * * *
   workflow_dispatch:
 
 permissions:
@@ -70,4 +70,4 @@ jobs:
           title: "Fix flaky test: ${{ steps.report.outputs.title }}"
           commit-message: "fix: ${{ steps.report.outputs.title }}"
           body-path: ${{ runner.temp }}/pull-request-body.md
-          labels: "AI"
+          labels: AI

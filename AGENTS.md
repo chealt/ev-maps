@@ -32,6 +32,9 @@ domains it changed plus the `@regression` tests, and `main` runs them all
   when you changed CSS. When you changed Markdown (docs, the legal pages,
   this file), run `bun run lint:md` at the root before you push: it checks
   the 80-character line length, and a package's `lint` doesn't run it.
+  When you changed YAML (the workflows), run `bun run lint:yaml`: yamllint
+  (`brew install yamllint` or `pipx install yamllint`), not oxfmt, checks
+  it, and fails on quotes YAML doesn't need.
 - **Build:** `bun run build` only when you changed what it builds from in a
   way the tests don't cover, e.g. the Astro config or a page's data.
 
