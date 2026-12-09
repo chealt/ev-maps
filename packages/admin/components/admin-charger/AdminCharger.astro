@@ -1,5 +1,5 @@
 ---
-import { ArrowLeft, ExternalLink } from "lucide-static";
+import { ArrowLeft, ExternalLink, MapPin } from "lucide-static";
 import Badge from "@ev-maps/ui/Badge.astro";
 import EmptyState from "@ev-maps/ui/EmptyState.astro";
 import Icon from "@ev-maps/ui/Icon.astro";
@@ -7,7 +7,7 @@ import AdminChargerPrices from "../admin-charger-prices/AdminChargerPrices.astro
 import AdminChargerReports from "../admin-charger-reports/AdminChargerReports.astro";
 import AdminPriceAlerts from "../admin-price-alerts/AdminPriceAlerts.astro";
 import AdminUnavailability from "../admin-unavailability/AdminUnavailability.astro";
-import { chargerPageUrl } from "../charger-page.js";
+import { chargerPageUrl, mapChargerUrl } from "../charger-page.js";
 import "./AdminCharger.css";
 
 // Rendered on the server: a charger in the Chargers admin (#534), ?id=, as
@@ -67,13 +67,20 @@ const mapUrl = (location: { lat: number; lng: number }) =>
      are links (?tab=), so every tab has a URL and needs no script. -->
 <ev-admin-charger>
   <section aria-labelledby="admin-charger-title">
-    <a class="back-link" href={`/${lang}/admin/chargers/`}>
+    <a class="back-link with-icon" href={`/${lang}/admin/chargers/`}>
       <Icon icon={ArrowLeft} size="sm" />
       {page.adminChargersBack}
     </a>
     <h2 class="section-title" id="admin-charger-title">
       {charger ? (charger.name ?? page.adminChargerUnnamed) : (chargerId ?? page.adminChargers)}
     </h2>
+
+    {charger && (
+      <a class="with-icon" href={mapChargerUrl(lang, charger)}>
+        <Icon icon={MapPin} size="sm" />
+        {page.adminChargerOpenOnMap}
+      </a>
+    )}
 
     {failed && (
       <p class="summary" role="status">
@@ -95,7 +102,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
           <dt class="fact-label">{page.adminChargerSources}</dt>
           <dd class="fact-value source-ids">
             {charger.ids.map((id: string, index: number) => (
-              <span class="source-id">
+              <span class="source-id with-icon">
                 <Badge>{charger.sources[index]}</Badge>
                 <code>{id}</code>
               </span>
@@ -169,7 +176,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
             {TABS.map((id) => (
               <li>
                 <a
-                  class="tab"
+                  class="tab with-icon"
                   href={chargerPageUrl(lang, chargerId, id)}
                   aria-current={id === tab ? "page" : undefined}
                   data-tab={id}

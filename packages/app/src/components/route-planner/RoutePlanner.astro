@@ -201,7 +201,7 @@ const placePresets = [
     <template class="saved-place-chip-template">
       <!-- Fills the field with the place; the account menu's saved places
            page renames and removes them. -->
-      <button type="button" class="saved-place-chip">
+      <button type="button" class="saved-place-chip with-icon">
         {placeIcons.map(({ id: iconId, icon }) => (
           <span class="chip-icon" data-icon={iconId} hidden>
             <Icon icon={icon} size="sm" />

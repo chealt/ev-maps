@@ -21,6 +21,7 @@ const adminChargers = {
     adminChargerPoints: "Nabíjecí body",
     adminChargerConnectors: "Konektory",
     adminChargerLocation: "Poloha",
+    adminChargerOpenOnMap: "Otevřít v EV Maps",
     adminChargerTabs: "Údaje nabíječky",
     adminChargerTabPrices: "Ceny",
     adminChargerTabReports: "Hlášení",

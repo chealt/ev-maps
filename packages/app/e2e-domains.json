@@ -55,6 +55,7 @@
       "tests": [
         "google-map",
         "charger-details",
+        "charger-link",
         "navigate",
         "chargers",
         "scrolling",

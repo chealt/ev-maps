@@ -3,4 +3,13 @@
 const chargerPageUrl = (lang, id, tab) =>
   `/${lang}/admin/chargers/charger/?id=${encodeURIComponent(id)}${tab ? `&tab=${tab}` : ""}`;
 
-export { chargerPageUrl };
+// A charger on the map (#590): the map page centers on ?lat=&lng= and opens
+// ?charger='s details (packages/app components/google-map/charger-url.js).
+const mapChargerUrl = (lang, { id, location }) =>
+  `/${lang}/?${new URLSearchParams({
+    charger: id,
+    lat: location.lat.toFixed(5),
+    lng: location.lng.toFixed(5),
+  })}`;
+
+export { chargerPageUrl, mapChargerUrl };

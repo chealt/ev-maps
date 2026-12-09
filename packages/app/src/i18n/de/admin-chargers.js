@@ -21,6 +21,7 @@ const adminChargers = {
     adminChargerPoints: "Ladepunkte",
     adminChargerConnectors: "Anschlüsse",
     adminChargerLocation: "Standort",
+    adminChargerOpenOnMap: "In EV Maps öffnen",
     adminChargerTabs: "Die Daten der Ladestation",
     adminChargerTabPrices: "Preise",
     adminChargerTabReports: "Meldungen",

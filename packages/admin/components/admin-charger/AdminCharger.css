@@ -11,12 +11,6 @@ ev-admin-charger {
     gap: var(--spacing-xs);
   }
 
-  .source-id {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
-  }
-
   /* The tabs: links in a row, the current one underlined. */
   .tab-list {
     display: flex;
@@ -28,9 +22,6 @@ ev-admin-charger {
   }
 
   .tab {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--spacing-xs);
     padding: var(--spacing-sm) var(--spacing-md);
     margin-block-end: calc(-1 * var(--border-width));
     border-block-end: var(--border-width-thick) solid transparent;
