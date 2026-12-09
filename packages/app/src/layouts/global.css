@@ -231,11 +231,8 @@ img {
   gap: var(--spacing-xs);
 }
 
-/* A link back to the previous page, with its arrow icon beside the text. */
+/* A link back to the previous page (with .with-icon for its arrow). */
 .back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
   font-weight: var(--font-weight-semibold);
 }
 

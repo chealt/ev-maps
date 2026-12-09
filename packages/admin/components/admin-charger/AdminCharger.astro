@@ -67,7 +67,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
      are links (?tab=), so every tab has a URL and needs no script. -->
 <ev-admin-charger>
   <section aria-labelledby="admin-charger-title">
-    <a class="back-link" href={`/${lang}/admin/chargers/`}>
+    <a class="back-link with-icon" href={`/${lang}/admin/chargers/`}>
       <Icon icon={ArrowLeft} size="sm" />
       {page.adminChargersBack}
     </a>
@@ -176,7 +176,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
             {TABS.map((id) => (
               <li>
                 <a
-                  class="tab"
+                  class="tab with-icon"
                   href={chargerPageUrl(lang, chargerId, id)}
                   aria-current={id === tab ? "page" : undefined}
                   data-tab={id}
