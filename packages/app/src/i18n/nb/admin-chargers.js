@@ -21,6 +21,7 @@ const adminChargers = {
     adminChargerPoints: "Ladepunkter",
     adminChargerConnectors: "Kontakter",
     adminChargerLocation: "Plassering",
+    adminChargerOpenOnMap: "Åpne i EV Maps",
     adminChargerTabs: "Laderens data",
     adminChargerTabPrices: "Priser",
     adminChargerTabReports: "Rapporter",

@@ -124,6 +124,10 @@ test.describe("admin", () => {
       await expect(page.getByText("eipa:1", { exact: true })).toBeVisible();
       await expect(page.getByText("osm:way/2", { exact: true })).toBeVisible();
       await expect(page.getByText("ul. Reduta 1")).toBeVisible();
+      await expect(page.getByRole("link", { name: "Open on EV Maps" })).toHaveAttribute(
+        "href",
+        "/en/?charger=eipa%3A1&lat=50.06000&lng=19.94000"
+      );
       const tabs = page.getByRole("navigation", { name: "The charger's data" });
       await expect(tabs.getByRole("link")).toHaveText([
         /Prices\s*2/,

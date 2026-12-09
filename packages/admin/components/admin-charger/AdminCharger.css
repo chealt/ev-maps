@@ -1,6 +1,13 @@
 ev-admin-charger {
   display: block;
 
+  /* The charger on the map, with its details open (#590). */
+  .map-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+  }
+
   .facts {
     margin-block: var(--spacing-md) var(--spacing-lg);
   }

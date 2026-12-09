@@ -27,6 +27,7 @@ import { SavedPlacesLayer } from "./saved-places-layer.js";
 import { onSavedPlacesOnMapChange, savedPlacesOnMap } from "../../lib/saved-places-on-map.js";
 import { CORRIDOR_KM, fetchChargersAlongRoute, pathBounds, toLatLng } from "./route.js";
 import { routeFromUrl } from "./route-url.js";
+import { chargerFromUrl } from "./charger-url.js";
 import { planState, samePlan } from "./route-cache.js";
 import { isPinCovered, visibleAreaPan } from "./details-view.js";
 import {
@@ -161,6 +162,8 @@ const savedEnd = ({ id, label, place, location }) =>
   place?.id ? { label, placeId: place.id } : { ...(id ? { id } : {}), label, location };
 
 const LIST_ZOOM = 15;
+// Where a charger's link (#590) opens the map: close enough for its own pin.
+const LINKED_CHARGER_ZOOM = 17;
 
 const boundsCenter = ({ north, south, east, west }) => ({
   lat: (north + south) / 2,
@@ -648,7 +651,12 @@ class GoogleMapElement extends HTMLElement {
     const { Map } = await maps.importLibrary("maps");
     this.maps = maps;
     this.MapClass = Map;
-    const savedView = await readMapView();
+    // A charger's link (#590) starts on the charger, close enough for its
+    // own pin, and shows its details once it's loaded.
+    this.linkedCharger = chargerFromUrl();
+    const savedView = this.linkedCharger
+      ? { center: this.linkedCharger.location, zoom: LINKED_CHARGER_ZOOM }
+      : await readMapView();
     // Without a saved view, a country page starts on the country.
     const countryBounds = savedView ? null : this.chargerBounds;
     this.createMap({
@@ -1395,6 +1403,8 @@ class GoogleMapElement extends HTMLElement {
       this.hideChargerDetails();
     }
 
+    this.showLinkedCharger();
+
     this.setStatus(
       chargerCountMessage({
         shown: matching.length,
@@ -1405,6 +1415,18 @@ class GoogleMapElement extends HTMLElement {
       }),
       matching.length ? "success" : "idle"
     );
+  }
+
+  // A charger's link's charger, once loaded: its details, and the query
+  // dropped, so a reload starts where the user left the map.
+  showLinkedCharger() {
+    const charger = this.linkedCharger && this.chargersById.get(this.linkedCharger.id);
+    if (!charger) {
+      return;
+    }
+    this.linkedCharger = null;
+    window.history.replaceState(null, "", window.location.pathname);
+    this.displayChargerDetails(charger);
   }
 
   // The status pill opens the list of these chargers, so it's disabled when
@@ -1735,6 +1757,10 @@ class GoogleMapElement extends HTMLElement {
       const corridorKm = shared.corridorKm ?? CORRIDOR_KM;
       this.routePlanner?.setPlaces(origin, destination, corridorKm);
       await this.showRoute({ origin, destination, corridorKm });
+      return;
+    }
+    // A charger's link (#590) opens on the charger, not on a saved route.
+    if (chargerFromUrl()) {
       return;
     }
     const saved = await readRoute();

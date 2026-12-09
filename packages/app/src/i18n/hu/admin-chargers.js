@@ -21,6 +21,7 @@ const adminChargers = {
     adminChargerPoints: "Töltőpontok",
     adminChargerConnectors: "Csatlakozók",
     adminChargerLocation: "Hely",
+    adminChargerOpenOnMap: "Megnyitás az EV Maps-ben",
     adminChargerTabs: "A töltő adatai",
     adminChargerTabPrices: "Árak",
     adminChargerTabReports: "Bejelentések",
