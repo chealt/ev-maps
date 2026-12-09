@@ -38,10 +38,10 @@
   },
   "devDependencies": {
     "@ev-maps/dev-config": "workspace:*",
-    "lucide-static": "^1.84.0"
+    "lucide-static": "^1.86.0"
   },
   "peerDependencies": {
-    "astro": "^7.4.13",
-    "lucide-static": "^1.84.0"
+    "astro": "^7.4.14",
+    "lucide-static": "^1.86.0"
   }
 }
