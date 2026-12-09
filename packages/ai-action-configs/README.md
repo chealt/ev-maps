@@ -19,13 +19,33 @@ on its schedule and opens a pull request with whatever it changed (branch
   the configs don't all start at once.
 - `model`: a model ID of [Radius](https://radius.earendil.com), the
   organization's AI gateway (its catalog: `radius.pi.dev/v1/config`, or
-  `pi --list-models radius`). Every action uses its model through Radius,
-  with the `RADIUS_API_KEY` repository secret, so the organization's budgets,
-  policies and analytics apply; a config naming another `provider` is
-  rejected.
+  `pi --list-models radius`). Actions use their model through Radius by
+  default, with the `RADIUS_API_KEY` repository secret, so the
+  organization's budgets, policies and analytics apply.
+- `provider` (optional): another of pi's providers (`anthropic`, `openai`,
+  `google`, `mistral`, `groq`, `xai` or `openrouter`), whose API key comes
+  from the repository secret of pi's variable for it, e.g.
+  `ANTHROPIC_API_KEY`. Any other provider is rejected.
 - The file name is the config's name: lowercase letters, digits and dashes.
 - `thinking` (optional): pi's thinking level (`off`, `minimal`, `low`,
   `medium`, `high`, `xhigh` or `max`).
+
+## Fallbacks
+
+`fallbacks` lists models to try, in order, when pi fails with the one
+before (e.g. Radius is down, or the model is over its limit):
+
+```json
+"fallbacks": [
+  { "model": "claude-opus-5-5", "provider": "anthropic" },
+  { "model": "glm-5.3", "thinking": "low" }
+]
+```
+
+Each takes `model`, and optionally `provider` (Radius by default) and
+`thinking` (the config's by default). Before a fallback, the run resets the
+working tree, so it starts from scratch, and leaves a warning in the job
+log naming the model that failed. The run fails only when every model does.
 
 ## Input
 

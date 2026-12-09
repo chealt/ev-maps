@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   FIX_INSTRUCTION,
   INPUT_INSTRUCTION,
+  PROVIDERS,
   REPORT_INSTRUCTION,
   configErrors,
   cronOf,
@@ -70,11 +71,64 @@ describe("configErrors", () => {
     ]);
   });
 
-  test("allows models through Radius only", () => {
+  test("allows pi's known providers only", () => {
     expect(configErrors("upgrade-packages", { ...config, provider: "radius" })).toEqual([]);
-    expect(configErrors("upgrade-packages", { ...config, provider: "anthropic" })).toEqual([
-      'upgrade-packages: models are used through Radius only; remove "provider"',
+    expect(configErrors("upgrade-packages", { ...config, provider: "anthropic" })).toEqual([]);
+    expect(configErrors("upgrade-packages", { ...config, provider: "acme" })).toEqual([
+      `upgrade-packages: provider must be one of ${Object.keys(PROVIDERS).join(", ")}`,
     ]);
+  });
+
+  test("accepts fallbacks and rejects bad ones", () => {
+    const fallbacks = [
+      { model: "glm-5.3", thinking: "low" },
+      { model: "o5", provider: "openai" },
+    ];
+    expect(configErrors("upgrade-packages", { ...config, fallbacks })).toEqual([]);
+    expect(configErrors("upgrade-packages", { ...config, fallbacks: "glm-5.3" })).toEqual([
+      "upgrade-packages: fallbacks must be a list of models",
+    ]);
+    expect(
+      configErrors("upgrade-packages", {
+        ...config,
+        fallbacks: [{}, { model: "o5", provider: "acme", thinking: "lots" }],
+      })
+    ).toEqual([
+      "upgrade-packages: fallbacks[0].model is required",
+      `upgrade-packages: fallbacks[1].provider must be one of ${Object.keys(PROVIDERS).join(", ")}`,
+      "upgrade-packages: fallbacks[1].thinking must be one of off, minimal, low, medium, high, xhigh, max",
+    ]);
+  });
+});
+
+describe("workflowOf with fallbacks", () => {
+  const workflow = workflowOf("upgrade-packages", {
+    ...config,
+    thinking: "high",
+    fallbacks: [
+      { model: "claude-opus-5-5", provider: "anthropic" },
+      { model: "glm-5.3", thinking: "low" },
+    ],
+  });
+
+  test("tries each model in turn, from a clean working tree, until one succeeds", () => {
+    expect(workflow).toContain(
+      [
+        'run_pi --provider radius --model "claude-opus-5-5" --thinking high && exit 0',
+        'echo "::warning::radius/claude-opus-5-5 failed; trying anthropic/claude-opus-5-5"',
+        "git reset --hard --quiet && git clean -fd --quiet",
+        'run_pi --provider anthropic --model "claude-opus-5-5" --thinking high && exit 0',
+        'echo "::warning::anthropic/claude-opus-5-5 failed; trying radius/glm-5.3"',
+        "git reset --hard --quiet && git clean -fd --quiet",
+        'run_pi --provider radius --model "glm-5.3" --thinking low\n',
+      ].join("\n          ")
+    );
+  });
+
+  test("gives pi the key of each provider it uses, once", () => {
+    expect(workflow.match(/RADIUS_API_KEY: /g)).toHaveLength(1);
+    expect(workflow).toContain("ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}");
+    expect(workflow).not.toMatch(/OPENAI|GEMINI/);
   });
 });
 

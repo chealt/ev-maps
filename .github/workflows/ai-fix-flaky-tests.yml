@@ -37,7 +37,8 @@ jobs:
       - name: Install pi
         run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 
-      # The model through Radius, with only the prompt's model (--no-approve).
+      # The model (through Radius by default), then its fallbacks, with only
+      # the prompt's model (--no-approve).
       - name: Fix one problem with pi
         shell: bash
         env:
@@ -45,11 +46,12 @@ jobs:
           GH_TOKEN: ${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           PROMPT: "Fix the flakiest end-to-end test. Run `cd packages/app && bun scripts/flaky-tests.js`: it lists the tests that failed and then passed on retry in the App workflow's recent runs on main, the most often flaky first, with the runs (`gh run view <id> --log` has their output) and a failed attempt's error. Take the flakiest test no open pull request fixes yet and fix only that one: find why it sometimes fails (a race with the page, a fixed timeout, shared or leaking state, a real clock, an order it depends on, a slow CI runner; the error and the test's code say where to look) and fix the cause, in the test or, when the flakiness is a real bug, in the code. Don't retry, skip, loosen or delete the test to hide it. Run the test several times (`bunx playwright test <file> --repeat-each 20`) to check it passes every time. If no test is flaky, change nothing."
           FIX_INSTRUCTION: "Fix one problem a run, the most serious one that no open pull request fixes yet: before you change anything, list the open pull requests (`gh pr list --state open`) and read any that might fix it (`gh pr view`, `gh pr diff`). Keep the change as small as the fix allows, follow the repository's guidelines, add or update the tests of what you change, and run them, the lint and the format check. Don't commit. If there's nothing left to fix, change nothing. Your final message becomes the pull request: its first line is the title, a short sentence naming the problem, with no prefix; the rest, in Markdown for its reviewer, is the description: where the problem was, why it's a problem, what you changed and how you checked it. If you changed nothing, say why."
-        run: >-
-          pi --print --no-session --no-approve
-          --provider radius --model "cheap"
-          "$PROMPT"$'\n\n'"$FIX_INSTRUCTION"
-          | tee "$RUNNER_TEMP/pi-report.md"
+        run: |
+          run_pi() {
+            pi --print --no-session --no-approve "$@" "$PROMPT"$'\n\n'"$FIX_INSTRUCTION" \
+              | tee "$RUNNER_TEMP/pi-report.md"
+          }
+          run_pi --provider radius --model "cheap"
 
       # The report's first line is the title, the rest the description.
       - name: Write the pull request's title and description

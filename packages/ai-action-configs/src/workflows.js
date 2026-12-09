@@ -8,9 +8,13 @@
 // checks the open pull requests itself (gh), fixes it, and the run opens a
 // pull request of its own with the labels; the next run takes another.
 // `cron` is "hourly", "daily", "weekly" or a five-field cron expression
-// (UTC). Every model is used through Radius (#314), the organization's AI
-// gateway, with its budgets, policies and analytics: `model` is a Radius
-// model ID (radius.pi.dev/v1/config), and no other provider is allowed.
+// (UTC). Models are used through Radius (#314), the organization's AI
+// gateway, with its budgets, policies and analytics, by default: `model` is
+// a Radius model ID (radius.pi.dev/v1/config). `provider` names another of
+// pi's providers (PROVIDERS), whose key comes from the repository secret
+// named after it. `fallbacks`, [{ "model": "…", "provider": "…",
+// "thinking": "…" }], are tried in order when pi fails with the model
+// before (#597); each defaults to Radius and the config's thinking.
 // Optional: `thinking`, pi's thinking level; `input`, { "run": "…",
 // "secrets": ["…"] }, a command run before pi with those secrets (pi never
 // gets them), whose output pi reads as data (#546); and, with fixes,
@@ -34,6 +38,24 @@ const INPUT_PATH = "${{ runner.temp }}/ai-input.txt";
 // radius.earendil.com), and the secret its API key comes from.
 const PROVIDER = "radius";
 const API_KEY = "RADIUS_API_KEY";
+// The providers a config may use, and the secret (and environment variable
+// pi reads) of each one's API key.
+const PROVIDERS = {
+  [PROVIDER]: API_KEY,
+  anthropic: "ANTHROPIC_API_KEY",
+  openai: "OPENAI_API_KEY",
+  google: "GEMINI_API_KEY",
+  mistral: "MISTRAL_API_KEY",
+  groq: "GROQ_API_KEY",
+  xai: "XAI_API_KEY",
+  openrouter: "OPENROUTER_API_KEY",
+};
+
+// The models a run tries, in order: the config's, then its fallbacks.
+const attemptsOf = ({ model, provider = PROVIDER, thinking, fallbacks = [] }) => [
+  { model, provider, thinking },
+  ...fallbacks.map((fallback) => ({ provider: PROVIDER, thinking, ...fallback })),
+];
 
 // A stable minute per config, so they don't all start at once.
 const minuteOf = (name) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60;
@@ -58,10 +80,13 @@ const configErrors = (name, config) => {
   if (!NAME.test(name)) {
     errors.push(`${name}: the file name must be lowercase letters, digits and dashes`);
   }
-  const { cron, prompt, model, provider, fixes, thinking, input } = config ?? {};
-  if (provider !== undefined && provider !== PROVIDER) {
-    errors.push(`${name}: models are used through Radius only; remove "provider"`);
-  }
+  const { cron, prompt, model, provider, fixes, thinking, input, fallbacks } = config ?? {};
+  const providerError = (field, value) => {
+    if (value !== undefined && !Object.hasOwn(PROVIDERS, value)) {
+      errors.push(`${name}: ${field} must be one of ${Object.keys(PROVIDERS).join(", ")}`);
+    }
+  };
+  providerError("provider", provider);
   if (!["hourly", "daily", "weekly"].includes(cron) && !CRON.test(cron ?? "")) {
     errors.push(`${name}: cron must be hourly, daily, weekly or a cron expression`);
   }
@@ -72,6 +97,22 @@ const configErrors = (name, config) => {
   }
   if (thinking !== undefined && !THINKING.includes(thinking)) {
     errors.push(`${name}: thinking must be one of ${THINKING.join(", ")}`);
+  }
+  if (fallbacks !== undefined) {
+    if (!Array.isArray(fallbacks)) {
+      errors.push(`${name}: fallbacks must be a list of models`);
+    } else {
+      fallbacks.forEach((fallback, index) => {
+        const field = `fallbacks[${index}]`;
+        if (typeof fallback?.model !== "string" || !fallback.model.trim()) {
+          errors.push(`${name}: ${field}.model is required`);
+        }
+        providerError(`${field}.provider`, fallback?.provider);
+        if (fallback?.thinking !== undefined && !THINKING.includes(fallback.thinking)) {
+          errors.push(`${name}: ${field}.thinking must be one of ${THINKING.join(", ")}`);
+        }
+      });
+    }
   }
   if (input !== undefined) {
     const { run, secrets = [] } = input ?? {};
@@ -207,8 +248,40 @@ ${input.run
     : "";
 
 // pi's flags, and the prompt's parts after the prompt itself.
-const piArgumentsOf = ({ model, thinking }) =>
-  `--provider ${PROVIDER} --model ${JSON.stringify(model)}${thinking ? ` --thinking ${thinking}` : ""}`;
+const piArgumentsOf = ({ provider, model, thinking }) =>
+  `--provider ${provider} --model ${JSON.stringify(model)}${thinking ? ` --thinking ${thinking}` : ""}`;
+
+// The API keys of the providers a run uses, from their secrets.
+const apiKeysEnvOf = (attempts) =>
+  [...new Set(attempts.map(({ provider }) => PROVIDERS[provider]))]
+    .map((secret) => `          ${secret}: \${{ secrets.${secret} }}`)
+    .join("\n");
+
+// The step's script: pi with each model in turn, until one succeeds. Before
+// a fallback, the working tree is reset, so it starts from what the failed
+// attempt found. A failing pi fails the step (bash: -e and pipefail).
+const piRunOf = (attempts, instruction, input) => {
+  const call = (attempt) => `run_pi ${piArgumentsOf(attempt)}`;
+  const lines = [
+    "run_pi() {",
+    `  pi --print --no-session --no-approve "$@" "$PROMPT"${inputArgumentOf(input)}$'\\n\\n'"$${instruction}" \\`,
+    '    | tee "$RUNNER_TEMP/pi-report.md"',
+    "}",
+  ];
+  attempts.forEach((attempt, index) => {
+    if (index === attempts.length - 1) {
+      lines.push(call(attempt));
+      return;
+    }
+    const next = attempts[index + 1];
+    lines.push(
+      `${call(attempt)} && exit 0`,
+      `echo "::warning::${attempt.provider}/${attempt.model} failed; trying ${next.provider}/${next.model}"`,
+      "git reset --hard --quiet && git clean -fd --quiet"
+    );
+  });
+  return lines.map((line) => `          ${line}`).join("\n");
+};
 const inputEnvOf = (input) =>
   input ? `\n          INPUT_INSTRUCTION: ${yamlString(INPUT_INSTRUCTION)}` : "";
 const inputArgumentOf = (input) => (input ? `$'\\n\\n'"$INPUT_INSTRUCTION"` : "");
@@ -216,7 +289,9 @@ const inputArgumentOf = (input) => (input ? `$'\\n\\n'"$INPUT_INSTRUCTION"` : ""
 // One fix a run, in a pull request of its own: pi checks the open pull
 // requests itself (GH_TOKEN), and its final message's first line is the
 // title. The AI actions token opens it, so its checks run.
-const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) => {
+const fixesWorkflowOf = (name, config) => {
+  const { cron, prompt, input, fixes } = config;
+  const attempts = attemptsOf(config);
   // An input comes from outside the repository (e.g. the errors the pages
   // report, which anyone can send), and pi reads it: it could be told to
   // push, open a pull request or change a workflow. So pi's token then can't
@@ -240,19 +315,17 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 `
     : "";
   return `${headOf(name, cron, permissions)}${inputStepOf(input)}${inputNote}
-      # The model through Radius, with only the prompt's model (--no-approve).
+      # The model (through Radius by default), then its fallbacks, with only
+      # the prompt's model (--no-approve).
       - name: Fix one problem with pi
         shell: bash
         env:
-          ${API_KEY}: \${{ secrets.${API_KEY} }}
+${apiKeysEnvOf(attempts)}
           GH_TOKEN: ${piToken}
           PROMPT: ${yamlString(prompt)}
           FIX_INSTRUCTION: ${yamlString(FIX_INSTRUCTION)}${inputEnvOf(input)}
-        run: >-
-          pi --print --no-session --no-approve
-          ${piArgumentsOf({ model, thinking })}
-          "$PROMPT"${inputArgumentOf(input)}$'\\n\\n'"$FIX_INSTRUCTION"
-          | tee "$RUNNER_TEMP/pi-report.md"
+        run: |
+${piRunOf(attempts, "FIX_INSTRUCTION", input)}
 
       # The report's first line is the title, the rest the description.
       - name: Write the pull request's title and description
@@ -277,24 +350,23 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 `;
 };
 
-const pullRequestWorkflowOf = (name, { cron, prompt, model, thinking, input }) =>
-  `${headOf(name, cron, ["contents: write", "pull-requests: write"])}${inputStepOf(input)}
-      # The model through Radius, with the organization's key.
-      # --no-approve: only the prompt's model, without the repository's own pi
+const pullRequestWorkflowOf = (name, config) => {
+  const { cron, prompt, input } = config;
+  const attempts = attemptsOf(config);
+  return `${headOf(name, cron, ["contents: write", "pull-requests: write"])}${inputStepOf(input)}
+      # The model (through Radius by default, with the organization's key),
+      # then its fallbacks. --no-approve: only the prompt's model, without the repository's own pi
       # setup (.pi), and no session saved on the runner. pi's final message,
       # its report of what it did, is kept for the pull request's description
       # (bash: pipefail, so a failing pi still fails the step).
       - name: Run the prompt with pi
         shell: bash
         env:
-          ${API_KEY}: \${{ secrets.${API_KEY} }}
+${apiKeysEnvOf(attempts)}
           PROMPT: ${yamlString(prompt)}
           REPORT_INSTRUCTION: ${yamlString(REPORT_INSTRUCTION)}${inputEnvOf(input)}
-        run: >-
-          pi --print --no-session --no-approve
-          ${piArgumentsOf({ model, thinking })}
-          "$PROMPT"${inputArgumentOf(input)}$'\\n\\n'"$REPORT_INSTRUCTION"
-          | tee "$RUNNER_TEMP/pi-report.md"
+        run: |
+${piRunOf(attempts, "REPORT_INSTRUCTION", input)}
 
       - name: Write the pull request's description
         shell: bash
@@ -317,6 +389,7 @@ const pullRequestWorkflowOf = (name, { cron, prompt, model, thinking, input }) =
           commit-message: ${yamlString(`chore: ${name}`)}
           body-path: \${{ runner.temp }}/pull-request-body.md
 `;
+};
 
 const workflowOf = (name, config) => {
   if (config.fixes) {
@@ -331,6 +404,7 @@ export {
   GENERATED_MARKER,
   INPUT_INSTRUCTION,
   PROVIDER,
+  PROVIDERS,
   REPORT_INSTRUCTION,
   configErrors,
   cronOf,
