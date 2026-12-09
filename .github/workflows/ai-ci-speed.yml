@@ -70,4 +70,4 @@ jobs:
           title: "CI speed: ${{ steps.report.outputs.title }}"
           commit-message: "fix: ${{ steps.report.outputs.title }}"
           body-path: ${{ runner.temp }}/pull-request-body.md
-          labels: "devops,performance"
+          labels: devops,performance

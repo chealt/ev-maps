@@ -127,6 +127,12 @@ const INPUT_INSTRUCTION =
 // JSON strings are YAML double-quoted strings, escapes and all.
 const yamlString = (value) => JSON.stringify(value);
 
+// Label names (e.g. "devops,performance") need no quotes in YAML: written
+// plain when they're only letters, digits, spaces, commas, dots, dashes and
+// underscores, quoted otherwise.
+const yamlPlainOrString = (value) =>
+  /^[A-Za-z0-9][\w ,.-]*$/.test(value) && !value.endsWith(" ") ? value : yamlString(value);
+
 // Third-party actions are pinned to a commit, with its version in a comment:
 // a tag can be moved to other code, and these jobs hold write tokens and
 // secrets. GitHub's own (actions/*) keep their tags.
@@ -261,7 +267,7 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
           title: ${yamlString(`${fixes.prefix ?? "AI"}: \${{ steps.report.outputs.title }}`)}
           commit-message: "fix: \${{ steps.report.outputs.title }}"
           body-path: \${{ runner.temp }}/pull-request-body.md
-          labels: ${yamlString((fixes.labels ?? []).join(","))}
+          labels: ${yamlPlainOrString((fixes.labels ?? []).join(","))}
 `;
 };
 

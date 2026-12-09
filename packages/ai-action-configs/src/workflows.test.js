@@ -145,7 +145,7 @@ describe("workflowOf with fixes", () => {
     );
     expect(workflow).toContain("branch: ai/security-audit/${{ github.run_id }}");
     expect(workflow).toContain('title: "Security: ${{ steps.report.outputs.title }}"');
-    expect(workflow).toContain('labels: "security"');
+    expect(workflow).toContain("labels: security\n");
     expect(workflow).toContain("token: ${{ secrets.AI_ACTIONS_TOKEN || github.token }}");
   });
 });
