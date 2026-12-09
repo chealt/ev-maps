@@ -210,10 +210,10 @@ describe("workflowOf", () => {
   const workflow = workflowOf("upgrade-packages", config);
 
   test("runs pi with the prompt and model on the schedule", () => {
-    expect(workflow).toContain(`- cron: "${cronOf("upgrade-packages", "daily")}"`);
+    expect(workflow).toContain(`- cron: ${cronOf("upgrade-packages", "daily")}\n`);
     expect(workflow).toContain('--provider radius --model "claude-opus-5-5"');
     // The prompt, quoted for YAML, reaches pi through an environment variable.
-    expect(workflow).toContain('PROMPT: "Upgrade the \\"outdated\\" packages"');
+    expect(workflow).toContain('PROMPT: Upgrade the "outdated" packages\n');
     // Through Radius, with its key, and no other provider's.
     expect(workflow).toContain("RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}");
     expect(workflow).not.toMatch(/ANTHROPIC|OPENAI|GEMINI/);

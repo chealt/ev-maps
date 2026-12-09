@@ -4,7 +4,7 @@ name: "AI: ci-speed"
 
 on:
   schedule:
-    - cron: "58 6 * * 1"
+    - cron: 58 6 * * 1
   workflow_dispatch:
 
 permissions:

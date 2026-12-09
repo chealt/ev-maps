@@ -14,7 +14,7 @@ on:
     # 04:23 UTC: night in the Americas and before the European workday, when
     # GitHub Actions is least busy, and off the hour, when scheduled runs
     # crowd and get delayed or dropped.
-    - cron: "23 4 * * *"
+    - cron: 23 4 * * *
   workflow_dispatch:
     inputs:
       issue:
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MODEL: "claude-opus-5-5"
+  MODEL: claude-opus-5-5
 
 jobs:
   run:
@@ -131,7 +131,7 @@ jobs:
           token: ${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           branch: ai/issue-${{ steps.pick.outputs.number }}
           delete-branch: true
-          title: "${{ env.TITLE }} (#${{ steps.pick.outputs.number }})"
+          title: ${{ env.TITLE }} (#${{ steps.pick.outputs.number }})
           commit-message: "feat: ${{ env.TITLE }} (#${{ steps.pick.outputs.number }})"
           labels: AI
           body-path: ${{ runner.temp }}/pull-request-body.md

@@ -1,0 +1,4 @@
+# oxfmt reads this with .gitignore. YAML is yamllint's (bun run lint:yaml):
+# oxfmt can't drop quotes YAML doesn't need, which its config requires.
+*.yml
+*.yaml

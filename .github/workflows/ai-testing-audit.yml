@@ -4,7 +4,7 @@ name: "AI: testing-audit"
 
 on:
   schedule:
-    - cron: "26 6 * * 1"
+    - cron: 26 6 * * 1
   workflow_dispatch:
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         env:
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
-          PROMPT: "Audit E2E and unit tests and identify potentially misplaced tests that could be sped up by moving from E2E to quick unit tests instead. Audit unit test that they are fast and don't share state or use real clocks."
+          PROMPT: Audit E2E and unit tests and identify potentially misplaced tests that could be sped up by moving from E2E to quick unit tests instead. Audit unit test that they are fast and don't share state or use real clocks.
           REPORT_INSTRUCTION: "Your final message becomes the description of the pull request with your changes, so write it in Markdown for its reviewer: what you changed and why (for an upgrade, each package or tool with the version it went from and to), and what you checked but left alone, and why. If you changed nothing, say why."
         run: >-
           pi --print --no-session --no-approve
@@ -57,7 +57,7 @@ jobs:
       - name: Write the pull request's description
         shell: bash
         env:
-          PROMPT: "Audit E2E and unit tests and identify potentially misplaced tests that could be sped up by moving from E2E to quick unit tests instead. Audit unit test that they are fast and don't share state or use real clocks."
+          PROMPT: Audit E2E and unit tests and identify potentially misplaced tests that could be sped up by moving from E2E to quick unit tests instead. Audit unit test that they are fast and don't share state or use real clocks.
         run: |
           {
             printf '%s\n' "$PROMPT" | sed 's/^/> /'

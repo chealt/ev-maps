@@ -4,7 +4,7 @@ name: "AI: fix-errors"
 
 on:
   schedule:
-    - cron: "21 6 * * *"
+    - cron: 21 6 * * *
   workflow_dispatch:
 
 permissions:
