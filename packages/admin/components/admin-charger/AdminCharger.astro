@@ -76,7 +76,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
     </h2>
 
     {charger && (
-      <a class="map-link" href={mapChargerUrl(lang, charger)}>
+      <a class="with-icon" href={mapChargerUrl(lang, charger)}>
         <Icon icon={MapPin} size="sm" />
         {page.adminChargerOpenOnMap}
       </a>
@@ -102,7 +102,7 @@ const mapUrl = (location: { lat: number; lng: number }) =>
           <dt class="fact-label">{page.adminChargerSources}</dt>
           <dd class="fact-value source-ids">
             {charger.ids.map((id: string, index: number) => (
-              <span class="source-id">
+              <span class="source-id with-icon">
                 <Badge>{charger.sources[index]}</Badge>
                 <code>{id}</code>
               </span>
