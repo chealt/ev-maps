@@ -57,7 +57,7 @@ jobs:
 
       - name: Install pi
         if: steps.changes.outputs.relevant == 'true'
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
 
       # What the pull request changed.
       - name: Describe the pull request

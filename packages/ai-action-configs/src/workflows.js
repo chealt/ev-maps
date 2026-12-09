@@ -34,6 +34,11 @@ const INPUT_PATH = "${{ runner.temp }}/ai-input.txt";
 // radius.earendil.com), and the secret its API key comes from.
 const PROVIDER = "radius";
 const API_KEY = "RADIUS_API_KEY";
+// The pi version the workflows install, matching bun.lock: an unpinned npm
+// install would run whatever the registry has next with the jobs' write
+// tokens and secrets, as a mutable action tag would. The test checks it
+// against the lockfile.
+const PI_VERSION = "1.8.0";
 
 // A stable minute per config, so they don't all start at once.
 const minuteOf = (name) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60;
@@ -183,7 +188,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install pi
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@${PI_VERSION}
 `;
 
 // The step that runs the input command, with only its secrets, and keeps
@@ -330,6 +335,7 @@ export {
   FIX_INSTRUCTION,
   GENERATED_MARKER,
   INPUT_INSTRUCTION,
+  PI_VERSION,
   PROVIDER,
   REPORT_INSTRUCTION,
   configErrors,
