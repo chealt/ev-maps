@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@ev-maps/ui": "workspace:*",
-    "lucide-static": "^1.84.0"
+    "lucide-static": "^1.86.0"
   },
   "devDependencies": {
     "@ev-maps/dev-config": "workspace:*",
