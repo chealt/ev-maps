@@ -85,7 +85,7 @@ jobs:
 
       - name: Install pi
         if: steps.pick.outputs.number != ''
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
 
       # pi's final message, its report, becomes the pull request's
       # description (bash: pipefail, so a failing pi still fails the step).

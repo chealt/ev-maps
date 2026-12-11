@@ -35,7 +35,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install pi
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
 
       # The model through Radius, with only the prompt's model (--no-approve).
       - name: Fix one problem with pi

@@ -35,7 +35,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Install pi
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.8.0
 
       # The model through Radius, with the organization's key.
       # --no-approve: only the prompt's model, without the repository's own pi
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         env:
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
-          PROMPT: "Check for outdated dependencies in this Bun monorepo and upgrade those whose new version was published more than a week ago. Cover all of them: the npm packages of every workspace (`bun outdated -r`), Bun itself (`packageManager` in the root package.json), and the GitHub Actions the workflows in .github/workflows use (`uses:` versions; third-party actions are pinned to a commit with its version in a comment, so update both). The ai-*.yml workflows are generated from packages/ai-action-configs/src/workflows.js, so change the versions there and run `bun run --cwd packages/ai-action-configs generate`. Run the lint, format check and tests after upgrading, and leave out any upgrade that breaks them."
+          PROMPT: "Check for outdated dependencies in this Bun monorepo and upgrade those whose new version was published more than a week ago. Cover all of them: the npm packages of every workspace (`bun outdated -r`), Bun itself (`packageManager` in the root package.json), and the GitHub Actions the workflows in .github/workflows use (`uses:` versions; third-party actions are pinned to a commit with its version in a comment, so update both), and the pi version the AI workflows install (`@earendil-works/pi-coding-agent@…`, which must match the version bun.lock pins). The ai-*.yml workflows are generated from packages/ai-action-configs/src/workflows.js, so change the versions there and run `bun run --cwd packages/ai-action-configs generate`. Run the lint, format check and tests after upgrading, and leave out any upgrade that breaks them."
           REPORT_INSTRUCTION: "Your final message becomes the description of the pull request with your changes, so write it in Markdown for its reviewer: what you changed and why (for an upgrade, each package or tool with the version it went from and to), and what you checked but left alone, and why. If you changed nothing, say why."
         run: >-
           pi --print --no-session --no-approve
@@ -57,7 +57,7 @@ jobs:
       - name: Write the pull request's description
         shell: bash
         env:
-          PROMPT: "Check for outdated dependencies in this Bun monorepo and upgrade those whose new version was published more than a week ago. Cover all of them: the npm packages of every workspace (`bun outdated -r`), Bun itself (`packageManager` in the root package.json), and the GitHub Actions the workflows in .github/workflows use (`uses:` versions; third-party actions are pinned to a commit with its version in a comment, so update both). The ai-*.yml workflows are generated from packages/ai-action-configs/src/workflows.js, so change the versions there and run `bun run --cwd packages/ai-action-configs generate`. Run the lint, format check and tests after upgrading, and leave out any upgrade that breaks them."
+          PROMPT: "Check for outdated dependencies in this Bun monorepo and upgrade those whose new version was published more than a week ago. Cover all of them: the npm packages of every workspace (`bun outdated -r`), Bun itself (`packageManager` in the root package.json), and the GitHub Actions the workflows in .github/workflows use (`uses:` versions; third-party actions are pinned to a commit with its version in a comment, so update both), and the pi version the AI workflows install (`@earendil-works/pi-coding-agent@…`, which must match the version bun.lock pins). The ai-*.yml workflows are generated from packages/ai-action-configs/src/workflows.js, so change the versions there and run `bun run --cwd packages/ai-action-configs generate`. Run the lint, format check and tests after upgrading, and leave out any upgrade that breaks them."
         run: |
           {
             printf '%s\n' "$PROMPT" | sed 's/^/> /'

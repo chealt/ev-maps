@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   FIX_INSTRUCTION,
   INPUT_INSTRUCTION,
+  PI_VERSION,
   REPORT_INSTRUCTION,
   configErrors,
   cronOf,
@@ -44,6 +45,35 @@ describe("the repository's workflows", () => {
     expect(
       actions.filter((action) => !action.startsWith("actions/") && !/@[0-9a-f]{40}$/.test(action))
     ).toEqual([]);
+  });
+
+  test("install pi at the version the lockfile pins, not whatever npm publishes next", () => {
+    const lock = readFileSync(new URL("../../../bun.lock", import.meta.url), "utf8");
+    const locked =
+      /"@earendil-works\/pi-coding-agent": \["@earendil-works\/pi-coding-agent@([^"]+)"/.exec(
+        lock
+      )?.[1];
+    expect(locked).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(PI_VERSION).toBe(locked);
+
+    const installs = readdirSync(directory)
+      .filter((file) => file.endsWith(".yml"))
+      .flatMap((file) =>
+        [
+          ...readFileSync(new URL(file, directory), "utf8").matchAll(
+            /^\s*run: npm install -g --ignore-scripts @earendil-works\/pi-coding-agent(?:@(\S+))?$/gm
+          ),
+        ].map(([, version]) => ({ file, version }))
+      );
+    expect(installs.length).toBeGreaterThan(0);
+    expect(installs.filter(({ version }) => version !== locked)).toEqual([]);
+  });
+
+  test("generate the pinned pi install too", () => {
+    const workflow = workflowOf("security-audit", { ...config, fixes: {} });
+    expect(workflow).toContain(
+      `npm install -g --ignore-scripts @earendil-works/pi-coding-agent@${PI_VERSION}`
+    );
   });
 });
 
