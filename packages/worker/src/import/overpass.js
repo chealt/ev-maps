@@ -4,10 +4,13 @@
 import { overpassClient } from "./overpass-client.js";
 
 // Public Overpass instances that allow an app's use and have the whole
-// planet (#578): VK Maps (formerly maps.mail.ru) first, Private.coffee
-// (formerly overpass.kumi.systems) when VK fails. overpass-api.de's usage
-// policy rules out apps that only show OSM data, and it has banned ours.
+// planet (#578): VK Maps' frontends first, Private.coffee (formerly
+// overpass.kumi.systems) after them. VK Maps answers on maps.mail.ru while
+// maps.vk.com times out (#575), so both frontends are kept: one frontend's
+// outage must not fail every import. overpass-api.de's usage policy rules
+// out apps that only show OSM data, and it has banned ours.
 const OVERPASS_URLS = [
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://maps.vk.com/osm/tools/overpass/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
 ];
@@ -19,4 +22,4 @@ const REQUEST_TIMEOUT_MS = 150 * 1000;
 
 const fetchOverpass = overpassClient({ urls: OVERPASS_URLS, timeoutMs: REQUEST_TIMEOUT_MS });
 
-export { fetchOverpass };
+export { fetchOverpass, OVERPASS_URLS };
