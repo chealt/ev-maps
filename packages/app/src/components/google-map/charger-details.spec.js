@@ -57,37 +57,29 @@ test.describe("map", () => {
     await expect.poll(async () => (await center(page)).lng).toBeLessThan(before.lng);
   });
 
-  test("a tap on the map closes the charger's details", async ({ page }) => {
+  // One tap handler, closing whatever is open: the details, the account menu
+  // or the map's own menu.
+  test("a tap on the map closes what's open: the details, the account menu, the map's menu", async ({
+    page,
+  }) => {
     const map = page.getByRole("region", { name: "EV charging station map" });
+
     await map.getByRole("button", { name: "East charger" }).click();
     const details = page.getByRole("complementary", { name: "East charger" });
     await expect(details).toBeVisible();
-
     await map.click({ position: { x: 700, y: 500 } });
-
     await expect(details).toBeHidden();
-  });
 
-  test("a tap on the map closes the account menu", async ({ page }) => {
-    await page.locator('[popovertarget="account-menu"]').click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     const menu = page.getByRole("dialog", { name: "Account" });
     await expect(menu).toBeVisible();
-
-    await page.getByRole("region", { name: "EV charging station map" }).click({
-      position: { x: 700, y: 500 },
-    });
-
+    await map.click({ position: { x: 700, y: 500 } });
     await expect(menu).toBeHidden();
-  });
 
-  test("a tap on the map closes the map's menu", async ({ page }) => {
-    const map = page.getByRole("region", { name: "EV charging station map" });
     await map.click({ button: "right", position: { x: 700, y: 500 } });
-    const menu = page.getByRole("menu");
-    await expect(menu).toBeVisible();
-
+    const mapMenu = page.getByRole("menu");
+    await expect(mapMenu).toBeVisible();
     await map.click({ position: { x: 600, y: 400 } });
-
-    await expect(menu).toBeHidden();
+    await expect(mapMenu).toBeHidden();
   });
 });

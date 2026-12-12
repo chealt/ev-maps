@@ -289,8 +289,10 @@ test.describe("map", () => {
     }
   );
 
+  // When a price is cheap enough for an alert is unit tested
+  // (price-alert-state.test.js); this checks the panel shows it, or not.
   test(
-    "offers no alert while the price is already cheap",
+    "offers no alert while the price is already cheap, keeping one that's on to turn off",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await fakeAuthApi(page, { signedIn: true });
@@ -299,55 +301,46 @@ test.describe("map", () => {
       );
       await fakePriceAlertsApi(page);
       await page.goto("/");
-      const prices = await priceSection(page);
+      let prices = await priceSection(page);
       await expect(prices).toContainText("Now 2.00 PLN/kWh");
       await expect(prices.getByRole("switch", { name: "Notify me when it's cheap" })).toBeHidden();
       await captureUi(page, testInfo, "no cheap price alert while it's cheap");
-    }
-  );
 
-  test(
-    "keeps an alert that's on to turn off while the price is cheap",
-    { tag: "@ui" },
-    async ({ page }, testInfo) => {
-      await fakeAuthApi(page, { signedIn: true });
-      await page.route("**/api/chargers/prices?*", (route) =>
-        route.fulfill({ json: { history: { ...history, current: 2, currentLevel: "lower" } } })
-      );
+      // One already on stays, to turn off.
+      await page.unroute("**/api/price-alerts**");
       await fakePriceAlertsApi(page, {
         alerts: [{ chargerId: "eipa:1", chargerName: "Rondo station", channel: "email" }],
       });
-      await page.goto("/");
-      const prices = await priceSection(page);
+      await page.reload();
+      prices = await priceSection(page);
       const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
       await expect(toggle).toBeChecked();
       await captureUi(page, testInfo, "the cheap price alert on while it's cheap");
     }
   );
 
-  test("says the limit when it's reached", { tag: "@ui" }, async ({ page }, testInfo) => {
-    await fakeAuthApi(page, { signedIn: true });
-    await fakePricesApi(page);
-    await fakePriceAlertsApi(page, {
-      alerts: [{ chargerId: "eipa:9", chargerName: "Elsewhere", channel: "email" }],
-    });
-    await page.goto("/");
-    const prices = await priceSection(page);
-    const toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
-    await expect(toggle).toBeDisabled();
-    await expect(prices.getByRole("status")).toHaveText(
-      "You can have 1 price alert. Monthly sponsors can have up to 10."
-    );
-    await expect(toggle).not.toBeChecked();
-    await captureUi(page, testInfo, "the cheap price alert limit");
-  });
-
+  // Whether the limit is reached, and which message says so, is unit tested
+  // (price-alert-state.test.js); this checks the panel says it, a sponsor's too.
   test(
-    "says a monthly sponsor's limit when it's reached",
+    "says the limit when it's reached, a monthly sponsor's own too",
     { tag: "@ui" },
     async ({ page }, testInfo) => {
       await fakeAuthApi(page, { signedIn: true });
       await fakePricesApi(page);
+      await fakePriceAlertsApi(page, {
+        alerts: [{ chargerId: "eipa:9", chargerName: "Elsewhere", channel: "email" }],
+      });
+      await page.goto("/");
+      let prices = await priceSection(page);
+      let toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).toBeDisabled();
+      await expect(prices.getByRole("status")).toHaveText(
+        "You can have 1 price alert. Monthly sponsors can have up to 10."
+      );
+      await expect(toggle).not.toBeChecked();
+      await captureUi(page, testInfo, "the cheap price alert limit");
+
+      await page.unroute("**/api/price-alerts**");
       await fakePriceAlertsApi(page, {
         limit: 10,
         alerts: Array.from({ length: 10 }, (_, index) => ({
@@ -356,11 +349,10 @@ test.describe("map", () => {
           channel: "email",
         })),
       });
-      await page.goto("/");
-      const prices = await priceSection(page);
-      await expect(
-        prices.getByRole("switch", { name: "Notify me when it's cheap" })
-      ).toBeDisabled();
+      await page.reload();
+      prices = await priceSection(page);
+      toggle = prices.getByRole("switch", { name: "Notify me when it's cheap" });
+      await expect(toggle).toBeDisabled();
       await expect(prices.getByRole("status")).toHaveText("You can have up to 10 price alerts.");
       await captureUi(page, testInfo, "the cheap price alert sponsor limit");
     }
@@ -468,22 +460,25 @@ test.describe("map", () => {
     }
   );
 
-  test("shows no price history for chargers without live prices", async ({ page }) => {
+  // Which ids are asked about is unit tested (src/lib/price-history.test.js);
+  // this checks the panel asks nothing, and shows no history, when there's
+  // none to show.
+  test("shows no price history for chargers without live prices, and asks nothing signed out", async ({
+    page,
+  }) => {
     await fakeAuthApi(page, { signedIn: true });
-    const requests = await fakePricesApi(page);
+    let requests = await fakePricesApi(page);
     await page.goto("/");
-    const details = await openCharger(page, "Station without prices");
+    let details = await openCharger(page, "Station without prices");
     await expect(details).toBeVisible();
     await expect(details.getByRole("region", { name: "Price history" })).toBeHidden();
     // Only sources with live prices are asked.
     expect(requests).toHaveLength(0);
-  });
 
-  test("asks nothing signed out", async ({ page }) => {
     await fakeAuthApi(page);
-    const requests = await fakePricesApi(page);
-    await page.goto("/");
-    const details = await openCharger(page, "Rondo station");
+    requests = await fakePricesApi(page);
+    await page.reload();
+    details = await openCharger(page, "Rondo station");
     await expect(details).toBeVisible();
     await expect(details.getByRole("region", { name: "Price history" })).toBeHidden();
     expect(requests).toHaveLength(0);

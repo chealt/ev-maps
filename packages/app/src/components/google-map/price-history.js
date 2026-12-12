@@ -12,15 +12,13 @@ import {
   formatHour,
   formatHourRanges,
   formatPrice,
+  hourIn,
   percentFromUsual,
+  priceHistoryIds,
+  priceLevel,
+  weekdayIn,
   weekdayName,
 } from "../../lib/price-history.js";
-
-// Sources the Worker gathers prices of (PRICE_SOURCES in charger-prices.js).
-const PRICE_SOURCES = ["eipa", "irve"];
-
-const priceHistoryIds = (charger) =>
-  (charger.ids ?? [charger.id]).filter((id) => PRICE_SOURCES.includes(id.split(":")[0]));
 
 // The charger's history, or null without one (or signed out).
 const fetchPriceHistory = async (ids) => {
@@ -43,52 +41,10 @@ const hourHighlightsOf = (lang, history) =>
     text: message(key, { hours: formatHourRanges(lang, [range]) }),
   }));
 
-const levelOf = (value, usual) => {
-  if (value === null || value === undefined) {
-    return "none";
-  }
-  if (value >= usual * 1.1) {
-    return "higher";
-  }
-  return value <= usual * 0.9 ? "lower" : "usual";
-};
-
 const iconOf = (section, level) =>
   section
     .querySelector(`.price-icon-${level === "none" ? "usual" : level}`)
     .content.cloneNode(true);
-
-// The hour of the day now where the charger is, for the chart's marker.
-const hourNow = (timeZone) => {
-  try {
-    return (
-      Number(
-        new Intl.DateTimeFormat("en", { hour: "numeric", hourCycle: "h23", timeZone }).format(
-          new Date()
-        )
-      ) % 24
-    );
-  } catch {
-    return new Date().getHours();
-  }
-};
-
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-// The day of the week now where the charger is (0 is Monday), for the chart's
-// default day.
-const weekdayNow = (timeZone) => {
-  try {
-    const day = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone }).format(new Date());
-    const index = WEEKDAYS.indexOf(day);
-    if (index !== -1) {
-      return index;
-    }
-  } catch {
-    // Fall back to the browser's local time zone below.
-  }
-  return (new Date().getDay() + 6) % 7;
-};
 
 const renderNow = (section, lang, history) => {
   const now = section.querySelector(".price-now");
@@ -191,7 +147,7 @@ const renderWeek = (section, lang, history, selectedDay, onSelectDay) => {
         ? "lower"
         : history.expensiveDays.includes(day)
           ? "higher"
-          : levelOf(value, history.usual) === "none"
+          : priceLevel(value, history.usual) === "none"
             ? "none"
             : "usual";
       const name = weekdayName(lang, day);
@@ -241,12 +197,12 @@ const renderChart = (section, lang, history, selectedDay) => {
     ...(history.current !== null ? [history.current] : []),
   ].filter((value) => value !== null);
   const max = allValues.length ? Math.max(...allValues) : 0;
-  const isToday = selectedDay === null || selectedDay === weekdayNow(history.timeZone);
-  const now = isToday ? hourNow(history.timeZone) : -1;
+  const isToday = selectedDay === null || selectedDay === weekdayIn(history.timeZone);
+  const now = isToday ? hourIn(history.timeZone) : -1;
   for (const [hour, value] of hours.entries()) {
     const bar = document.createElement("li");
     bar.className = "price-bar";
-    bar.dataset.level = levelOf(value, history.usual);
+    bar.dataset.level = priceLevel(value, history.usual);
     const share = value === null || !max ? 0 : value / max;
     bar.style.setProperty("--share", share);
     const text =
@@ -329,7 +285,7 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   if (!history || !isCurrent()) {
     return;
   }
-  const selectedDay = history.byWeekdayHour ? weekdayNow(history.timeZone) : null;
+  const selectedDay = history.byWeekdayHour ? weekdayIn(history.timeZone) : null;
   await renderHistory(section, history, selectedDay);
   if (!isCurrent()) {
     return;
@@ -339,4 +295,4 @@ const showPriceHistory = async (section, charger, { signedIn, isCurrent }) => {
   showPriceAlert(section, history, charger.name, { isCurrent });
 };
 
-export { priceHistoryIds, showPriceHistory };
+export { showPriceHistory };

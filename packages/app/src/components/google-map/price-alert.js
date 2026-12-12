@@ -10,6 +10,7 @@
 // (packages/worker/src/web-push.js). The channel chosen last is kept on the device for the next alert.
 
 import { message } from "../../lib/messages.js";
+import { chosenChannel, isAtLimit, isCheap } from "./price-alert-state.js";
 
 const CHANNEL_KEY = "ev-maps:price-alert-channel";
 const SUBSCRIPTIONS_URL = "/api/push-subscriptions";
@@ -24,11 +25,6 @@ const loadAlerts = () => {
     .catch(() => null);
   return alertsPromise;
 };
-
-// As the Worker's isCheap (price-alerts.js): the price now within 10% of
-// the 30 days' range above the lowest; a steady price never is.
-const isCheap = ({ current, min, max }) =>
-  current !== null && max > min && current <= min + (max - min) * 0.1;
 
 const limitText = (limit) =>
   message(limit > 1 ? "priceAlertSponsorLimit" : "priceAlertLimit", { count: limit });
@@ -103,9 +99,8 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
     return;
   }
   toggle.checked = on;
-  // At the limit, another can't be set: say so up front. A null limit is
-  // unlimited.
-  const atLimit = !on && data.limit !== null && data.alerts.length >= data.limit;
+  // At the limit, another can't be set: say so up front.
+  const atLimit = isAtLimit({ limit: data.limit, alerts: data.alerts, on });
   toggle.disabled = atLimit;
   if (atLimit) {
     status.textContent = limitText(data.limit);
@@ -117,8 +112,11 @@ const showPriceAlert = async (section, history, name, { isCurrent }) => {
     radio(option).closest(".segment").hidden = !offered[option];
   }
   const checkedChannel = () => channels.querySelector("input:checked")?.value ?? "email";
-  const saved = savedChannel();
-  let channel = alertOf()?.channel ?? (offered[saved] ? saved : "email");
+  let channel = chosenChannel({
+    alertChannel: alertOf()?.channel,
+    saved: savedChannel(),
+    offered,
+  });
   radio(channel).checked = true;
   const setDisabled = (disabled) => {
     toggle.disabled = disabled;
