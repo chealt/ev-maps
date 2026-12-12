@@ -50,7 +50,7 @@ jobs:
           REPORT_INSTRUCTION: "Your final message becomes the description of the pull request with your changes, so write it in Markdown for its reviewer: what you changed and why (for an upgrade, each package or tool with the version it went from and to), and what you checked but left alone, and why. If you changed nothing, say why."
         run: >-
           pi --print --no-session --no-approve
-          --provider radius --model "cheap"
+          --provider radius --model "deepseek-v4.1-flash"
           "$PROMPT"$'\n\n'"$REPORT_INSTRUCTION"
           | tee "$RUNNER_TEMP/pi-report.md"
 

@@ -47,7 +47,7 @@ jobs:
           FIX_INSTRUCTION: "Fix one problem a run, the most serious one that no open pull request fixes yet: before you change anything, list the open pull requests (`gh pr list --state open`) and read any that might fix it (`gh pr view`, `gh pr diff`). Keep the change as small as the fix allows, follow the repository's guidelines, add or update the tests of what you change, and run them, the lint and the format check. Don't commit. If there's nothing left to fix, change nothing. Your final message becomes the pull request: its first line is the title, a short sentence naming the problem, with no prefix; the rest, in Markdown for its reviewer, is the description: where the problem was, why it's a problem, what you changed and how you checked it. If you changed nothing, say why."
         run: >-
           pi --print --no-session --no-approve
-          --provider radius --model "cheap"
+          --provider radius --model "deepseek-v4.1-flash"
           "$PROMPT"$'\n\n'"$FIX_INSTRUCTION"
           | tee "$RUNNER_TEMP/pi-report.md"
 

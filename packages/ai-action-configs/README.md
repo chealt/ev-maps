@@ -10,7 +10,7 @@ on its schedule and opens a pull request with whatever it changed (branch
 {
   "cron": "daily",
   "prompt": "Upgrade the packages released over a week ago",
-  "model": "cheap"
+  "model": "deepseek-v4.1-flash"
 }
 ```
 

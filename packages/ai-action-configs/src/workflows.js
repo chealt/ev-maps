@@ -2,7 +2,7 @@
 // workflow that runs pi with its prompt on its schedule and opens a pull
 // request with what it changed. scripts/generate-workflows.js writes them.
 //
-// A config: { "cron": "daily", "prompt": "…", "model": "cheap" }.
+// A config: { "cron": "daily", "prompt": "…", "model": "deepseek-v4.1-flash" }.
 // With "fixes": { "labels": ["security"], "prefix": "Security" }, each run
 // fixes one problem no open pull request fixes yet (#450): pi finds it,
 // checks the open pull requests itself (gh), fixes it, and the run opens a
