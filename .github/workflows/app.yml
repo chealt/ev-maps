@@ -395,22 +395,14 @@ jobs:
           retention-days: 1
 
   # The required check: it passes only if every shard did (or nothing in the
-  # app changed), and merges the shards' reports into one.
+  # app changed). It stops here: merging and publishing the shards' reports is
+  # work of its own (`report` below) that takes about half a minute, and
+  # neither this check nor `deploy` decides anything by it.
   test:
     needs: [changes, test-shard]
     if: ${{ !cancelled() }}
     name: Test
     runs-on: ubuntu-latest
-    # Where the published reports are, for the release notes.
-    outputs:
-      report-url: ${{ steps.publish.outputs.report-url }}
-      a11y-report-url: ${{ steps.publish.outputs.a11y-report-url }}
-      summary: ${{ steps.publish.outputs.summary }}
-      a11y-summary: ${{ steps.publish.outputs.a11y-summary }}
-      performance-report-url: ${{ steps.publish.outputs.performance-report-url }}
-      performance-summary: ${{ steps.publish.outputs.performance-summary }}
-      visual-changes: ${{ steps.visual.outputs.visual-changes }}
-      visual-report-url: ${{ steps.visual.outputs.visual-report-url }}
     steps:
       # A skipped check counts as passed, so fail if change detection failed.
       - name: Check change detection
@@ -437,20 +429,45 @@ jobs:
             -f state=success -f context="Visual review" \
             -f description="No app changes; nothing to compare" >/dev/null
 
+      - name: Check the shards passed
+        if: needs.changes.outputs.app == 'true' && needs.test-shard.result != 'success'
+        working-directory: .
+        run: |
+          echo "::error::Some tests failed: see the Playwright report."
+          exit 1
+
+  # The shards' reports as one: the HTML report (an artifact, and the admin
+  # area through R2), the JSON summary the release notes count, and the pull
+  # request's visual review. It runs next to `deploy`, not before it, so
+  # uploading the videos and screenshots (~25s, most of it in R2) is no dead
+  # time in every deploy. `release` and the visual approval wait for it, so a
+  # report that fails still fails the run and releases nothing.
+  report:
+    needs: [changes, test-shard]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.app == 'true' }}
+    name: Test report
+    runs-on: ubuntu-latest
+    # Where the published reports are, for the release notes.
+    outputs:
+      report-url: ${{ steps.publish.outputs.report-url }}
+      a11y-report-url: ${{ steps.publish.outputs.a11y-report-url }}
+      summary: ${{ steps.publish.outputs.summary }}
+      a11y-summary: ${{ steps.publish.outputs.a11y-summary }}
+      performance-report-url: ${{ steps.publish.outputs.performance-report-url }}
+      performance-summary: ${{ steps.publish.outputs.performance-summary }}
+      visual-changes: ${{ steps.visual.outputs.visual-changes }}
+      visual-report-url: ${{ steps.visual.outputs.visual-report-url }}
+    steps:
       - uses: actions/checkout@v7
-        if: needs.changes.outputs.app == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs.app == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs.app == 'true'
         run: bun install --frozen-lockfile
 
       - uses: actions/download-artifact@v8
-        if: needs.changes.outputs.app == 'true'
         with:
           pattern: blob-report-*
           path: packages/app/all-blob-reports
@@ -458,14 +475,12 @@ jobs:
 
       # The HTML report and the JSON summary, as one run would have made them.
       - name: Merge the shards' reports
-        if: needs.changes.outputs.app == 'true'
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
         run: bunx playwright merge-reports --reporter html,json all-blob-reports
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@v7
-        if: needs.changes.outputs.app == 'true'
         with:
           name: playwright-report
           path: packages/app/playwright-report
@@ -475,7 +490,7 @@ jobs:
       # commit status. Pull requests from forks don't get the secrets.
       - name: Publish Playwright report
         id: publish
-        if: ${{ needs.changes.outputs.app == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -497,7 +512,7 @@ jobs:
       # any did.
       - name: Review the visual changes
         id: visual
-        if: ${{ needs.changes.outputs.app == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -510,13 +525,6 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SITE_URL: https://ev.chealt.com
         run: bun scripts/visual-review.js
-
-      - name: Check the shards passed
-        if: needs.changes.outputs.app == 'true' && needs.test-shard.result != 'success'
-        working-directory: .
-        run: |
-          echo "::error::Some tests failed: see the Playwright report."
-          exit 1
 
   # Deploys the tested build with the ev-maps Cloudflare Worker (static assets
   # plus the API, see packages/worker/wrangler.toml): production for pushes to
@@ -644,25 +652,25 @@ jobs:
           url=$(printf '%s\n' "$OUTPUT" | sed -n 's/.*Preview Alias URL: \(https:[^ ]*\).*/\1/p' | head -1)
           echo "Shared preview (sign-in works here): $url" >> "$GITHUB_STEP_SUMMARY"
 
-  # A pull request whose UI screenshots changed (the Test job's visual
+  # A pull request whose UI screenshots changed (the Test report job's visual
   # comparison) waits here for a person to look at the changes and approve
   # them: the visual-review environment requires a reviewer. Approved, the
   # "Visual review" status turns green, which merging requires.
   visual-approval:
     name: Visual approval
-    needs: test
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.outputs.visual-changes != '' && needs.test.outputs.visual-changes != '0' }}
+    needs: report
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.report.outputs.visual-changes != '' && needs.report.outputs.visual-changes != '0' }}
     runs-on: ubuntu-latest
     environment:
       name: visual-review
-      url: ${{ needs.test.outputs.visual-report-url }}
+      url: ${{ needs.report.outputs.visual-report-url }}
     steps:
       - name: Approve the visual changes
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
-          CHANGES: ${{ needs.test.outputs.visual-changes }}
-          REPORT_URL: ${{ needs.test.outputs.visual-report-url }}
+          CHANGES: ${{ needs.report.outputs.visual-changes }}
+          REPORT_URL: ${{ needs.report.outputs.visual-report-url }}
         run: |
           approver=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/approvals" \
             --jq '[.[] | select(.state == "approved")][-1].user.login // "a reviewer"')
@@ -670,12 +678,13 @@ jobs:
             -f state=success -f context="Visual review" -f target_url="$REPORT_URL" \
             -f description="$CHANGES visual changes approved by $approver"
 
-  # GitHub assigns the approval job's URL after Test finishes. Update the
-  # comment alongside the waiting job, not inside it (which would be too late).
+  # GitHub assigns the approval job's URL after Test report finishes. Update
+  # the comment alongside the waiting job, not inside it (which would be too
+  # late).
   link-visual-approval:
     name: Link visual approval
-    needs: test
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.test.outputs.visual-changes != '' && needs.test.outputs.visual-changes != '0' }}
+    needs: report
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.report.outputs.visual-changes != '' && needs.report.outputs.visual-changes != '0' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -708,10 +717,11 @@ jobs:
 
   # Each production deploy gets a GitHub release, tagged with the date and
   # time it went out, with notes listing the pull requests merged since the
-  # previous release (scripts/release-notes.js).
+  # previous release (scripts/release-notes.js). It waits for the report too:
+  # the notes link and count it.
   release:
     name: Release
-    needs: [test, deploy]
+    needs: [test, report, deploy]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -735,12 +745,12 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-          REPORT_URL: ${{ needs.test.outputs.report-url }}
-          A11Y_REPORT_URL: ${{ needs.test.outputs.a11y-report-url }}
-          SUMMARY: ${{ needs.test.outputs.summary }}
-          A11Y_SUMMARY: ${{ needs.test.outputs.a11y-summary }}
-          PERFORMANCE_REPORT_URL: ${{ needs.test.outputs.performance-report-url }}
-          PERFORMANCE_SUMMARY: ${{ needs.test.outputs.performance-summary }}
+          REPORT_URL: ${{ needs.report.outputs.report-url }}
+          A11Y_REPORT_URL: ${{ needs.report.outputs.a11y-report-url }}
+          SUMMARY: ${{ needs.report.outputs.summary }}
+          A11Y_SUMMARY: ${{ needs.report.outputs.a11y-summary }}
+          PERFORMANCE_REPORT_URL: ${{ needs.report.outputs.performance-report-url }}
+          PERFORMANCE_SUMMARY: ${{ needs.report.outputs.performance-summary }}
         run: |
           previous=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
           tag="v$(date -u +%Y.%m.%d-%H%M)"
