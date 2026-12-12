@@ -31,10 +31,10 @@ needs from CI.
 
 ## Workflows
 
-| Workflow     | Artifact or package | Jobs                                                             |
-| ------------ | ------------------- | ---------------------------------------------------------------- |
-| `app.yml`    | `packages/app`      | JS lint, CSS lint, format check, build, Playwright tests, deploy |
-| `worker.yml` | `packages/worker`   | JS lint, format check, unit tests (`bun test`), bundle           |
+| Workflow     | Artifact or package | Jobs                                                                          |
+| ------------ | ------------------- | ----------------------------------------------------------------------------- |
+| `app.yml`    | `packages/app`      | JS lint, CSS lint, format check, build, Playwright tests, test report, deploy |
+| `worker.yml` | `packages/worker`   | JS lint, format check, unit tests (`bun test`), bundle                        |
 
 Both `app.yml` and `worker.yml` also lint and format-check `packages/tiles`,
 which they share. `worker.yml` also checks `packages/notifications-worker` (lint,
@@ -91,14 +91,20 @@ features, bug fixes, …), from their Conventional Commit titles
 (`scripts/release-notes.js`). Changes that deploy nothing, such as docs, go
 into the next release. The notes also link the run's Playwright,
 accessibility and performance reports (in the admin area), with their
-totals. To preview the notes: `bun scripts/release-notes.js <previous tag>`.
+totals, so it waits for `Test report` too. To preview the notes:
+`bun scripts/release-notes.js <previous tag>`.
 
 The Playwright tests run in 5 shards in parallel (`Test shard 1/5` …), each
-saving a blob report. The `Test` job, the required check, merges them
-(`playwright merge-reports`) into one HTML report and fails if any shard did.
-The config's `fullyParallel` splits the shards by test, not by file, so each
-shard gets about as many. To change the number of shards, edit the matrix in
-`app.yml`. Locally: `bunx playwright test --shard=1/5`.
+saving a blob report. The `Test` job, the required check, passes only if
+every shard did. The `Test report` job merges the reports
+(`playwright merge-reports`) into one HTML report, publishes it, and, on a
+pull request, sets up the visual review. It runs next to `Deploy`, not
+before it: assembling and uploading the videos and screenshots takes about
+half a minute, and nothing the check or the deploy decides depends on it. A
+run whose test report fails still creates no release. The config's
+`fullyParallel` splits the shards by test, not by file, so each shard gets
+about as many. To change the number of shards, edit the matrix in `app.yml`.
+Locally: `bunx playwright test --shard=1/5`.
 
 Each shard caches Playwright's Chromium per Playwright version, so most
 runs skip downloading it and only install its system libraries.

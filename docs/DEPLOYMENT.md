@@ -70,12 +70,12 @@ bunx wrangler r2 bucket lifecycle add ev-maps-test-reports \
   delete-old-reports reports/ --expire-days 30
 ```
 
-The Test job uploads them with an **R2 API token** (R2 → Manage API tokens →
-Create, **Object Read & Write**, only this bucket): its Access Key ID and
-Secret Access Key go into the `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`
-secrets. It uses R2's S3 API, because a bucket-scoped R2 token isn't accepted
-by Cloudflare's REST API. Recording the run uses `CLOUDFLARE_API_TOKEN` (its
-**D1: Edit**).
+The Test report job uploads them with an **R2 API token** (R2 → Manage API
+tokens → Create, **Object Read & Write**, only this bucket): its Access Key
+ID and Secret Access Key go into the `R2_ACCESS_KEY_ID` and
+`R2_SECRET_ACCESS_KEY` secrets. It uses R2's S3 API, because a bucket-scoped
+R2 token isn't accepted by Cloudflare's REST API. Recording the run uses
+`CLOUDFLARE_API_TOKEN` (its **D1: Edit**).
 
 The Worker needs these secrets, set once in Cloudflare:
 
