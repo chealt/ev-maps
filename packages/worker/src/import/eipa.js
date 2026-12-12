@@ -11,16 +11,21 @@ import { saveSourceMetadata } from "../source-metadata.js";
 const SOURCE = "eipa";
 const LICENSE = "EIPA, Urząd Dozoru Technicznego";
 const BASE_URL = "https://eipa.udt.gov.pl/reader/export-data";
-// The files are a few MB; a stalled download would block the import run.
+// The static files are a few MB; a stalled download would block the import
+// run. The live file's downloads take longer: two minutes aborted the status
+// refresh while it was still coming, so it gets five.
 const REQUEST_TIMEOUT_MS = 120 * 1000;
+const LIVE_REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 // Stations: E is electric (G is gas, H hydrogen).
 const ELECTRIC = "E";
 // Which charging point belongs to which pool, for the status refreshes.
 const POINT_POOLS_KEY = "point-pools";
 
+const timeoutOf = (file) => (file === "dynamic" ? LIVE_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+
 const downloadEipa = async (env, file) => {
   const response = await fetch(`${BASE_URL}/${file}/${env.EIPA_TOKEN}`, {
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutOf(file)),
   });
   if (!response.ok) {
     throw new Error(`EIPA ${file}: ${response.status}`);
@@ -169,4 +174,4 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export { POINT_POOLS_KEY, SOURCE, downloadEipa, listJobs, runStep, toChargers };
+export { POINT_POOLS_KEY, SOURCE, downloadEipa, listJobs, runStep, timeoutOf, toChargers };
