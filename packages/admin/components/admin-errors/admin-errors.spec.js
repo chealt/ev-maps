@@ -4,6 +4,9 @@ import { ERRORS_PAGE, fakePageData } from "@ev-maps/e2e/fixtures/page-data.js";
 
 const GRACE = { id: "user-2", name: "Grace Hopper", email: "grace@chealt.com", image: null };
 const minutesAgo = (minutes) => Date.now() - minutes * 60 * 1000;
+// The occurrences show their date and time, so they're fixed: a date of
+// the run's would change the screenshots, and wrap them differently.
+const OCCURRED = Date.UTC(2026, 10, 2, 9, 30);
 
 const group = (index) => ({
   fingerprint: index.toString(16).padStart(8, "0"),
@@ -51,7 +54,7 @@ const fakeErrorsData = async (page, groupCount) => {
             user_agent: "Mozilla/5.0 Firefox/140.0",
             user_id: "user-1",
             country: "HU",
-            created_at: minutesAgo(1),
+            created_at: OCCURRED - 60 * 1000,
           },
           {
             id: 1,
@@ -65,7 +68,7 @@ const fakeErrorsData = async (page, groupCount) => {
             user_agent: "Chrome",
             user_id: null,
             country: null,
-            created_at: minutesAgo(30),
+            created_at: OCCURRED - 30 * 60 * 1000,
           },
         ],
       };

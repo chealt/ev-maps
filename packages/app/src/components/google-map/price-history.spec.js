@@ -121,6 +121,10 @@ const fakePush = async (page, permission = "granted") => {
 
 test.describe("map", () => {
   test.beforeEach(async ({ page }) => {
+    // The chart marks today and the hour now, so the screenshots need a
+    // fixed time: Tuesday 17:30 in Europe/Warsaw, when the live price is
+    // the usual one for the hour.
+    await page.clock.setFixedTime(new Date("2026-11-03T16:30:00Z"));
     await fakeGoogleMaps(page);
     await fakeChargersApi(page, { chargers });
     await fakeStatusApi(page, {});
