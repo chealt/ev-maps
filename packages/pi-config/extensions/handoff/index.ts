@@ -14,6 +14,10 @@
  * Tools can't switch sessions (only commands can, while the agent is idle),
  * so the tool records the brief and agent_settled runs the command, as in
  * Pi's reload-runtime example.
+ *
+ * A new session starts on the default model, so the handoff carries the
+ * current model and thinking level over: the new extension instance sets
+ * them in session_start (the old `pi` is stale inside withSession).
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -26,8 +30,30 @@ const CONTINUE_INSTRUCTION = `Continue. Don't sleep or poll: check the current p
 - CI still running: say so in one line and stop;
 - no pull request yet: carry on with the remaining work.`;
 
+type Carried = { provider: string; id: string; thinkingLevel?: string };
+
+// Shared between the old and the new extension instance, keyed by the old
+// session's file (the new session's previousSessionFile).
+const carried: Map<string, Carried> = ((globalThis as any).__handoffModels ??= new Map());
+
 export default function (pi: ExtensionAPI) {
   let pendingBrief: string | undefined;
+
+  pi.on("session_start", async (event, ctx) => {
+    const from = event.reason === "new" ? event.previousSessionFile : undefined;
+    const model = from ? carried.get(from) : undefined;
+    if (!from || !model) {
+      return;
+    }
+    carried.delete(from);
+    const found = ctx.modelRegistry.find(model.provider, model.id);
+    if (found) {
+      await pi.setModel(found);
+    }
+    if (model.thinkingLevel) {
+      pi.setThinkingLevel(model.thinkingLevel as any);
+    }
+  });
 
   pi.registerCommand("handoff", {
     description:
@@ -46,6 +72,13 @@ export default function (pi: ExtensionAPI) {
         }
       }
       const parentSession = ctx.sessionManager.getSessionFile();
+      if (parentSession && ctx.model) {
+        carried.set(parentSession, {
+          provider: ctx.model.provider,
+          id: ctx.model.id,
+          thinkingLevel: ctx.thinkingLevel,
+        });
+      }
       await ctx.newSession({
         parentSession,
         withSession: async (next) => {
