@@ -7,7 +7,7 @@ const hostOf = (url) => new URL(url).host;
 describe("overpass", () => {
   test("keeps both VK Maps frontends, so one frontend's outage isn't an import failure", async () => {
     // maps.vk.com answered with a 522 while maps.mail.ru answered the same
-    // queries; Private.coffee answered some with an XHTML runtime error.
+    // queries.
     const asked = [];
     const fetchOverpass = overpassClient({
       urls: OVERPASS_URLS,
@@ -21,17 +21,15 @@ describe("overpass", () => {
             status: 200,
           });
         }
-        if (host === "overpass.private.coffee") {
-          return new Response(
-            "<html><body><p>Error: runtime error: open64: 2 No such file</p></body></html>",
-            { status: 200 }
-          );
-        }
         return new Response("", { status: 522 });
       },
     });
 
     expect(await fetchOverpass("q")).toEqual([{ type: "node", id: 1 }]);
     expect(asked).toContain("maps.mail.ru");
+  });
+
+  test("leaves out overpass.private.coffee while it only answers with a runtime error", () => {
+    expect(OVERPASS_URLS.map(hostOf)).not.toContain("overpass.private.coffee");
   });
 });
