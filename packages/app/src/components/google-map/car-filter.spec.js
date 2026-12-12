@@ -78,14 +78,24 @@ test.describe("filters", () => {
     await expect(page.getByRole("status")).toHaveText("3 EV chargers found");
   });
 
-  test("the filter dialog's My car button selects the car's connectors", async ({ page }) => {
+  // The car's connectors, chosen in the account menu, are what My car turns
+  // on; without them there's nothing to turn on, so the button goes.
+  test("the filter dialog's My car button selects the car's connectors, and is hidden without them", async ({
+    page,
+  }) => {
     await page.goto("/");
+    await expect(page.getByRole("status")).toHaveText("3 EV chargers found");
+
+    let dialog = await openFilters(page);
+    await expect(dialog.getByRole("button", { name: "My car" })).toBeHidden();
+    await page.keyboard.press("Escape");
+
     const menu = await openAccountMenu(page);
     await menu.getByRole("checkbox", { name: "CCS" }).check();
     await menu.getByRole("checkbox", { name: "Type 2" }).check();
     await page.keyboard.press("Escape");
 
-    const dialog = await openFilters(page);
+    dialog = await openFilters(page);
     const myCar = dialog.getByRole("button", { name: "My car" });
     await expect(myCar).toBeVisible();
     await myCar.click();
@@ -103,21 +113,15 @@ test.describe("filters", () => {
       "aria-pressed",
       "false"
     );
-  });
 
-  test("the My car button is hidden until the car has connectors", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("status")).toHaveText("3 EV chargers found");
+    // The car without connectors: nothing for My car to select.
+    await page.keyboard.press("Escape");
+    const reopened = await openAccountMenu(page);
+    await reopened.getByRole("checkbox", { name: "CCS" }).uncheck();
+    await reopened.getByRole("checkbox", { name: "Type 2" }).uncheck();
+    await page.keyboard.press("Escape");
 
-    const dialog = await openFilters(page);
+    dialog = await openFilters(page);
     await expect(dialog.getByRole("button", { name: "My car" })).toBeHidden();
-    await page.keyboard.press("Escape");
-
-    const menu = await openAccountMenu(page);
-    await menu.getByRole("checkbox", { name: "CHAdeMO" }).check();
-    await page.keyboard.press("Escape");
-
-    const reopened = await openFilters(page);
-    await expect(reopened.getByRole("button", { name: "My car" })).toBeVisible();
   });
 });
