@@ -1,5 +1,7 @@
-// Imports charging stations from OpenStreetMap through the Overpass API, one
-// 1°×1° grid cell per job, across Eastern Europe. OpenStreetMap data is
+// Imports charging stations from OpenStreetMap, one 1°×1° grid cell per job,
+// across Eastern Europe, from the per-cell files a GitHub Actions workflow
+// builds from Geofabrik extracts into the OSM R2 bucket (or through the
+// Overpass API while the bucket isn't bound). OpenStreetMap data is
 // © OpenStreetMap contributors, licensed under the ODbL.
 
 import { fetchOverpass } from "./overpass.js";
@@ -83,9 +85,50 @@ const cellBounds = (area) => {
 const query = ({ south, west, north, east }) =>
   `[out:json][timeout:60];nwr["amenity"="charging_station"](${south},${west},${north},${east});out center tags;`;
 
-// The elements an Overpass query returns, from the first instance that
-// answers.
-const fetchElements = (bounds) => fetchOverpass(query(bounds));
+// The bucket's files: `manifest.json` ({ timestamp: the OSM data's time,
+// cells, counts }) and one `cells/<south>,<west>.json` per cell
+// ({ chargers: Overpass-like elements, places }).
+const MANIFEST_KEY = "manifest.json";
+const cellKey = (area) => `cells/${area}.json`;
+
+const readJson = async (bucket, key) => {
+  const object = await bucket.get(key);
+  // A missing file is an error, not an empty cell: an empty answer would
+  // delete the cell's chargers.
+  if (!object) {
+    throw new Error(`OSM file missing: ${key}`);
+  }
+  return object.json();
+};
+
+// The OSM data's time, in ms: an ISO timestamp or a number.
+const dataTime = (manifest) => {
+  const time =
+    typeof manifest.timestamp === "number" ? manifest.timestamp : Date.parse(manifest.timestamp);
+  if (!Number.isFinite(time)) {
+    throw new Error(`OSM manifest has no timestamp: ${manifest.timestamp}`);
+  }
+  return time;
+};
+
+// The cell's elements from the bucket, or null when its data is older than
+// the cell's last import (nothing new to import).
+const readElements = async (bucket, job) => {
+  const time = dataTime(await readJson(bucket, MANIFEST_KEY));
+  if (job.finished_at && time < job.finished_at) {
+    return null;
+  }
+  const cell = await readJson(bucket, cellKey(job.area));
+  if (!Array.isArray(cell.chargers)) {
+    throw new Error(`OSM file has no chargers: ${cellKey(job.area)}`);
+  }
+  return cell.chargers;
+};
+
+// The cell's elements: from the OSM bucket when it's bound, otherwise from
+// the first Overpass instance that answers.
+const fetchElements = (env, job, bounds) =>
+  env.OSM ? readElements(env.OSM, job) : fetchOverpass(query(bounds));
 
 const hasLocation = (charger) => Number.isFinite(charger.lat) && Number.isFinite(charger.lng);
 
@@ -103,7 +146,12 @@ const listJobs = async () => {
 // Imports a whole cell in one step.
 const runStep = async (env, job) => {
   const bounds = cellBounds(job.area);
-  const chargers = (await fetchElements(bounds)).map(toCharger).filter(hasLocation);
+  const elements = await fetchElements(env, job, bounds);
+  if (!elements) {
+    console.log(`Import: ${SOURCE} ${job.area} skipped, no newer OSM data`);
+    return { done: true };
+  }
+  const chargers = elements.map(toCharger).filter(hasLocation);
   await upsertChargers(env.DB, chargers, job.started_at);
   await deleteUnseen(env.DB, {
     source: SOURCE,

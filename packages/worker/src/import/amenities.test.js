@@ -18,7 +18,11 @@ const overpassQueries = [];
 let overpassElements;
 // Queries this says no to fail, as an overloaded mirror would.
 let overpassRefuses;
+// The module's other exports stay real: the test files share the module
+// registry, so openstreetmap.test.js gets this mock too.
+const openStreetMap = { ...(await import("./openstreetmap.js")) };
 mock.module("./openstreetmap.js", () => ({
+  ...openStreetMap,
   fetchOverpass: async (query) => {
     overpassQueries.push(query);
     if (overpassRefuses(query)) {
