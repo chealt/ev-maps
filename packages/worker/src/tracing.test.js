@@ -62,10 +62,16 @@ describe("parseTraceparent", () => {
 });
 
 describe("startTrace", () => {
-  test("continues the page's trace, with its sampling", () => {
-    const trace = startTrace(request({ traceparent: `00-${TRACE_ID}-${PARENT_ID}-01` }), {});
+  test("continues the page's trace, sampling it on the server", () => {
+    const page = { traceparent: `00-${TRACE_ID}-${PARENT_ID}-00` };
+    const trace = startTrace(request(page), { TRACE_SAMPLE_RATE: "1" });
     expect(trace).toMatchObject({ traceId: TRACE_ID, parentSpanId: PARENT_ID, sampled: true });
     expect(trace.spanId).toMatch(/^[0-9a-f]{16}$/);
+    // The page's sampled flag doesn't decide it: it comes from the client.
+    const sampled = startTrace(request({ traceparent: `00-${TRACE_ID}-${PARENT_ID}-01` }), {
+      TRACE_SAMPLE_RATE: "0",
+    });
+    expect(sampled).toMatchObject({ traceId: TRACE_ID, parentSpanId: PARENT_ID, sampled: false });
   });
 
   test("starts one otherwise, sampled at the configured rate", () => {
@@ -85,7 +91,7 @@ describe("operationOf", () => {
 
 describe("tracing a request", () => {
   test("records the request and its queries as one trace, under the page's span", async () => {
-    const env = { ADMIN_DB: adminDb() };
+    const env = { ADMIN_DB: adminDb(), TRACE_SAMPLE_RATE: "1" };
     const db = appDb();
     const trace = startTrace(request({ traceparent: `00-${TRACE_ID}-${PARENT_ID}-01` }), env);
     trace.route = "status";
@@ -126,9 +132,11 @@ describe("tracing a request", () => {
 
   test("keeps unsampled traces only when slow or failed", async () => {
     const env = { ADMIN_DB: adminDb(), TRACE_SAMPLE_RATE: "0" };
-    const quick = startTrace(request(), env);
+    // A page's traceparent can't make an unsampled request recorded.
+    const page = request({ traceparent: `00-${TRACE_ID}-${PARENT_ID}-01` });
+    const quick = startTrace(page, env);
     quick.route = "status";
-    await finishTrace(env, quick, { request: request(), status: 200 });
+    await finishTrace(env, quick, { request: page, status: 200 });
     expect(spans(env.ADMIN_DB)).toHaveLength(0);
 
     const failed = startTrace(request(), env);
