@@ -30,9 +30,10 @@ describe("pageCounts", () => {
           page_view: { "en:home": 2, "hu:country": 1, "xx:home": 1, "en:admin": 1 },
           page_path: { "/hu/hu/": 1, "/en/privacy/": 1, "/en/admin/": 1, "/x": 1 },
           locate_me: { "": 3 },
-          filter_used: { "connector-type": 500 },
+          filter_used: { connector: 500, "connector-type": 1 },
           evil_event: { "": 1 },
-          charger_opened: { ocm: 1.5, eipa: -1, irve: 1 },
+          charger_opened: { ocm: 1.5, eipa: -1, irve: 1, community: 1, source: 1 },
+          sign_in_started: { google: 2, radius: 3 },
         },
       })
     ).toEqual([
@@ -41,11 +42,41 @@ describe("pageCounts", () => {
       { event: "page_path", dimension: "/hu/hu/", count: 1 },
       { event: "page_path", dimension: "/en/privacy/", count: 1 },
       { event: "locate_me", dimension: "", count: 3 },
-      { event: "filter_used", dimension: "connector-type", count: 50 },
+      { event: "filter_used", dimension: "connector", count: 50 },
       { event: "charger_opened", dimension: "irve", count: 1 },
+      { event: "charger_opened", dimension: "community", count: 1 },
+      { event: "sign_in_started", dimension: "google", count: 2 },
     ]);
     expect(pageCountsOf(null)).toEqual([]);
     expect(pageCountsOf({ events: { page_view: "lots" } })).toEqual([]);
+  });
+
+  // The endpoint is public and usage_daily keeps a row per dimension for 400
+  // days, so these patterns bound the values rather than only their shape:
+  // otherwise anyone could add rows without bound (#579's error map, again).
+  test("keeps the dimensions that grow with a value to the known ones", () => {
+    const known = {
+      charger_opened: ["ocm", "osm", "eipa", "irve", "community"],
+      filter_used: [
+        "power",
+        "connector",
+        "operator",
+        "price",
+        "availability",
+        "favorites",
+        "nearby",
+        "other",
+      ],
+      sign_in_started: ["google", "github", "microsoft", "apple", "passkey", "email"],
+    };
+    for (const [event, values] of Object.entries(known)) {
+      const dimensions = (sent) =>
+        pageCountsOf({ events: { [event]: sent } }).map(({ dimension }) => dimension);
+      expect(dimensions(Object.fromEntries(values.map((value) => [value, 1])))).toEqual(values);
+      // Values the old, shape-only patterns took (a source, a filter kind, a
+      // provider that isn't one) are left out.
+      expect(dimensions({ radius: 1, sofa: 1, "connector-type": 1, zzzzzzzzzz: 1 })).toEqual([]);
+    }
   });
 });
 
