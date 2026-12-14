@@ -1,9 +1,12 @@
 # Places next to chargers
 
 The import's `amenities` jobs
-(`packages/worker/src/import/amenities.js`) ask OpenStreetMap's Overpass API,
-per 1°×1° cell with chargers, for cafés, toilets, restaurants (and fast
-food) and playgrounds (centers only), and store a bit per kind within 150 m
+(`packages/worker/src/import/amenities.js`) read, per 1°×1° cell with
+chargers, the cell's OpenStreetMap cafés, toilets, restaurants (and fast
+food) and playgrounds (centers only) from its file in the OSM R2 bucket
+(the same files as the OSM chargers; through the Overpass API, one query
+per cell, while the bucket isn't bound; a missing file fails the job rather
+than clearing the cell's places), and store a bit per kind within 150 m
 in each charger's `amenities` column (`src/amenities.js`). The cells are
 listed at most daily, as that reads every charger, and refreshed weekly like
 the chargers; busy cells (at least 100 chargers) are imported first, so the

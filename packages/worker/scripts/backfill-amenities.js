@@ -4,14 +4,27 @@
 // import. Usage:
 //   bun scripts/backfill-amenities.js 49,19 49,20 ...
 //
-// Like the scheduled import (src/import/amenities.js), each cell is looked
-// up a quadrant at a time: the Overpass mirrors refuse a whole busy cell's
-// query. A cell whose quadrants all succeeded is marked finished in
+// Each cell is looked up a quadrant at a time through Overpass: the mirrors
+// refuse a whole busy cell's query. A cell whose quadrants all succeeded is marked finished in
 // import_jobs, so the scheduled import skips it.
 
 import { amenitiesQuery, amenityMasks, parsePlaces } from "../src/amenities.js";
-import { fetchOverpass } from "../src/import/openstreetmap.js";
-import { QUADRANTS, quadrantOf } from "../src/import/amenities.js";
+import { fetchOverpass } from "../src/import/overpass.js";
+
+// A cell's quadrants: it split in two each way.
+const QUADRANTS = 4;
+const quadrantOf = (cell, index) => {
+  const midLat = (cell.south + cell.north) / 2;
+  const midLng = (cell.west + cell.east) / 2;
+  const southHalf = index < QUADRANTS / 2;
+  const westHalf = index % 2 === 0;
+  return {
+    south: southHalf ? cell.south : midLat,
+    north: southHalf ? midLat : cell.north,
+    west: westHalf ? cell.west : midLng,
+    east: westHalf ? midLng : cell.east,
+  };
+};
 
 const cells = process.argv.slice(2);
 if (!cells.length) {
