@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { countEipaStatuses } from "../live-status.js";
-import { toChargers } from "./eipa.js";
+import { timeoutOf, toChargers } from "./eipa.js";
 
 // A pool with two stations: one electric with two points, one suspended.
 const files = {
@@ -108,6 +108,13 @@ describe("toChargers", () => {
 
   test("maps the working points to their pool, for the statuses", () => {
     expect(pointPools).toEqual({ 100: 95424, 101: 95424 });
+  });
+});
+
+describe("timeoutOf", () => {
+  test("gives the live file five minutes, so a slow download isn't aborted", () => {
+    expect(timeoutOf("dynamic")).toBe(5 * 60 * 1000);
+    expect(timeoutOf("pool")).toBe(2 * 60 * 1000);
   });
 });
 
