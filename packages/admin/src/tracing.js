@@ -4,6 +4,11 @@
 // app). Sampled traces, and every slow or failed request, are written to the
 // admin database (spans, admin-migrations/0003_performance.sql).
 //
+// The page's traceparent comes from the client, and the public routes need no
+// account: its sampled flag can't decide whether the Worker writes a trace,
+// or anyone could fill the admin database with them. The Worker samples on
+// its own rate; the trace ID and parent span still continue the page's.
+//
 // The current trace is found with AsyncLocalStorage, so the D1 bindings can
 // be wrapped once and used by anything (e.g. Better Auth's cached instance).
 
@@ -11,7 +16,7 @@ import { isRealTraffic } from "./real-traffic.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
-// Traces the page didn't start are sampled at this rate (TRACE_SAMPLE_RATE).
+// Every route's traces are sampled at this rate (TRACE_SAMPLE_RATE).
 const DEFAULT_SAMPLE_RATE = 0.2;
 // Requests at least this slow are kept even when not sampled.
 const SLOW_MS = 1000;
@@ -46,7 +51,8 @@ const startTrace = (request, env, random = Math.random) => {
     traceId: parent?.traceId ?? randomHex(16),
     spanId: randomHex(8),
     parentSpanId: parent?.parentSpanId ?? null,
-    sampled: parent ? parent.sampled : random() < rate,
+    // Not the page's flag: a client could set it to record every request.
+    sampled: random() < rate,
     start: Date.now(),
     // The route that handled it: requests without one (static files) aren't
     // recorded.
