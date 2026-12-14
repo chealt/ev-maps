@@ -11,28 +11,24 @@ import {
 import { testD1 } from "../test-d1.js";
 import { upsertChargers } from "../db.js";
 
-// The Overpass answers, and the queries asked: a runStep's fetchOverpass is
-// replaced with this. Each test starts with none asked, no elements and no
-// refusals, so a test that fails half-way leaves nothing to the next.
+// The Overpass answers (while the OSM bucket isn't bound), and the queries
+// asked: a runStep's fetchOverpass is replaced with this. Each test starts
+// with none asked and no elements, so a test that fails half-way leaves
+// nothing to the next.
 const overpassQueries = [];
 let overpassElements;
-// Queries this says no to fail, as an overloaded mirror would.
-let overpassRefuses;
 // The module's other exports stay real: the test files share the module
-// registry, so openstreetmap.test.js gets this mock too.
-const openStreetMap = { ...(await import("./openstreetmap.js")) };
-mock.module("./openstreetmap.js", () => ({
-  ...openStreetMap,
+// registry, so overpass.test.js gets this mock too.
+const overpass = { ...(await import("./overpass.js")) };
+mock.module("./overpass.js", () => ({
+  ...overpass,
   fetchOverpass: async (query) => {
     overpassQueries.push(query);
-    if (overpassRefuses(query)) {
-      throw new Error("Overpass failed: maps.mail.ru: 504");
-    }
     return overpassElements;
   },
 }));
 
-const { doneQuadrants, listJobs, runStep, SOURCE } = await import("./amenities.js");
+const { listJobs, runStep, SOURCE } = await import("./amenities.js");
 
 // The clock is fixed: listJobs lists at most daily (by Date.now()).
 const NOW = Date.UTC(2026, 10, 24, 12);
@@ -41,7 +37,6 @@ beforeEach(() => {
   setSystemTime(new Date(NOW));
   overpassQueries.length = 0;
   overpassElements = [];
-  overpassRefuses = () => false;
 });
 afterEach(() => {
   setSystemTime();
@@ -132,94 +127,92 @@ describe("amenities listJobs", () => {
 });
 
 describe("amenities runStep", () => {
-  // The query's elements for a toilet at the given place, in the toilets'
-  // (the second kind's) section.
-  const toiletAt = (lat, lon) => [
-    { type: "count" },
-    { type: "node", lat, lon },
-    { type: "count" },
-    { type: "count" },
-    { type: "count" },
-  ];
+  const DATA_TIME = Date.UTC(2026, 10, 20);
+  const manifest = { timestamp: new Date(DATA_TIME).toISOString(), cells: ["47,19"] };
+  // An R2 bucket with the given objects (key → JSON value).
+  const fakeBucket = (objects) => ({
+    get: async (key) => (key in objects ? { json: async () => objects[key] } : null),
+  });
+  const masks = async (env) =>
+    (await env.DB.prepare("SELECT source_id, amenities FROM chargers ORDER BY source_id").all())
+      .results;
+  const job = (overrides) => ({ source: SOURCE, area: "47,19", cursor: null, ...overrides });
 
-  test("looks up a sparse cell in one step, and writes only changed masks", async () => {
+  test("reads a cell's places from its file, and writes only changed masks", async () => {
     const env = { DB: db() };
     await upsertChargers(env.DB, [charger("1", 47.1, 19.1), charger("2", 47.2, 19.2)], NOW);
-    overpassElements = toiletAt(47.1001, 19.1001);
+    env.OSM = fakeBucket({
+      "manifest.json": manifest,
+      "cells/47,19.json": { chargers: [], places: [{ bit: 2, lat: 47.1001, lng: 19.1001 }] },
+    });
 
-    const result = await runStep(env, { source: SOURCE, area: "47,19", cursor: null });
-
-    expect(result).toEqual({ done: true });
-    expect(overpassQueries).toHaveLength(1);
-    const masks = await env.DB.prepare(
-      "SELECT source_id, amenities FROM chargers ORDER BY source_id"
-    ).all();
-    expect(masks.results).toEqual([
+    expect(await runStep(env, job())).toEqual({ done: true });
+    expect(overpassQueries).toHaveLength(0);
+    expect(await masks(env)).toEqual([
       { source_id: "1", amenities: 2 },
       { source_id: "2", amenities: 0 },
     ]);
   });
 
-  const busyCell = async () => {
+  test("looks up a busy cell in one step, from its file", async () => {
     const env = { DB: db() };
     await upsertChargers(
       env.DB,
-      [
-        ...Array.from({ length: 100 }, (_, index) =>
-          charger(`busy-${index}`, 47 + (index % 10) / 100, 19 + Math.floor(index / 10) / 100)
-        ),
-        // In the cell's north-east quadrant.
-        charger("far", 47.9, 19.9),
-      ],
+      Array.from({ length: 100 }, (_, index) =>
+        charger(`busy-${index}`, 47 + (index % 10) / 100, 19 + Math.floor(index / 10) / 100)
+      ),
       NOW
     );
-    return env;
-  };
-  const unchecked = async (env) =>
-    (await env.DB.prepare("SELECT COUNT(*) AS count FROM chargers WHERE amenities IS NULL").first())
-      .count;
-  test("looks up a busy cell's quadrants all at once, in one step", async () => {
-    const env = await busyCell();
+    env.OSM = fakeBucket({
+      "manifest.json": manifest,
+      "cells/47,19.json": { places: [{ bit: 1, lat: 47, lng: 19 }] },
+    });
 
-    const result = await runStep(env, { source: SOURCE, area: "47,19", cursor: null });
-
-    expect(result).toEqual({ done: true, cursor: null });
-    // Four queries, one per quadrant, none for the whole cell.
-    expect(overpassQueries).toHaveLength(4);
-    for (const query of overpassQueries) {
-      expect(query).not.toContain("46.99865,18.99799,48.00135,20.00201");
-    }
-    expect(await unchecked(env)).toBe(0);
+    expect(await runStep(env, job())).toEqual({ done: true });
+    const unchecked = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM chargers WHERE amenities IS NULL"
+    ).first();
+    expect(unchecked.count).toBe(0);
   });
 
-  test("keeps the quadrants that failed for the next step, and fails only when none worked", async () => {
-    const env = await busyCell();
-    // The north-east quadrant's mirror is overloaded.
-    overpassRefuses = (query) => query.includes("(47.49865,19.49");
+  test("skips a cell whose data is older than its last import", async () => {
+    const env = { DB: db() };
+    await upsertChargers(env.DB, [charger("1", 47.1, 19.1)], NOW);
+    env.OSM = fakeBucket({ "manifest.json": manifest });
 
-    const first = await runStep(env, { source: SOURCE, area: "47,19", cursor: null });
-    expect(first).toEqual({ done: false, cursor: "0,1,2" });
-    expect(await unchecked(env)).toBe(1);
+    expect(await runStep(env, job({ finished_at: DATA_TIME + DAY_MS }))).toEqual({ done: true });
+    expect(await masks(env)).toEqual([{ source_id: "1", amenities: null }]);
+  });
 
-    // Next time, only that one is asked for.
-    overpassQueries.length = 0;
-    await expect(runStep(env, { source: SOURCE, area: "47,19", cursor: "0,1,2" })).rejects.toThrow(
-      "Overpass failed"
-    );
+  test("fails on a missing or broken file, keeping the masks", async () => {
+    const env = { DB: db() };
+    await upsertChargers(env.DB, [charger("1", 47.1, 19.1)], NOW);
+    await env.DB.prepare("UPDATE chargers SET amenities = 3").run();
+
+    env.OSM = fakeBucket({ "cells/47,19.json": { places: [] } });
+    await expect(runStep(env, job())).rejects.toThrow("OSM file missing: manifest.json");
+    env.OSM = fakeBucket({ "manifest.json": manifest });
+    await expect(runStep(env, job())).rejects.toThrow("OSM file missing: cells/47,19.json");
+    env.OSM = fakeBucket({ "manifest.json": manifest, "cells/47,19.json": { chargers: [] } });
+    await expect(runStep(env, job())).rejects.toThrow("OSM file has no places: cells/47,19.json");
+    expect(await masks(env)).toEqual([{ source_id: "1", amenities: 3 }]);
+  });
+
+  test("asks Overpass for the whole cell while the bucket isn't bound", async () => {
+    const env = { DB: db() };
+    await upsertChargers(env.DB, [charger("1", 47.1, 19.1)], NOW);
+    // A toilet, in the toilets' (the second kind's) section.
+    overpassElements = [
+      { type: "count" },
+      { type: "node", lat: 47.1001, lon: 19.1001 },
+      { type: "count" },
+      { type: "count" },
+      { type: "count" },
+    ];
+
+    expect(await runStep(env, job())).toEqual({ done: true });
     expect(overpassQueries).toHaveLength(1);
-    overpassRefuses = () => false;
-    const second = await runStep(env, { source: SOURCE, area: "47,19", cursor: "0,1,2" });
-    expect(second).toEqual({ done: true, cursor: null });
-    expect(await unchecked(env)).toBe(0);
-  });
-});
-
-describe("doneQuadrants", () => {
-  test("reads the quadrants done, also from a cursor of the one-at-a-time steps", () => {
-    expect([...doneQuadrants(null)]).toEqual([]);
-    expect([...doneQuadrants("0,2")]).toEqual([0, 2]);
-    expect([...doneQuadrants("2")]).toEqual([0, 1]);
-    expect([...doneQuadrants("2.0")]).toEqual([0, 1]);
-    expect([...doneQuadrants(4)]).toEqual([0, 1, 2, 3]);
+    expect(overpassQueries[0]).toContain("46.99865,18.99799,48.00135,20.00201");
+    expect(await masks(env)).toEqual([{ source_id: "1", amenities: 2 }]);
   });
 });
