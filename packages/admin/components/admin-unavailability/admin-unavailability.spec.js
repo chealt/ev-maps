@@ -89,6 +89,9 @@ test.describe("admin", () => {
       await page.goto("/en/admin/");
       await page.getByRole("link", { name: "Chargers", exact: true }).click();
       await page.getByRole("link", { name: "Unavailable chargers" }).click();
+      // The page's script runs before its load event and makes the buttons
+      // act; clicked before it, a button does nothing.
+      await page.waitForLoadState("load");
 
       await expect(
         page.getByRole("heading", { level: 2, name: "Unavailable chargers" })
@@ -108,6 +111,8 @@ test.describe("admin", () => {
 
       await harbor.getByRole("button", { name: "Mark unavailable" }).click();
       await expect(page.getByText("1 charger reported unavailable")).toBeVisible();
+      // The reload renders before its script runs, as above.
+      await page.waitForLoadState("load");
       await page
         .getByRole("article")
         .filter({ hasText: "Market Square" })
