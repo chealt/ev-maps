@@ -41,4 +41,20 @@ describe("the app's CI paths", () => {
       .filter((dir) => !filtered.has(dir));
     expect(missing).toEqual([]);
   });
+
+  // The app's checks and build read the `build` filter; `app` adds the Worker
+  // packages it's only deployed with, which run the Playwright tests and, on
+  // main, the build. A path in the one but not the other would either skip
+  // the checks of a change to it, or run them when nothing they check changed.
+  test("build what the app is built and checked from, without the Worker packages", async () => {
+    const workflow = await Bun.file(new URL(".github/workflows/app.yml", root)).text();
+    const step = Bun.YAML.parse(workflow).jobs.changes.steps.find(({ id }) => id === "filter");
+    const { app, build } = Bun.YAML.parse(step.with.filters);
+    const worker = ["packages/worker/**", "packages/notifications-worker/**"];
+
+    // The app is deployed with the Worker packages, so `app` keeps them.
+    expect(worker.filter((path) => !app.includes(path))).toEqual([]);
+    // Its own checks and build are `app` without them.
+    expect(build).toEqual(app.filter((path) => !worker.includes(path)));
+  });
 });
