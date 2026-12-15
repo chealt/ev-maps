@@ -69,3 +69,8 @@ uploaded picture. Admins review suggestions under **Chargers**, at
 `rejected` or all) and approve or reject them;
 approving a suggestion upserts the charger details (without the proof photo)
 into `chargers` and `chargers_rtree` with source `community`.
+
+The proof photos are stored in D1, so each account may keep 5 suggestions, 5
+reported changes and 20 unavailability flags waiting for review; a reviewed
+one (and its photos) is deleted 30 days after its review, so no account can
+grow the database without bound.

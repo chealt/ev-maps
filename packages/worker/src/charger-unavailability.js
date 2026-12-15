@@ -16,6 +16,7 @@
 //   on all of a charger's open flags (admin)
 
 import { Buffer } from "node:buffer";
+import { EVERY_15_MINUTES } from "@ev-maps/admin/crons.js";
 import { isAdmin } from "./admin-area.js";
 import { PHOTO_PATTERN, isPhoto } from "./charger-proof.js";
 import { setCommunityValues } from "./charger-reports.js";
@@ -30,6 +31,12 @@ const MAX_BODY_BYTES = 2 * 1024 * 1024;
 // As a report's photos (src/charger-reports.js): a row's size in D1.
 const MAX_PHOTO_BYTES = 1400 * 1024;
 const MAX_CHARGERS = 200;
+// A flag's photo is the largest row this table holds, and only admins review
+// it: a user may keep this many flags waiting for review (each up to 2 MB),
+// and a reviewed flag goes after this long, so an account can't fill D1
+// without bound.
+const MAX_OPEN_FLAGS = 20;
+const REVIEWED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -77,6 +84,23 @@ const submitFlag = async (request, env, userId, user, now = Date.now()) => {
     .first();
   if (!charger) {
     return json({ error: "Charger not found" }, 404);
+  }
+  // Counts the other chargers: re-flagging this one updates its flag (one a
+  // user has at a time), so the cap doesn't block the update.
+  const { count } = await env.DB.prepare(
+    `SELECT COUNT(*) AS count FROM charger_unavailability
+     WHERE user_id = ? AND status = 'pending' AND charger_id != ?`
+  )
+    .bind(userId, payload.chargerId)
+    .first();
+  if (count >= MAX_OPEN_FLAGS) {
+    return json(
+      {
+        error: `At most ${MAX_OPEN_FLAGS} chargers flagged awaiting review`,
+        limit: MAX_OPEN_FLAGS,
+      },
+      409
+    );
   }
   const flag = await env.DB.prepare(
     `INSERT INTO charger_unavailability
@@ -192,6 +216,24 @@ const reviewFlags = async (db, chargerId, action, now = Date.now()) => {
   return json({ chargerId, status: nextStatus, flags: results.length });
 };
 
+// Drops reviewed flags (and their photos) older than the retention: a
+// confirmed flag's status is already the charger's community value, and a
+// dismissed one has no verdict to keep. Pending flags stay, for the admins.
+const deleteOldFlags = async (db, now = Date.now()) => {
+  await db
+    .prepare("DELETE FROM charger_unavailability WHERE status != 'pending' AND reviewed_at < ?")
+    .bind(now - REVIEWED_KEEP_MS)
+    .run();
+};
+
+const jobs = [
+  {
+    name: "delete old unavailability flags",
+    cron: EVERY_15_MINUTES,
+    run: (env) => deleteOldFlags(env.DB),
+  },
+];
+
 const flagsResponse = async (request, env, userId, user, url = new URL(request.url)) => {
   const photoMatch = url.pathname.match(FLAG_PHOTO_PATH);
   if (photoMatch) {
@@ -235,4 +277,13 @@ const routes = [
   },
 ];
 
-export { adminFlagsResponse, flagsResponse, listAdminFlags, routes, validFlag };
+export {
+  MAX_OPEN_FLAGS,
+  adminFlagsResponse,
+  deleteOldFlags,
+  flagsResponse,
+  jobs,
+  listAdminFlags,
+  routes,
+  validFlag,
+};

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { adminFlagsResponse, flagsResponse, validFlag } from "./charger-unavailability.js";
+import {
+  MAX_OPEN_FLAGS,
+  adminFlagsResponse,
+  deleteOldFlags,
+  flagsResponse,
+  validFlag,
+} from "./charger-unavailability.js";
 import { chargersInBounds, toClientCharger, upsertChargers } from "./db.js";
 import { testD1 } from "./test-d1.js";
 
@@ -146,5 +152,68 @@ describe("unavailability flags", () => {
     expect((await photo("user-2", "eve@example.com")).status).toBe(404);
     expect((await photo("admin", "admin@chealt.com")).status).toBe(200);
     expect((await flag(env, { chargerId: "ocm:404" })).status).toBe(404);
+  });
+
+  // A flag's photo is stored in D1 and only admins review it: a cap on the
+  // flags waiting, and a retention for the reviewed ones, bound what an
+  // account can add.
+  test("caps an account's open flags awaiting review", async () => {
+    const env = await createDb();
+    const open = Array.from({ length: MAX_OPEN_FLAGS }, (_, index) => `ocm:${100 + index}`);
+    await upsertChargers(
+      env.DB,
+      open.map((_, index) => charger(String(100 + index), `Hub ${index}`, 47.5)),
+      Date.UTC(2026, 10, 1)
+    );
+
+    for (const chargerId of open) {
+      expect((await flag(env, { chargerId })).status).toBe(201);
+    }
+    const refused = await flag(env, { chargerId: "ocm:1" });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: `At most ${MAX_OPEN_FLAGS} chargers flagged awaiting review`,
+      limit: MAX_OPEN_FLAGS,
+    });
+    // Re-flagging a charger already open updates its flag, so it's allowed.
+    expect((await flag(env, { chargerId: open[0], photo: PHOTO })).status).toBe(201);
+
+    // Closing one frees the slot.
+    await admin(
+      env,
+      `/api/admin/charger-unavailability/${encodeURIComponent(open[0])}/dismiss`,
+      "POST"
+    );
+    expect((await flag(env, { chargerId: "ocm:1" })).status).toBe(201);
+  });
+
+  test("drops reviewed flags and their photos after 30 days, keeping pending ones", async () => {
+    const env = await createDb();
+    await flag(env, { chargerId: "ocm:1", photo: PHOTO });
+    await flag(env, { chargerId: "ocm:2", photo: PHOTO });
+    await admin(env, "/api/admin/charger-unavailability/ocm%3A1/confirm", "POST");
+    await admin(env, "/api/admin/charger-unavailability/ocm%3A2/dismiss", "POST");
+    // Closing it lets the same person flag the charger again.
+    await flag(env, { chargerId: "ocm:2", photo: PHOTO });
+    const old = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    env.DB.sqlite
+      .prepare("UPDATE charger_unavailability SET reviewed_at = ? WHERE charger_id = 'ocm:1'")
+      .run(old);
+
+    await deleteOldFlags(env.DB);
+
+    // The old reviewed flag is gone, with its photo; the recent reviewed one
+    // and the pending one stay.
+    expect(
+      env.DB.sqlite
+        .prepare("SELECT status FROM charger_unavailability ORDER BY id")
+        .all()
+        .map(({ status }) => status)
+    ).toEqual(["dismissed", "pending"]);
+    expect(
+      env.DB.sqlite
+        .prepare("SELECT COUNT(*) AS count FROM charger_unavailability WHERE photo IS NULL")
+        .get().count
+    ).toBe(0);
   });
 });

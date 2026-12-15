@@ -5,6 +5,9 @@
 // A new domain keeps its jobs in its own module and adds one line here.
 
 import { jobs as errors } from "@ev-maps/admin/errors.js";
+import { jobs as chargerReports } from "./charger-reports.js";
+import { jobs as chargerSuggestions } from "./charger-suggestions.js";
+import { jobs as chargerUnavailability } from "./charger-unavailability.js";
 import { jobs as exchangeRates } from "./exchange-rates.js";
 import { jobs as chargerImport } from "./import/index.js";
 import { jobs as liveStatus } from "./live-status.js";
@@ -18,6 +21,9 @@ const JOBS = [
   ...usage,
   ...telemetry,
   ...testReports,
+  ...chargerReports,
+  ...chargerSuggestions,
+  ...chargerUnavailability,
   ...exchangeRates,
   ...chargerImport,
 ];
