@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
+  MAX_OPEN_SUGGESTIONS,
   adminSuggestionsResponse,
+  deleteOldSuggestions,
   suggestionsResponse,
   validSuggestion,
 } from "./charger-suggestions.js";
@@ -243,5 +245,74 @@ describe("charger suggestions flow", () => {
 
     const { rows } = await chargersInBounds(db, { north: 48, south: 47, east: 20, west: 19 }, 10);
     expect(rows).toHaveLength(0);
+  });
+
+  // A suggestion carries up to 12 MB of photos in D1 and only admins review
+  // it: a cap on those waiting, and a retention for the reviewed ones, bound
+  // what an account can add.
+  test("caps an account's suggestions awaiting review", async () => {
+    const db = createDb();
+    const env = { DB: db, ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const suggest = (userId = "user-1") =>
+      suggestionsResponse(
+        new Request("https://ev.chealt.com/api/charger-suggestions", {
+          method: "POST",
+          body: JSON.stringify(SUGGESTION),
+        }),
+        env,
+        userId,
+        { email: "ada@example.com" }
+      );
+
+    for (let index = 0; index < MAX_OPEN_SUGGESTIONS; index++) {
+      expect((await suggest()).status).toBe(201);
+    }
+    const refused = await suggest();
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: `At most ${MAX_OPEN_SUGGESTIONS} suggestions awaiting review`,
+      limit: MAX_OPEN_SUGGESTIONS,
+    });
+
+    // Another account's suggestions aren't counted.
+    expect((await suggest("user-2")).status).toBe(201);
+    // A reviewed suggestion frees the slot.
+    const rejectUrl = new URL("https://ev.chealt.com/api/admin/charger-suggestions/1/reject");
+    await adminSuggestionsResponse(new Request(rejectUrl, { method: "POST" }), env, rejectUrl);
+    expect((await suggest()).status).toBe(201);
+  });
+
+  test("drops reviewed suggestions after 30 days, keeping pending ones", async () => {
+    const db = createDb();
+    const env = { DB: db, ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const suggest = () =>
+      suggestionsResponse(
+        new Request("https://ev.chealt.com/api/charger-suggestions", {
+          method: "POST",
+          body: JSON.stringify(SUGGESTION),
+        }),
+        env,
+        "user-1",
+        { email: "ada@example.com" }
+      );
+
+    await suggest();
+    await suggest();
+    await suggest();
+    const rejectUrl = new URL("https://ev.chealt.com/api/admin/charger-suggestions/1/reject");
+    await adminSuggestionsResponse(new Request(rejectUrl, { method: "POST" }), env, rejectUrl);
+    const old = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    db.sqlite.prepare("UPDATE charger_suggestions SET reviewed_at = ? WHERE id = 1").run(old);
+
+    await deleteOldSuggestions(db);
+
+    // The old reviewed one is gone (its photos with it); the pending ones
+    // stay.
+    expect(
+      db.sqlite
+        .prepare("SELECT id FROM charger_suggestions ORDER BY id")
+        .all()
+        .map(({ id }) => id)
+    ).toEqual([2, 3]);
   });
 });

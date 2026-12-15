@@ -13,6 +13,7 @@
 // - POST /api/admin/charger-reports/{id}/approve|reject (admin)
 
 import { Buffer } from "node:buffer";
+import { EVERY_15_MINUTES } from "@ev-maps/admin/crons.js";
 import { isAdmin } from "./admin-area.js";
 import {
   PHOTO_PATTERN,
@@ -38,6 +39,12 @@ const MAX_PHOTO_BYTES = 1400 * 1024;
 const MAX_CHARGER_PHOTOS = 3;
 const MAX_RECEIPT_PHOTOS = 2;
 const STATUSES = ["pending", "approved", "rejected"];
+// Photos are the largest rows this table holds, and only admins review them:
+// a user may keep this many reports waiting for review (each up to 8 MB of
+// photos), and a reviewed report's photos go after this long, so an account
+// can't fill D1 without bound. Cleanup keeps reviewed reports for 30 days.
+const MAX_OPEN_REPORTS = 5;
+const REVIEWED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -102,6 +109,17 @@ const submitReport = async (request, env, userId, user, now = Date.now()) => {
     .first();
   if (!charger) {
     return json({ error: "Charger not found" }, 404);
+  }
+  const { count } = await env.DB.prepare(
+    "SELECT COUNT(*) AS count FROM charger_reports WHERE user_id = ? AND status = 'pending'"
+  )
+    .bind(userId)
+    .first();
+  if (count >= MAX_OPEN_REPORTS) {
+    return json(
+      { error: `At most ${MAX_OPEN_REPORTS} reports awaiting review`, limit: MAX_OPEN_REPORTS },
+      409
+    );
   }
   const { deviceLocation } = payload;
   const receiptPhotos = payload.receiptPhotos ?? [];
@@ -288,6 +306,32 @@ const reviewReport = async (db, id, action, now = Date.now()) => {
   return json({ id, status: nextStatus });
 };
 
+// Drops reviewed reports (and their photos) older than the retention, keeping
+// them and pending ones for the admins; reviewed reports are no longer proof
+// of a change once their verdict and its values are in `chargers`.
+const deleteOldReports = async (db, now = Date.now()) => {
+  const cutoff = now - REVIEWED_KEEP_MS;
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM charger_report_photos WHERE report_id IN
+           (SELECT id FROM charger_reports WHERE status != 'pending' AND reviewed_at < ?)`
+      )
+      .bind(cutoff),
+    db
+      .prepare("DELETE FROM charger_reports WHERE status != 'pending' AND reviewed_at < ?")
+      .bind(cutoff),
+  ]);
+};
+
+const jobs = [
+  {
+    name: "delete old charger reports",
+    cron: EVERY_15_MINUTES,
+    run: (env) => deleteOldReports(env.DB),
+  },
+];
+
 const reportsResponse = async (request, env, userId, user, url = new URL(request.url)) => {
   const photoMatch = url.pathname.match(REPORT_PHOTO_PATH);
   if (photoMatch) {
@@ -334,7 +378,10 @@ const routes = [
 ];
 
 export {
+  MAX_OPEN_REPORTS,
   adminReportsResponse,
+  deleteOldReports,
+  jobs,
   listAdminReports,
   reportsResponse,
   routes,
