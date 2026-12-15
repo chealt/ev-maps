@@ -16,7 +16,7 @@ import { loadGoogleMaps } from "./loader.js";
 import { mapsApp, mapsAppUrl, onMapsAppChange } from "../../lib/maps-app.js";
 import { animateEscape, closeDialog, openDialog, withViewTransition } from "../../lib/motion.js";
 import { ChargerIndexClient } from "./charger-index-client.js";
-import { operatorOf } from "./charger-index.js";
+import { countOperators, operatorOf } from "./charger-index.js";
 import {
   forgetRouteHistory,
   readSavedPlaces,
@@ -229,22 +229,6 @@ const readActiveConnectorTypes = (panel) =>
       button.dataset.connectorTypes.split(",")
     )
   );
-
-// How many of the chargers each operator has, sorted alphabetically by name,
-// with the unknown operator last. The `kept` operators are listed even without
-// chargers, e.g. ones turned off, so they can be turned back on.
-const countOperators = (chargers, kept, available = chargers) => {
-  // Every loaded charger's operator is listed, with how many of the
-  // `available` ones (those the other filters leave) it has, maybe none.
-  const counts = new Map([...kept, ...chargers.map(operatorOf)].map((operator) => [operator, 0]));
-  for (const charger of available) {
-    const operator = operatorOf(charger);
-    counts.set(operator, counts.get(operator) + 1);
-  }
-  return [...counts].sort(
-    ([nameA], [nameB]) => (nameA === "") - (nameB === "") || nameA.localeCompare(nameB)
-  );
-};
 
 class GoogleMapElement extends HTMLElement {
   map = null;
