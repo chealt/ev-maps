@@ -279,9 +279,11 @@ describe("priceHistory and the API", () => {
     const byName = await listAdminPrices(db, "ond", MONDAY + 7 * 24 * HOUR);
     expect(byName.recent.length).toBeGreaterThan(0);
     expect(byName.recent.every((change) => change.chargerId === "eipa:1")).toBe(true);
-    expect((await listAdminPrices(db, "eipa:1")).recent.length).toBeGreaterThan(0);
-    expect((await listAdminPrices(db, "eipa:9")).recent).toEqual([]);
-    expect((await listAdminPrices(db, "%")).recent).toEqual([]);
+    expect(
+      (await listAdminPrices(db, "eipa:1", MONDAY + 7 * 24 * HOUR)).recent.length
+    ).toBeGreaterThan(0);
+    expect((await listAdminPrices(db, "eipa:9", MONDAY + 7 * 24 * HOUR)).recent).toEqual([]);
+    expect((await listAdminPrices(db, "%", MONDAY + 7 * 24 * HOUR)).recent).toEqual([]);
   });
 
   test("answers a charger's admin page with its name and history", async () => {
@@ -304,7 +306,7 @@ describe("priceHistory and the API", () => {
     expect(data).toMatchObject({ chargerId: "eipa:1", chargerName: "Rondo" });
     expect(data.users).toEqual({ favorites: 2, alerts: 1, byChannel: { email: 1, push: 1 } });
     expect(data.charger.id).toBe("eipa:1");
-    expect((await adminChargerPrices(db, null)).charger).toBeNull();
+    expect((await adminChargerPrices(db, null, MONDAY + 7 * 24 * HOUR)).charger).toBeNull();
   });
 
   test("takes the changes page's ?q=", () => {

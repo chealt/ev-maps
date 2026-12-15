@@ -18,6 +18,21 @@ const CLUSTER_EXTENT = 256;
 // A charger's operator as the operator filter knows it; "" is unknown.
 const operatorOf = (charger) => charger.operator?.trim() ?? "";
 
+// How many of the chargers each operator has, sorted alphabetically by name,
+// with the unknown operator last. The `kept` operators are listed even without
+// chargers, e.g. ones turned off, so they can be turned back on; only the
+// `available` chargers (those the other filters leave) are counted.
+const countOperators = (chargers, kept, available = chargers) => {
+  const counts = new Map([...kept, ...chargers.map(operatorOf)].map((operator) => [operator, 0]));
+  for (const charger of available) {
+    const operator = operatorOf(charger);
+    counts.set(operator, counts.get(operator) + 1);
+  }
+  return [...counts].sort(
+    ([nameA], [nameB]) => (nameA === "") - (nameB === "") || nameA.localeCompare(nameB)
+  );
+};
+
 // With no connector type active, every charger matches; otherwise it needs a
 // connector of one of the active types.
 const matchesConnectors = (charger, types) =>
@@ -146,4 +161,4 @@ class ChargerIndex {
   }
 }
 
-export { ChargerIndex, operatorOf };
+export { ChargerIndex, countOperators, operatorOf };

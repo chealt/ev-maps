@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { ChargerIndex } from "./charger-index.js";
+import { ChargerIndex, countOperators } from "./charger-index.js";
 
-// The filtering rules, without the page: the end-to-end filter specs only
-// check that the dialog's choices reach the map (power-filter.spec.js,
-// connector-filter.spec.js, operator-filter.spec.js).
+// The filtering rules and the operator list, without the page: the end-to-end
+// filter specs only check that the dialog's choices reach the map
+// (power-filter.spec.js, connector-filter.spec.js, operator-filter.spec.js).
 const charger = (id, { kw = 50, connectors = ["ccs2"], operator, usageCost, amenities } = {}) => ({
   id,
   location: { lat: 47 + id.length / 100, lng: 19 },
@@ -109,6 +109,47 @@ describe("ChargerIndex.filter: operators", () => {
     });
     expect(shown).toEqual(["mystery"]);
     expect(available.sort()).toEqual(["ionity-1", "ionity-2", "mystery"]);
+  });
+});
+
+describe("countOperators", () => {
+  // The operator filter's list: each operator once, alphabetically, the
+  // unknown one last, and the operators turned off even when the map has none
+  // of their chargers, so they can be turned back on.
+  test("lists each operator once, alphabetically, the unknown one last", () => {
+    const chargers = [
+      charger("tesla", { operator: "Tesla" }),
+      charger("ionity-1", { operator: "Ionity" }),
+      charger("ionity-2", { operator: " Ionity " }),
+      charger("allego", { operator: "Allego" }),
+      charger("mystery"),
+    ];
+    expect(countOperators(chargers, [])).toEqual([
+      ["Allego", 1],
+      ["Ionity", 2],
+      ["Tesla", 1],
+      ["", 1],
+    ]);
+  });
+
+  test("lists the operators turned off with none of their chargers here", () => {
+    const chargers = [charger("ionity", { operator: "Ionity" })];
+    expect(countOperators(chargers, ["Shell Recharge"])).toEqual([
+      ["Ionity", 1],
+      ["Shell Recharge", 0],
+    ]);
+  });
+
+  test("counts the chargers the other filters leave, not every loaded one", () => {
+    const chargers = [
+      charger("ionity-1", { operator: "Ionity" }),
+      charger("ionity-2", { operator: "Ionity" }),
+      charger("tesla", { operator: "Tesla" }),
+    ];
+    expect(countOperators(chargers, [], [chargers[0]])).toEqual([
+      ["Ionity", 1],
+      ["Tesla", 0],
+    ]);
   });
 });
 

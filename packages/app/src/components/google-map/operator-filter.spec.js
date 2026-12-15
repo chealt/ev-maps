@@ -71,13 +71,11 @@ test.describe("filters", () => {
     let dialog = await openFilters(page);
     const operators = dialog.getByRole("group", { name: "Operator" });
 
-    // All of them, ticked, sorted alphabetically with the unknown operator last.
-    await expect(operators.locator(".operator-name")).toHaveText([
-      "Ionity",
-      "Tesla",
-      "Unknown operator",
-    ]);
-    await expect(operators.locator(".operator-count")).toHaveText(["2", "1", "1"]);
+    // All of them, ticked. Which operators the list holds, in which order and
+    // with which counts, is unit tested (charger-index.test.js's countOperators).
+    await expect(operators.getByRole("checkbox", { name: "Ionity" })).toBeChecked();
+    await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeChecked();
+    await expect(operators.getByRole("checkbox", { name: "Unknown operator" })).toBeChecked();
     await expect(operators.getByRole("checkbox", { checked: false })).toHaveCount(0);
     await expect(operators.getByRole("button", { name: "Show all" })).toBeHidden();
 
@@ -207,13 +205,12 @@ test.describe("filters", () => {
       const dialog = await openFilters(page);
       const operators = dialog.getByRole("group", { name: "Operator" });
 
-      // Alphabetical regardless of charger count, unknown operator last.
-      await expect(operators.locator(".operator-name")).toHaveText([
-        "Allego",
-        "Ionity",
-        "Tesla",
-        "Unknown operator",
-      ]);
+      // Alphabetical regardless of charger count, unknown operator last, is
+      // unit tested (charger-index.test.js's countOperators).
+      await expect(operators.getByRole("checkbox", { name: "Allego" })).toBeVisible();
+      await expect(operators.getByRole("checkbox", { name: "Ionity" })).toBeVisible();
+      await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeVisible();
+      await expect(operators.getByRole("checkbox", { name: "Unknown operator" })).toBeVisible();
 
       const search = operators.getByRole("textbox", { name: "Search operators" });
       const clear = operators.getByRole("button", { name: "Clear operator search" });
@@ -222,15 +219,16 @@ test.describe("filters", () => {
       // Typing hides non-matching operators and reveals the clear button.
       await search.fill("tes");
       await expect(clear).toBeVisible();
-      await expect(operators.locator(".operator-item:visible .operator-name")).toHaveText([
-        "Tesla",
-      ]);
+      await expect(operators.getByRole("checkbox", { name: "Tesla" })).toBeVisible();
+      await expect(operators.getByRole("checkbox", { name: "Ionity" })).toBeHidden();
+      await expect(operators.getByRole("checkbox", { name: "Allego" })).toBeHidden();
+      await expect(operators.getByRole("checkbox", { name: "Unknown operator" })).toBeHidden();
       await expect(operators.getByText("No matching operators.")).toBeHidden();
       await captureUi(page, testInfo, "searching operators");
 
       // A query with no matches hides all items and shows the empty message.
       await search.fill("nonexistent");
-      await expect(operators.locator(".operator-item:visible")).toHaveCount(0);
+      await expect(operators.getByRole("checkbox")).toHaveCount(0);
       await expect(operators.getByText("No matching operators.")).toBeVisible();
 
       // Clicking the clear button restores the full list and keeps focus in the field.
@@ -239,7 +237,7 @@ test.describe("filters", () => {
       await expect(search).toBeFocused();
       await expect(clear).toBeHidden();
       await expect(operators.getByText("No matching operators.")).toBeHidden();
-      await expect(operators.locator(".operator-item:visible")).toHaveCount(4);
+      await expect(operators.getByRole("checkbox")).toHaveCount(4);
     }
   );
 });
