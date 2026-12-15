@@ -84,6 +84,14 @@ together, by `app.yml`'s `Deploy` job from `packages/worker`. That's why
 `app.yml` also runs when `packages/worker` changes. On production deploys,
 the job deploys the notifications Worker (`packages/notifications-worker`) first.
 
+A pull request that changed only those Worker packages runs just the
+Playwright tests (the `@regression` ones, since the change is the Worker's).
+The app's own checks and build skip their steps and pass in seconds, since
+nothing they read changed: the app isn't built or checked from the Worker's
+code. Only the repository-wide Markdown lint still runs. `main` still builds
+the app, to deploy the two together, and so does a pull request with the
+`deploy` label (adding a label is a run of its own).
+
 After each production deploy, the `Release` job creates a GitHub release,
 tagged with the date and time (`v2026.11.22-1705`, UTC). Its notes list the
 pull requests merged since the previous release, grouped by kind (new
