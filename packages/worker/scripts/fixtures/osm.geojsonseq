@@ -1,0 +1,9 @@
+{"type":"Feature","id":"n1","geometry":{"type":"Point","coordinates":[19.5,47.5]},"properties":{"amenity":"charging_station","name":"Budapest","socket:type2":"2"}}
+{"type":"Feature","id":"w2","geometry":{"type":"Polygon","coordinates":[[[20.1,47.1],[20.3,47.1],[20.3,47.3],[20.1,47.3],[20.1,47.1]]]},"properties":{"amenity":"charging_station","operator":"MOL"}}
+{"type":"Feature","id":"n3","geometry":{"type":"Point","coordinates":[5.0,47.5]},"properties":{"amenity":"charging_station"}}
+{"type":"Feature","id":"n4","geometry":{"type":"Point","coordinates":[19.5,47.5005]},"properties":{"amenity":"cafe"}}
+{"type":"Feature","id":"n5","geometry":{"type":"Point","coordinates":[19.5,47.9995]},"properties":{"amenity":"fast_food"}}
+{"type":"Feature","id":"r6","geometry":{"type":"MultiPolygon","coordinates":[[[[19.2,47.2],[19.4,47.2],[19.4,47.4],[19.2,47.4],[19.2,47.2]]]]},"properties":{"leisure":"playground","@type":"relation","@id":6}}
+{"type":"Feature","id":"n7","geometry":{"type":"Point","coordinates":[19.6,47.6]},"properties":{"amenity":"bench"}}
+
+{"type":"Feature","geometry":{"type":"Point","coordinates":[19.7,47.7]},"properties":{"amenity":"toilets","@type":"node","@id":8}}
