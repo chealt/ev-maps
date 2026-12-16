@@ -62,7 +62,10 @@ send for Background Sync, so closing or freezing a tab loses nothing and no
 page keeps a timer. Without one (the first visit until it takes over, or
 when it's blocked), the page sends them itself every 30 seconds and when
 it's left. The Worker keeps only valid spans and vitals, and only known
-attributes, and deletes what's older than 14 days every 15 minutes.
+attributes, and deletes what's older than 14 days every 15 minutes. The
+public endpoint stores at most 50,000 spans and 10,000 vitals a day
+(`MAX_SPANS_PER_DAY` and `MAX_VITALS_PER_DAY`), so it can't fill the admin
+database; past the cap, a batch is accepted but not recorded.
 
 ## The admin page
 
