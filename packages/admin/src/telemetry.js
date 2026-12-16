@@ -2,6 +2,10 @@
 // app): client spans of their API calls, OpenTelemetry style, in the same
 // traces as the Worker's (src/tracing.js), and Core Web Vitals. Kept 14 days
 // in the admin database; no user IDs, no IP addresses.
+//
+// The endpoint is public, so the rows a day can hold are capped: anyone could
+// otherwise send spans with new trace and span IDs without end, and fill the
+// admin database (the usage endpoint's dimensions had the same problem, #625).
 
 import { isRealTraffic } from "./real-traffic.js";
 import { EVERY_15_MINUTES } from "./crons.js";
@@ -12,6 +16,11 @@ const KEEP_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_SPANS = 50;
 const MAX_VITALS = 20;
+// A day's rows, across every client: generous for the site's traffic, but
+// fixed, so the public endpoint can't grow the tables without bound.
+const MAX_SPANS_PER_DAY = 50_000;
+const MAX_VITALS_PER_DAY = 10_000;
+const QUOTA_EVENT = "telemetry";
 const MAX_DURATION_MS = 10 * 60 * 1000;
 const VITALS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 const RATINGS = new Set(["good", "needs-improvement", "poor"]);
@@ -32,6 +41,28 @@ const json = (data, status = 200) =>
 
 const isFiniteBetween = (value, min, max) =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+
+const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
+
+// Reserves `count` rows of the day's quota for `dimension`, in usage_daily:
+// the update only runs while the new count fits, so concurrent requests can't
+// exceed it. The public usage route can't write this event (its events are
+// the pages' own, in admin-area.js), and the quota is one row a day.
+const reserveDailyQuota = async (db, dimension, count, limit, now) => {
+  if (count > limit) {
+    return false;
+  }
+  const row = await db
+    .prepare(
+      `INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, ?, ?, ?)
+       ON CONFLICT (day, event, dimension) DO UPDATE SET count = count + excluded.count
+       WHERE count <= ? - excluded.count
+       RETURNING count`
+    )
+    .bind(dayOf(now), QUOTA_EVENT, dimension, count, limit)
+    .first();
+  return Boolean(row);
+};
 
 // A page's span as the row to store, or null if it isn't one.
 const validSpan = (span, now) => {
@@ -98,21 +129,43 @@ const telemetryResponse = async (request, env, now = Date.now()) => {
     .slice(0, MAX_VITALS)
     .map((vital) => validVital(vital, now))
     .filter(Boolean);
+  let recorded = { spans: spans.length, vitals: vitals.length };
   if (env.ADMIN_DB && (spans.length || vitals.length)) {
     try {
+      // At the cap, keep the batch as a whole (rather than part of it): the
+      // page drops what the answer says wasn't recorded.
+      const allowedSpans = (await reserveDailyQuota(
+        env.ADMIN_DB,
+        "spans",
+        spans.length,
+        MAX_SPANS_PER_DAY,
+        now
+      ))
+        ? spans
+        : [];
+      const allowedVitals = (await reserveDailyQuota(
+        env.ADMIN_DB,
+        "vitals",
+        vitals.length,
+        MAX_VITALS_PER_DAY,
+        now
+      ))
+        ? vitals
+        : [];
       await env.ADMIN_DB.batch([
-        ...spans.map((row) => env.ADMIN_DB.prepare(INSERT_SPAN).bind(...row)),
-        ...vitals.map((row) =>
+        ...allowedSpans.map((row) => env.ADMIN_DB.prepare(INSERT_SPAN).bind(...row)),
+        ...allowedVitals.map((row) =>
           env.ADMIN_DB.prepare(
             "INSERT INTO web_vitals (name, value, rating, page_kind, created_at) VALUES (?, ?, ?, ?, ?)"
           ).bind(...row)
         ),
       ]);
+      recorded = { spans: allowedSpans.length, vitals: allowedVitals.length };
     } catch (error) {
       console.error("Could not record the telemetry:", error);
     }
   }
-  return json({ spans: spans.length, vitals: vitals.length }, 202);
+  return json(recorded, 202);
 };
 
 const deleteOldTelemetry = async (env, now = Date.now()) => {
@@ -141,4 +194,12 @@ const jobs = [
   { name: "delete old telemetry", cron: EVERY_15_MINUTES, run: (env) => deleteOldTelemetry(env) },
 ];
 
-export { deleteOldTelemetry, jobs, routes, telemetryResponse };
+export {
+  MAX_SPANS_PER_DAY,
+  MAX_VITALS_PER_DAY,
+  deleteOldTelemetry,
+  jobs,
+  reserveDailyQuota,
+  routes,
+  telemetryResponse,
+};
