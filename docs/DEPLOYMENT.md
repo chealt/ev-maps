@@ -77,6 +77,20 @@ ID and Secret Access Key go into the `R2_ACCESS_KEY_ID` and
 R2 token isn't accepted by Cloudflare's REST API. Recording the run uses
 `CLOUDFLARE_API_TOKEN` (its **D1: Edit**).
 
+The OpenStreetMap import's cell files (see
+[Import](features/import.md)) are in the R2 bucket `ev-maps-osm` (binding
+`OSM`). The OSM cells workflow (`.github/workflows/osm-cells.yml`, started
+by hand or by the Worker) builds them from Geofabrik extracts and uploads
+them through R2's S3 API with an R2 API token (**Object Read & Write**,
+only this bucket) in the `OSM_R2_ACCESS_KEY_ID` and
+`OSM_R2_SECRET_ACCESS_KEY` secrets. Set it up once:
+
+1. `bunx wrangler r2 bucket create ev-maps-osm`, and create the token.
+2. Run the workflow (Actions → OSM cells → Run workflow) and check that the
+   bucket has a `manifest.json` and a `cells/` folder.
+3. Uncomment the `OSM` binding in `packages/worker/wrangler.toml` and
+   deploy. Until then, the import reads OpenStreetMap from Overpass.
+
 The Worker needs these secrets, set once in Cloudflare:
 
 ```bash
@@ -188,6 +202,8 @@ Set these under **Settings → Secrets and variables → Actions**:
 | `CLOUDFLARE_ACCOUNT_ID`    | Secret   | Cloudflare account ID (`bunx wrangler whoami` shows it)                    |
 | `R2_ACCESS_KEY_ID`         | Secret   | The test reports bucket's R2 API token: its Access Key ID                  |
 | `R2_SECRET_ACCESS_KEY`     | Secret   | The same token's Secret Access Key                                         |
+| `OSM_R2_ACCESS_KEY_ID`     | Secret   | The OSM cells bucket's R2 API token: its Access Key ID                     |
+| `OSM_R2_SECRET_ACCESS_KEY` | Secret   | The same token's Secret Access Key                                         |
 | `VITE_GOOGLE_MAPS_API_KEY` | Secret   | Google Maps key, built into the page                                       |
 | `VITE_GOOGLE_MAPS_MAP_ID`  | Variable | Map ID for the vector map                                                  |
 
