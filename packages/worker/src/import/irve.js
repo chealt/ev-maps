@@ -19,6 +19,10 @@ const LICENSE = "Licence Ouverte 2.0, transport.data.gouv.fr (IRVE)";
 const STATIC_URL =
   "https://proxy.transport.data.gouv.fr/resource/consolidation-transport-irve-statique";
 const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
+// The government proxy answers 503 for a moment while it refreshes its data:
+// ask again once before failing the import or status refresh.
+const RETRY_DELAY_MS = 2000;
+const RETRY_STATUSES = new Set([429, 500, 502, 503, 504]);
 // Which charging point belongs to which station, for the status refreshes:
 // one key per pass, "point-stations-0" and so on.
 const POINT_STATIONS_KEY = "point-stations";
@@ -226,8 +230,16 @@ const toChargers = async (rows, { pass, passes = PASSES } = {}) => {
   return { chargers: [...stations.values()], pointStations, prices, schedules };
 };
 
-const downloadCsv = async (url) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// `fetchImpl` and `sleep` are for tests.
+const downloadCsv = async (url, { fetchImpl = fetch, sleep = wait } = {}) => {
+  const request = () => fetchImpl(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  let response = await request();
+  if (RETRY_STATUSES.has(response.status)) {
+    await sleep(RETRY_DELAY_MS);
+    response = await request();
+  }
   if (!response.ok) {
     throw new Error(`IRVE ${url}: ${response.status}`);
   }
@@ -267,6 +279,7 @@ const runStep = async (env, job) => {
 export {
   PASSES,
   POINT_STATIONS_KEY,
+  RETRY_DELAY_MS,
   SOURCE,
   downloadCsv,
   listJobs,

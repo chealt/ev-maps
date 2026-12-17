@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { csvRows } from "../csv.js";
 import { countIrveStatuses } from "../live-status.js";
 import { partOf } from "../partitions.js";
-import { tariffPrice, tariffSchedule, toChargers } from "./irve.js";
+import { RETRY_DELAY_MS, downloadCsv, tariffPrice, tariffSchedule, toChargers } from "./irve.js";
 
 const header =
   "id_station_itinerance,nom_station,adresse_station,coordonneesXY,consolidated_latitude,consolidated_longitude,nom_enseigne,nom_operateur,condition_acces,gratuit,tarification,id_pdc_itinerance,puissance_nominale,prise_type_ef,prise_type_2,prise_type_combo_ccs,prise_type_chademo,prise_type_autre,cable_t2_attache";
@@ -24,6 +24,44 @@ const csv = [
   // A free, reserved AC station, power in watts, located only by coordonneesXY.
   'FRS2,Mairie,"1 rue X, Paris","[2.35, 48.85]",,,,Ville de Paris,Accès réservé,true,,FRP3,22000,true,true,false,false,false,true',
 ].join("\n");
+
+describe("downloadCsv", () => {
+  const readAll = async (rows) => {
+    const all = [];
+    for await (const row of rows) {
+      all.push(row);
+    }
+    return all;
+  };
+
+  test("asks again when the proxy is briefly unavailable", async () => {
+    const answers = [new Response("", { status: 503 }), new Response("a,b\n1,2")];
+    const asked = [];
+    const slept = [];
+    const rows = await downloadCsv("https://example.fr/data", {
+      fetchImpl: async (url) => {
+        asked.push(url);
+        return answers.shift();
+      },
+      sleep: async (ms) => {
+        slept.push(ms);
+      },
+    });
+
+    expect(await readAll(rows)).toEqual([{ a: "1", b: "2" }]);
+    expect(asked).toEqual(["https://example.fr/data", "https://example.fr/data"]);
+    expect(slept).toEqual([RETRY_DELAY_MS]);
+  });
+
+  test("reports the status when the proxy stays unavailable", async () => {
+    await expect(
+      downloadCsv("https://example.fr/data", {
+        fetchImpl: async () => new Response("", { status: 503 }),
+        sleep: async () => {},
+      })
+    ).rejects.toThrow("IRVE https://example.fr/data: 503");
+  });
+});
 
 describe("toChargers", () => {
   test("groups charging points into one charger per station", async () => {
