@@ -10,10 +10,15 @@
 // (base64url: the uncompressed P-256 point, and its private scalar; made by
 // scripts/vapid-keys.js, see docs/DEPLOYMENT.md). Without them, push isn't
 // offered (GET /api/price-alerts's pushKey is null).
+//
+// An account may keep only MAX_SUBSCRIPTIONS devices: the endpoint is unique,
+// so without a cap a signed-in account could add a row per request and grow
+// D1 without bound.
 
 const SUBSCRIPTIONS_PATH = "/api/push-subscriptions";
 const MAX_BODY_BYTES = 2 * 1024;
 const MAX_ENDPOINT_LENGTH = 1000;
+const MAX_SUBSCRIPTIONS = 20;
 const KEY_PATTERN = /^[\w-]{16,200}$/;
 
 const json = (data, status = 200) =>
@@ -71,15 +76,26 @@ const subscriptionsResponse = async (request, env, userId, now = Date.now()) => 
   if (!KEY_PATTERN.test(p256dh ?? "") || !KEY_PATTERN.test(auth ?? "")) {
     return json({ error: "Invalid subscription" }, 400);
   }
-  // A device signed in to another account moves to this one.
-  await env.DB.prepare(
+  // A device signed in to another account moves to this one. The insert only
+  // runs while the account has room, so concurrent requests can't exceed the
+  // cap; updating a device the account already keeps is always allowed.
+  const saved = await env.DB.prepare(
     `INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at)
-     VALUES (?, ?, ?, ?, ?)
+     SELECT ?, ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM push_subscriptions
+            WHERE user_id = ? AND endpoint <> ?) < ?
      ON CONFLICT (endpoint) DO UPDATE SET
-       user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`
+       user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth
+     RETURNING endpoint`
   )
-    .bind(body.endpoint, userId, p256dh, auth, now)
-    .run();
+    .bind(body.endpoint, userId, p256dh, auth, now, userId, body.endpoint, MAX_SUBSCRIPTIONS)
+    .first();
+  if (!saved) {
+    return json(
+      { error: `At most ${MAX_SUBSCRIPTIONS} push subscriptions`, limit: MAX_SUBSCRIPTIONS },
+      409
+    );
+  }
   return json({ saved: true });
 };
 
@@ -93,4 +109,4 @@ const routes = [
   },
 ];
 
-export { canPush, routes, subscriptionsResponse, toBase64Url };
+export { canPush, MAX_SUBSCRIPTIONS, routes, subscriptionsResponse, toBase64Url };
