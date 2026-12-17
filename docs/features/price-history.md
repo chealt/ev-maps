@@ -53,11 +53,13 @@ moves the alert. Choosing push asks for the notification permission (if it's
 blocked, the switch says so), subscribes the service worker's registration and
 sends the subscription to `PUT /api/push-subscriptions`
 (`packages/worker/src/web-push.js`, the `push_subscriptions` table, one row a
-device). The Worker pushes the alert, encrypted (RFC 8291) and signed with VAPID
-(RFC 8292), to every device of the user; `public/sw.js` shows it and opens the
-map on a click. A subscription the push service says is gone is removed, and
-turning the last push alert off removes the user's subscriptions. A push alert
-no device got isn't counted and is tried again the next hour.
+device). An account may keep at most 20 subscriptions; past that, the API
+turns a new device down with 409. The Worker pushes the alert, encrypted
+(RFC 8291) and signed with VAPID (RFC 8292), to every device of the user;
+`public/sw.js` shows it and opens the map on a click. A subscription the push
+service says is gone is removed, and turning the last push alert off removes
+the user's subscriptions. A push alert no device got isn't counted and is
+tried again the next hour.
 
 ## Currency
 
