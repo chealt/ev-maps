@@ -33,6 +33,7 @@
   "overrides": {
     "css-what": "8.1.0",
     "minimatch": "11.0.12",
+    "semver": "7.8.6",
     "ws": "8.23.1"
   },
   "engines": {
