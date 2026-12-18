@@ -10,6 +10,7 @@ import { jobs as chargerSuggestions } from "./charger-suggestions.js";
 import { jobs as chargerUnavailability } from "./charger-unavailability.js";
 import { jobs as exchangeRates } from "./exchange-rates.js";
 import { jobs as chargerImport } from "./import/index.js";
+import { jobs as osmExtract } from "./import/osm-extract.js";
 import { jobs as liveStatus } from "./live-status.js";
 import { jobs as telemetry } from "@ev-maps/admin/telemetry.js";
 import { testReportsJobs as testReports, usageJobs as usage } from "./admin-area.js";
@@ -25,6 +26,8 @@ const JOBS = [
   ...chargerSuggestions,
   ...chargerUnavailability,
   ...exchangeRates,
+  // Before the import, which uses the rest of the run.
+  ...osmExtract,
   ...chargerImport,
 ];
 
