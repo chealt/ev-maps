@@ -109,10 +109,14 @@ test.describe("admin", () => {
       await expect(harbor.getByRole("img", { name: "Charger photo" })).toHaveCount(1);
       await captureUi(page, testInfo, "admin reviewing unavailable chargers");
 
+      // The click reloads the page, whose script runs before its load event
+      // and makes the buttons act. Wait for that reload's load event, not the
+      // page's load state: waitForLoadState can return before the reload's
+      // script runs, since the page the click started from already loaded.
+      const reloaded = page.waitForEvent("load");
       await harbor.getByRole("button", { name: "Mark unavailable" }).click();
+      await reloaded;
       await expect(page.getByText("1 charger reported unavailable")).toBeVisible();
-      // The reload renders before its script runs, as above.
-      await page.waitForLoadState("load");
       await page
         .getByRole("article")
         .filter({ hasText: "Market Square" })
