@@ -23,12 +23,12 @@
     "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\""
   },
   "devDependencies": {
-    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/compiler-rs": "^0.6.0",
     "@biomejs/biome": "^2.6.10",
     "concurrently": "^10.1.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
-    "rumdl": "^0.3.4"
+    "rumdl": "^0.4.1"
   },
   "overrides": {
     "css-what": "8.1.0",

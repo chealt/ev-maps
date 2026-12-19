@@ -38,7 +38,7 @@ const API_KEY = "RADIUS_API_KEY";
 // install would run whatever the registry has next with the jobs' write
 // tokens and secrets, as a mutable action tag would. The test checks it
 // against the lockfile.
-const PI_VERSION = "1.8.0";
+const PI_VERSION = "1.10.0";
 
 // A stable minute per config, so they don't all start at once.
 const minuteOf = (name) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60;
