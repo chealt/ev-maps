@@ -9,3 +9,8 @@ respect-gitignore = true
 # heading.
 [per-file-ignores]
 "packages/pi-config/prompts/*.md" = ["MD041"]
+
+# A list item's continuation (a nested list, a code block) may keep its blank
+# line while the items themselves stay tight, as the docs' lists do.
+[MD076]
+allow-loose-continuation = true
