@@ -23,14 +23,25 @@ const POINT_POOLS_KEY = "point-pools";
 
 const timeoutOf = (file) => (file === "dynamic" ? LIVE_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
+// A failed download's error carries how long it ran (`durationMs`), so the
+// recorded error shows whether the download was slow or stalled (the live
+// file's still times out at five minutes).
 const downloadEipa = async (env, file) => {
-  const response = await fetch(`${BASE_URL}/${file}/${env.EIPA_TOKEN}`, {
-    signal: AbortSignal.timeout(timeoutOf(file)),
-  });
-  if (!response.ok) {
-    throw new Error(`EIPA ${file}: ${response.status}`);
+  const startedAt = Date.now();
+  try {
+    const response = await fetch(`${BASE_URL}/${file}/${env.EIPA_TOKEN}`, {
+      signal: AbortSignal.timeout(timeoutOf(file)),
+    });
+    if (!response.ok) {
+      throw new Error(`EIPA ${file}: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    if (error && typeof error === "object") {
+      error.durationMs = Date.now() - startedAt;
+    }
+    throw error;
   }
-  return response.json();
 };
 
 const listJobs = (env) =>
