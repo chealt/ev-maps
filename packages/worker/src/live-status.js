@@ -146,8 +146,12 @@ const refreshStatuses = async (env, scheduledTime) => {
         console.log(`Statuses: ${status.source} ${Object.keys(statuses).length} chargers`);
       }
     } catch (error) {
-      console.error(`Statuses: ${status.source} failed:`, error.message);
-      await recordWorkerError(env, error, { context: `statuses ${status.source}` });
+      // A download's error may say how long it ran (see downloadEipa).
+      const duration = Number.isFinite(error?.durationMs)
+        ? ` after ${(error.durationMs / 1000).toFixed(1)}s`
+        : "";
+      console.error(`Statuses: ${status.source} failed${duration}:`, error.message);
+      await recordWorkerError(env, error, { context: `statuses ${status.source}${duration}` });
     }
   }
 };
