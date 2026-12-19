@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
-import { createAuth } from "./auth.js";
+import { MAX_PASSKEYS, MAX_PASSKEY_NAME, createAuth, handleAuth, passkeyRefused } from "./auth.js";
+import { testD1 } from "./test-d1.js";
 
 const BASE_URL = "http://localhost:8787";
 
@@ -97,6 +98,101 @@ describe("passkey registration", () => {
     expect(options.user.name).toBe("ada@example.com");
     expect(options.rp.name).toBe("EV Maps");
     expect(options.challenge).toBeTruthy();
+  });
+});
+
+describe("passkey limits", () => {
+  const auth = (userId = "user-1") => ({
+    api: { getSession: async () => (userId ? { user: { id: userId } } : null) },
+  });
+  // The migrations' tables, with `count` passkeys of the test account.
+  const db = (count) => {
+    const database = testD1("../migrations/0002_auth.sql", "../migrations/0007_passkeys.sql");
+    database.sqlite
+      .query(
+        `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
+         VALUES ('user-1', 'Ada', 'ada@example.com', 1, '2026-01-01', '2026-01-01')`
+      )
+      .run();
+    for (let index = 0; index < count; index++) {
+      database.sqlite
+        .query(
+          `INSERT INTO "passkey" (id, userId, publicKey, credentialID, counter, deviceType, backedUp)
+           VALUES (?, 'user-1', 'key', ?, 0, 'singleDevice', 0)`
+        )
+        .run(`passkey-${index}`, `credential-${index}`);
+    }
+    return database;
+  };
+  const request = (path, body) =>
+    new Request(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("refuses a name longer than the limit, adding or renaming", async () => {
+    for (const path of [
+      "/api/auth/passkey/verify-registration",
+      "/api/auth/passkey/update-passkey",
+    ]) {
+      const response = await passkeyRefused(
+        request(path, { name: "x".repeat(MAX_PASSKEY_NAME + 1), response: {} }),
+        { DB: db(0) },
+        auth()
+      );
+      expect(response.status).toBe(400);
+    }
+  });
+
+  test("refuses a passkey beyond the account's limit", async () => {
+    const response = await passkeyRefused(
+      request("/api/auth/passkey/verify-registration", { name: "Phone", response: {} }),
+      { DB: db(MAX_PASSKEYS) },
+      auth()
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: `At most ${MAX_PASSKEYS} passkeys per account`,
+      limit: MAX_PASSKEYS,
+    });
+  });
+
+  test("lets the last one below the limit through", async () => {
+    expect(
+      await passkeyRefused(
+        request("/api/auth/passkey/verify-registration", { name: "Phone", response: {} }),
+        { DB: db(MAX_PASSKEYS - 1) },
+        auth()
+      )
+    ).toBeNull();
+  });
+
+  test("leaves signed-out requests to Better Auth", async () => {
+    expect(
+      await passkeyRefused(
+        request("/api/auth/passkey/verify-registration", { name: "Phone", response: {} }),
+        { DB: db(0) },
+        auth(null)
+      )
+    ).toBeNull();
+  });
+
+  test("handleAuth applies the name limit before Better Auth", async () => {
+    const { sqlite } = await freshAuth({}, "http://passkey-name-limit.test");
+    const response = await handleAuth(
+      new Request("http://passkey-name-limit.test/api/auth/passkey/verify-registration", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "x".repeat(MAX_PASSKEY_NAME + 1), response: {} }),
+      }),
+      {
+        DB: sqlite,
+        BETTER_AUTH_SECRET: "a".repeat(32),
+        BETTER_AUTH_URL: "http://passkey-name-limit.test",
+      }
+    );
+    expect(response.status).toBe(400);
   });
 });
 
