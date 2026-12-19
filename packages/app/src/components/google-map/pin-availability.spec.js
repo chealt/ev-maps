@@ -72,6 +72,38 @@ test.describe("map", () => {
     await expect(pin(page, "Full station")).toBeVisible();
   });
 
+  test("survives a pin going while its statuses load", async ({ page }) => {
+    await fakeAuthApi(page, { signedIn: true });
+    const reports = [];
+    await page.route("**/api/errors", (route) => {
+      reports.push(route.request().postDataJSON());
+      return route.fulfill({ status: 202, json: { recorded: true } });
+    });
+    // Hold the pins' statuses, so the map can move (and renderMarkers remove
+    // their pins) before the refresh that colors them resumes.
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    let requested = false;
+    await page.route("**/api/chargers/status?**", async (route) => {
+      requested = true;
+      await held;
+      return route.fulfill({ json: { statuses } });
+    });
+    await page.goto("/");
+    await expect.poll(() => requested).toBe(true);
+    await expect(pin(page, "Full station")).toBeVisible();
+
+    await page.evaluate(() => window.__fakeMap.setCenter({ lat: 51.5074, lng: -0.1278 }));
+    await expect(pin(page, "Full station")).toBeHidden();
+    const response = page.waitForResponse("**/api/chargers/status?**");
+    release();
+    await response;
+    // The statuses arrived after the pins went: nothing left to color, and
+    // no error to report.
+    await page.waitForTimeout(300);
+    expect(reports).toEqual([]);
+  });
+
   test(
     "shows a lock on the pins of private chargers",
     { tag: "@ui" },
