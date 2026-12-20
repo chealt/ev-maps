@@ -4,6 +4,11 @@
 // - The Worker records what it doesn't handle: failing requests and
 //   scheduled jobs, and import or status jobs that fail.
 // - The pages report theirs to POST /api/errors (public, rate limited).
+//
+// The endpoint is public, so the rows it may add a day are capped: anyone
+// could otherwise add a row per report without end and fill the admin
+// database, which the admin area, the usage counts and the telemetry share
+// (#579, #625, #637).
 
 import { EVERY_15_MINUTES } from "./crons.js";
 
@@ -125,6 +130,39 @@ const json = (data, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+// The page reports a day may add, across every client: a row is at most about
+// LIMITS' 10 KB, so the 30 days kept stay under 300 MB. Generous for a site
+// this size, but fixed.
+const MAX_PAGE_REPORTS_PER_DAY = 1000;
+// Their quota's row in usage_daily: the public usage route can't write this
+// event (its events are the pages' own, in admin-area.js).
+const QUOTA_EVENT = "errors";
+const QUOTA_DIMENSION = "page";
+
+const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
+
+// Reserves one of the day's page reports in usage_daily: the update only runs
+// while the new count fits, so concurrent requests can't exceed the cap.
+const reservePageReport = async (db, now) => {
+  try {
+    const row = await db
+      .prepare(
+        `INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, ?, ?, 1)
+         ON CONFLICT (day, event, dimension) DO UPDATE SET count = count + excluded.count
+         WHERE count < ?
+         RETURNING count`
+      )
+      .bind(dayOf(now), QUOTA_EVENT, QUOTA_DIMENSION, MAX_PAGE_REPORTS_PER_DAY)
+      .first();
+    return Boolean(row);
+  } catch (error) {
+    // Recording must never break what it records: without a quota (e.g. its
+    // table is missing), the report is still recorded.
+    console.error("Could not reserve the page error's quota:", error);
+    return true;
+  }
+};
+
 // POST /api/errors: { name, message, stack, url } from a page.
 const errorReportResponse = async (request, env, userId) => {
   if (request.method !== "POST") {
@@ -142,6 +180,11 @@ const errorReportResponse = async (request, env, userId) => {
   }
   if (typeof report?.message !== "string" || !report.message) {
     return json({ error: "Invalid error report" }, 400);
+  }
+  // Past the day's cap, the report is accepted but not recorded, so a page
+  // doesn't keep retrying it.
+  if (env.ADMIN_DB && !(await reservePageReport(env.ADMIN_DB, Date.now()))) {
+    return json({ recorded: false }, 202);
   }
   await recordError(env, {
     source: "page",
@@ -183,6 +226,7 @@ const jobs = [{ name: "delete old errors", cron: EVERY_15_MINUTES, run: deleteOl
 
 export {
   ERRORS_PATH,
+  MAX_PAGE_REPORTS_PER_DAY,
   deleteOldErrors,
   errorReportResponse,
   fingerprintOf,
@@ -190,5 +234,6 @@ export {
   pruneLastRecorded,
   recordError,
   recordWorkerError,
+  reservePageReport,
   routes,
 };

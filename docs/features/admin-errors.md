@@ -6,7 +6,10 @@ errors and rejected promises (`src/lib/error-reporting.js`) to
 `POST /api/errors` (open, 30 per IP address per minute). They go to the
 separate admin database (`ev-maps-admin`, binding `ADMIN_DB`,
 `packages/admin/migrations/admin-migrations/`) with a fingerprint that groups the
-same error (`packages/admin/src/errors.js`), and are kept 30 days. Admins
+same error (`packages/admin/src/errors.js`), and are kept 30 days. The
+endpoint is open, so the page reports add at most 1,000 rows a day across
+every client (`MAX_PAGE_REPORTS_PER_DAY`): past that, a report is accepted
+but not recorded, so it can't fill the admin database. Admins
 see them at `/{lang}/admin/errors/`: the groups, most
 recently seen first, with counts, users, first and last seen, and each
 group's occurrences with the URL, browser, user, country, job and stack

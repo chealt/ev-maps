@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
+  MAX_PAGE_REPORTS_PER_DAY,
   deleteOldErrors,
   errorReportResponse,
   fingerprintOf,
@@ -7,15 +8,28 @@ import {
   recordWorkerError,
 } from "@ev-maps/admin/errors.js";
 
-// An ADMIN_DB stand-in recording the statements run and their values.
+// An ADMIN_DB stand-in recording the statements run and their values, and the
+// page reports the quota has counted for the day.
 const fakeDb = () => {
   const runs = [];
+  const quota = new Map();
   return {
     runs,
     prepare: (sql) => ({
       bind: (...values) => ({
         run: async () => {
           runs.push({ sql, values });
+        },
+        // The quota's INSERT ... RETURNING count: null past the day's cap.
+        first: async () => {
+          const [day, event, dimension, limit] = values;
+          const key = `${day}|${event}|${dimension}`;
+          const next = (quota.get(key) ?? 0) + 1;
+          if (next > limit) {
+            return null;
+          }
+          quota.set(key, next);
+          return { count: next };
         },
       }),
     }),
@@ -90,6 +104,38 @@ describe("errorReportResponse", () => {
     const env = { ADMIN_DB: fakeDb() };
     await errorReportResponse(report({ message: "x".repeat(5000) }), env, null);
     expect(env.ADMIN_DB.runs[0].values[3]).toHaveLength(1000);
+  });
+
+  test("stops recording page reports past the day's cap, and starts again the next day", async () => {
+    setSystemTime(new Date(NOW));
+    const env = { ADMIN_DB: fakeDb() };
+    for (let index = 0; index < MAX_PAGE_REPORTS_PER_DAY; index++) {
+      const response = await errorReportResponse(report({ message: `boom ${index}` }), env, null);
+      expect(await response.json()).toEqual({ recorded: true });
+    }
+    expect(env.ADMIN_DB.runs).toHaveLength(MAX_PAGE_REPORTS_PER_DAY);
+    const refused = await errorReportResponse(report({ message: "one more" }), env, null);
+    expect(refused.status).toBe(202);
+    expect(await refused.json()).toEqual({ recorded: false });
+    expect(env.ADMIN_DB.runs).toHaveLength(MAX_PAGE_REPORTS_PER_DAY);
+    setSystemTime(new Date(NOW + 24 * 60 * 60 * 1000));
+    const nextDay = await errorReportResponse(report({ message: "the next day" }), env, null);
+    expect(await nextDay.json()).toEqual({ recorded: true });
+    expect(env.ADMIN_DB.runs).toHaveLength(MAX_PAGE_REPORTS_PER_DAY + 1);
+  });
+
+  test("records a report when the quota can't be read", async () => {
+    const db = fakeDb();
+    const prepare = db.prepare;
+    db.prepare = (sql) => {
+      if (sql.includes("usage_daily")) {
+        throw new Error("no such table");
+      }
+      return prepare(sql);
+    };
+    const response = await errorReportResponse(report({ message: "boom" }), { ADMIN_DB: db }, null);
+    expect(await response.json()).toEqual({ recorded: true });
+    expect(db.runs).toHaveLength(1);
   });
 
   test("records repeated page reports: only the Worker's are de-duplicated", async () => {
