@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { testD1 } from "./test-d1.js";
-import { deleteOldTelemetry, telemetryResponse } from "@ev-maps/admin/telemetry.js";
+import {
+  MAX_SPANS_PER_DAY,
+  MAX_VITALS_PER_DAY,
+  deleteOldTelemetry,
+  telemetryResponse,
+} from "@ev-maps/admin/telemetry.js";
 
 const adminDb = () => {
   const db = testD1(
@@ -73,6 +78,52 @@ describe("telemetryResponse", () => {
     expect(
       env.ADMIN_DB.sqlite.query("SELECT name, value, rating, page_kind FROM web_vitals").all()
     ).toEqual([{ name: "LCP", value: 1800, rating: "good", page_kind: "country" }]);
+  });
+
+  // The endpoint is public, so a day's rows are capped: anyone could add
+  // spans with new IDs without end, and fill the admin database.
+  test("caps a day's spans and Web Vitals", async () => {
+    const env = { ADMIN_DB: adminDb() };
+    const day = new Date(NOW).toISOString().slice(0, 10);
+    env.ADMIN_DB.sqlite
+      .query("INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, 'telemetry', ?, ?)")
+      .run(day, "spans", MAX_SPANS_PER_DAY - 1);
+    env.ADMIN_DB.sqlite
+      .query("INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, 'telemetry', ?, ?)")
+      .run(day, "vitals", MAX_VITALS_PER_DAY - 1);
+
+    // The last rows fit, so the batch is stored.
+    const last = await telemetryResponse(
+      post({
+        spans: [span()],
+        vitals: [{ name: "LCP", value: 1800, rating: "good", pageKind: "home" }],
+      }),
+      env,
+      NOW
+    );
+    expect(await last.json()).toEqual({ spans: 1, vitals: 1 });
+    expect(env.ADMIN_DB.sqlite.query("SELECT COUNT(*) AS n FROM spans").get().n).toBe(1);
+    expect(env.ADMIN_DB.sqlite.query("SELECT COUNT(*) AS n FROM web_vitals").get().n).toBe(1);
+
+    // At the cap, nothing more is stored, and the page is told so (it drops
+    // what the answer says wasn't recorded).
+    const over = await telemetryResponse(
+      post({
+        spans: [span()],
+        vitals: [{ name: "LCP", value: 1800, rating: "good", pageKind: "home" }],
+      }),
+      env,
+      NOW
+    );
+    expect(await over.json()).toEqual({ spans: 0, vitals: 0 });
+    expect(env.ADMIN_DB.sqlite.query("SELECT COUNT(*) AS n FROM spans").get().n).toBe(1);
+    expect(env.ADMIN_DB.sqlite.query("SELECT COUNT(*) AS n FROM web_vitals").get().n).toBe(1);
+    expect(
+      env.ADMIN_DB.sqlite.query("SELECT dimension, count FROM usage_daily ORDER BY dimension").all()
+    ).toEqual([
+      { dimension: "spans", count: MAX_SPANS_PER_DAY },
+      { dimension: "vitals", count: MAX_VITALS_PER_DAY },
+    ]);
   });
 
   test("leaves out what isn't valid", async () => {
