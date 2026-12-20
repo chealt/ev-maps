@@ -133,6 +133,23 @@ const saveSnapshot = async (env, source, statuses) => {
   );
 };
 
+// Cloudflare drops a connection now and then, with "Network connection
+// lost.": the request the source was reading (EIPA's live file, or the D1
+// lookup before it) is gone, but asking again usually works, so the refresh
+// gets one more try before it records the failure.
+const NETWORK_LOST = "Network connection lost.";
+
+const loadStatuses = async (status, env, scheduledTime) => {
+  try {
+    return await status.load(env, scheduledTime);
+  } catch (error) {
+    if (error?.message !== NETWORK_LOST) {
+      throw error;
+    }
+    return status.load(env, scheduledTime);
+  }
+};
+
 // Refreshes the sources due at `scheduledTime` (every source without one).
 const refreshStatuses = async (env, scheduledTime) => {
   for (const status of STATUS_SOURCES) {
@@ -140,7 +157,7 @@ const refreshStatuses = async (env, scheduledTime) => {
       continue;
     }
     try {
-      const statuses = await status.load(env, scheduledTime);
+      const statuses = await loadStatuses(status, env, scheduledTime);
       if (statuses) {
         await saveSnapshot(env, status.source, statuses);
         console.log(`Statuses: ${status.source} ${Object.keys(statuses).length} chargers`);
