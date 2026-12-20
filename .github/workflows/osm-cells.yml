@@ -1,0 +1,147 @@
+name: OSM cells
+
+# Builds the per-cell OpenStreetMap charger and amenity files the Worker's
+# import reads (docs/features/import.md) from Geofabrik extracts, and uploads
+# them to the ev-maps-osm R2 bucket. Processing the extracts needs more disk,
+# memory and CPU than a Worker has, so it runs here.
+#
+# Only workflow_dispatch: GitHub's cron is unreliable, so the Worker's
+# scheduled handler starts it when the bucket's manifest is stale.
+on:
+  workflow_dispatch:
+
+# Two runs would upload over each other.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and upload the OSM cells
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # The Geofabrik extracts (paths under https://download.geofabrik.de/,
+      # without -latest.osm.pbf) that overlap the import's REGION in
+      # packages/worker/src/import/openstreetmap.js: 39–60°N, 12–41°E. The
+      # whole Europe extract (~30 GB) doesn't fit a runner's disk, so these
+      # are the countries, or for large ones the sub-regions, that overlap
+      # it. Overlapping extracts are fine: osmium merge deduplicates them.
+      # Keep this list in step with REGION.
+      EXTRACTS: >-
+        europe/albania
+        europe/austria
+        europe/belarus
+        europe/bosnia-herzegovina
+        europe/bulgaria
+        europe/croatia
+        europe/czech-republic
+        europe/denmark
+        europe/estonia
+        europe/finland
+        europe/georgia
+        europe/germany/bayern
+        europe/germany/berlin
+        europe/germany/brandenburg
+        europe/germany/mecklenburg-vorpommern
+        europe/germany/sachsen
+        europe/germany/sachsen-anhalt
+        europe/germany/thueringen
+        europe/greece
+        europe/hungary
+        europe/italy/centro
+        europe/italy/nord-est
+        europe/italy/sud
+        europe/kosovo
+        europe/latvia
+        europe/lithuania
+        europe/macedonia
+        europe/moldova
+        europe/montenegro
+        europe/poland
+        europe/romania
+        europe/serbia
+        europe/slovakia
+        europe/slovenia
+        europe/sweden
+        europe/turkey
+        europe/ukraine
+        russia/central-fed-district
+        russia/northwestern-fed-district
+        russia/south-fed-district
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          bun install --frozen-lockfile
+
+      # One extract at a time, deleting it once filtered, so only the
+      # small filtered files stay on disk. Their data is as old as the
+      # oldest extract, so that's the timestamp the manifest gets.
+      - name: Download and filter the extracts
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p filtered
+          for extract in $EXTRACTS; do
+            name="${extract//\//-}"
+            curl --fail --silent --show-error --location --retry 3 \
+              --output extract.osm.pbf \
+              "https://download.geofabrik.de/$extract-latest.osm.pbf"
+            osmium fileinfo --no-progress \
+              --get header.option.osmosis_replication_timestamp \
+              extract.osm.pbf >> timestamps.txt
+            osmium tags-filter --no-progress --overwrite \
+              --output "filtered/$name.osm.pbf" extract.osm.pbf \
+              nwr/amenity=charging_station,cafe,toilets,restaurant,fast_food \
+              nwr/leisure=playground
+            rm extract.osm.pbf
+          done
+          oldest="$(grep . timestamps.txt | sort | head -n 1)"
+          if [ -z "$oldest" ]; then
+            echo "::error::The extracts have no replication timestamp."
+            exit 1
+          fi
+          echo "OSM_TIMESTAMP=$oldest" >> "$GITHUB_ENV"
+
+      - name: Merge and export them
+        working-directory: ${{ runner.temp }}
+        run: |
+          osmium merge --no-progress --overwrite \
+            --output merged.osm.pbf filtered/*.osm.pbf
+          osmium export --no-progress --overwrite \
+            --format geojsonseq --add-unique-id type_id \
+            --output osm.geojsonseq merged.osm.pbf
+
+      - name: Write the cell files
+        working-directory: packages/worker
+        run: |
+          bun scripts/osm-cells.js --in "$RUNNER_TEMP/osm.geojsonseq" \
+            --out "$RUNNER_TEMP/osm-cells" --timestamp "$OSM_TIMESTAMP"
+
+      # Through R2's S3 API, with a token scoped to the bucket (see
+      # docs/DEPLOYMENT.md). The cells go first and the manifest last, so
+      # the import never sees a new manifest before its cells.
+      - name: Upload them to R2
+        working-directory: ${{ runner.temp }}/osm-cells
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.OSM_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.OSM_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BUCKET: s3://ev-maps-osm
+        run: |
+          endpoint="https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 cp cells "$BUCKET/cells" --recursive --no-progress \
+            --endpoint-url "$endpoint" --content-type application/json
+          aws s3 cp manifest.json "$BUCKET/manifest.json" --no-progress \
+            --endpoint-url "$endpoint" --content-type application/json

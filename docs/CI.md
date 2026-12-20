@@ -46,6 +46,12 @@ components the app's pages use.
 | ------------- | -------------------- | ---------------------------------------------------------- |
 | `refresh.yml` | Mondays at 03:00 UTC | Runs `app.yml` on `main`, which rebuilds the country pages |
 
+`osm-cells.yml` has no schedule (GitHub's cron is unreliable); it runs by
+hand or when the Worker starts it. It builds the OpenStreetMap import's cell
+files from Geofabrik extracts with osmium and
+`packages/worker/scripts/osm-cells.js`, and uploads them to the
+`ev-maps-osm` R2 bucket (see [Deployment](DEPLOYMENT.md)).
+
 `e2e-map-check.yml` runs on every pull request, so it can be a required
 check; when the pull request changes nothing under `packages/` (or the
 check), it passes without running the model. Otherwise it asks an LLM
