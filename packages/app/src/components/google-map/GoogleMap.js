@@ -2136,6 +2136,11 @@ class GoogleMapElement extends HTMLElement {
   // bolt, and says so in its name too.
   showMarkerAvailability(marker) {
     const charger = this.chargersByMarker.get(marker);
+    // showPinAvailability awaits the statuses, and renderMarkers may remove
+    // the pin and its charger while they load.
+    if (!charger) {
+      return;
+    }
     const ids = liveStatusIds(charger);
     const state = isSignedIn() && ids.length > 0 ? unavailability(this.cachedStatuses(ids)) : null;
     const favorite = isFavorite(charger.id);
