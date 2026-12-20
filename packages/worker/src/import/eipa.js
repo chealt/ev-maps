@@ -12,10 +12,13 @@ const SOURCE = "eipa";
 const LICENSE = "EIPA, Urząd Dozoru Technicznego";
 const BASE_URL = "https://eipa.udt.gov.pl/reader/export-data";
 // The static files are a few MB; a stalled download would block the import
-// run. The live file's downloads take longer: two minutes aborted the status
-// refresh while it was still coming, so it gets five.
+// run. The live file's downloads take longer, but the status refresh runs
+// before the scheduled imports (src/jobs.js): each attempt gets two and a half
+// minutes, and a timed-out one is retried once with a fresh request, so a
+// stalled download holds the run up at most five minutes.
 const REQUEST_TIMEOUT_MS = 120 * 1000;
-const LIVE_REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
+const LIVE_REQUEST_TIMEOUT_MS = 150 * 1000;
+const LIVE_ATTEMPTS = 2;
 // Stations: E is electric (G is gas, H hydrogen).
 const ELECTRIC = "E";
 // Which charging point belongs to which pool, for the status refreshes.
@@ -23,24 +26,40 @@ const POINT_POOLS_KEY = "point-pools";
 
 const timeoutOf = (file) => (file === "dynamic" ? LIVE_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
-// A failed download's error carries how long it ran (`durationMs`), so the
-// recorded error shows whether the download was slow or stalled (the live
-// file's still times out at five minutes).
-const downloadEipa = async (env, file) => {
+const attemptsOf = (file) => (file === "dynamic" ? LIVE_ATTEMPTS : 1);
+
+// AbortSignal.timeout aborts with a TimeoutError, during the request or while
+// the body is read.
+const isTimeout = (error) => error?.name === "TimeoutError";
+
+const downloadOnce = async (env, file, timeoutMs) => {
+  const response = await fetch(`${BASE_URL}/${file}/${env.EIPA_TOKEN}`, {
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) {
+    throw new Error(`EIPA ${file}: ${response.status}`);
+  }
+  return response.json();
+};
+
+// Only a timeout is retried: an error status won't change in a moment. A
+// failed download's error carries how long it ran, every attempt included
+// (`durationMs`), so the recorded error shows whether it was slow or stalled.
+const downloadEipa = async (env, file, { timeoutMs = timeoutOf(file) } = {}) => {
   const startedAt = Date.now();
-  try {
-    const response = await fetch(`${BASE_URL}/${file}/${env.EIPA_TOKEN}`, {
-      signal: AbortSignal.timeout(timeoutOf(file)),
-    });
-    if (!response.ok) {
-      throw new Error(`EIPA ${file}: ${response.status}`);
+  const attempts = attemptsOf(file);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadOnce(env, file, timeoutMs);
+    } catch (error) {
+      if (!isTimeout(error) || attempt >= attempts) {
+        if (error && typeof error === "object") {
+          error.durationMs = Date.now() - startedAt;
+        }
+        throw error;
+      }
+      console.warn(`EIPA ${file}: attempt ${attempt} timed out, retrying`);
     }
-    return await response.json();
-  } catch (error) {
-    if (error && typeof error === "object") {
-      error.durationMs = Date.now() - startedAt;
-    }
-    throw error;
   }
 };
 
@@ -185,4 +204,13 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export { POINT_POOLS_KEY, SOURCE, downloadEipa, listJobs, runStep, timeoutOf, toChargers };
+export {
+  POINT_POOLS_KEY,
+  SOURCE,
+  attemptsOf,
+  downloadEipa,
+  listJobs,
+  runStep,
+  timeoutOf,
+  toChargers,
+};

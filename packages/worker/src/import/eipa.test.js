@@ -1,6 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { countEipaStatuses } from "../live-status.js";
-import { timeoutOf, toChargers } from "./eipa.js";
+import { attemptsOf, downloadEipa, timeoutOf, toChargers } from "./eipa.js";
 
 // A pool with two stations: one electric with two points, one suspended.
 const files = {
@@ -112,9 +112,58 @@ describe("toChargers", () => {
 });
 
 describe("timeoutOf", () => {
-  test("gives the live file five minutes, so a slow download isn't aborted", () => {
-    expect(timeoutOf("dynamic")).toBe(5 * 60 * 1000);
+  test("bounds the live file's attempts to five minutes in all", () => {
+    expect(timeoutOf("dynamic") * attemptsOf("dynamic")).toBeLessThanOrEqual(5 * 60 * 1000);
     expect(timeoutOf("pool")).toBe(2 * 60 * 1000);
+    expect(attemptsOf("pool")).toBe(1);
+  });
+});
+
+describe("downloadEipa", () => {
+  const env = { EIPA_TOKEN: "token" };
+  // A response that never comes: only the request's signal ends it.
+  const stalled = (_url, { signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason));
+    });
+  const answered = () => Promise.resolve(Response.json({ data: [1] }));
+
+  afterEach(() => {
+    mock.restore();
+  });
+
+  test("retries a timed-out live download once with a fresh request", async () => {
+    spyOn(console, "warn").mockImplementation(() => {});
+    const fetchSpy = spyOn(globalThis, "fetch")
+      .mockImplementationOnce(stalled)
+      .mockImplementationOnce(answered);
+
+    expect(await downloadEipa(env, "dynamic", { timeoutMs: 10 })).toEqual({ data: [1] });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const [[, first], [, second]] = fetchSpy.mock.calls;
+    expect(second.signal).not.toBe(first.signal);
+  });
+
+  test("gives up after the second timed-out live attempt", async () => {
+    spyOn(console, "warn").mockImplementation(() => {});
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(stalled);
+
+    const error = await downloadEipa(env, "dynamic", { timeoutMs: 10 }).catch((e) => e);
+    expect(error.name).toBe("TimeoutError");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("doesn't retry an error status or a static file's timeout", async () => {
+    const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(new Response("", { status: 503 }))
+    );
+    await expect(downloadEipa(env, "dynamic", { timeoutMs: 10 })).rejects.toThrow("503");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    fetchSpy.mockImplementation(stalled);
+    const error = await downloadEipa(env, "pool", { timeoutMs: 10 }).catch((e) => e);
+    expect(error.name).toBe("TimeoutError");
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });
 
