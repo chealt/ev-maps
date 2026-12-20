@@ -13,7 +13,12 @@ offers to add a passkey (WebAuthn, `@better-auth/passkey`), and "Sign in
 with a passkey" works from then on. Only users with a verified email count
 as signed in for the API (`userIdOf` in `src/auth.js`).
 Users, accounts and sessions are in D1, and the page reads the session from
-`/api/auth/get-session` on every load.
+`/api/auth/get-session` on every load. Better Auth adds a session row per
+sign-in and a sign-in-state row per sign-in attempt, and doesn't delete the
+expired ones: the Worker's `*/15` cron does (`deleteExpiredAuth` in
+`packages/worker/src/auth.js`), so an account signing in again and again
+can't grow the database without bound. Live sessions stay, so nobody is
+signed out.
 
 An account may keep at most 20 passkeys, each named with at most 100
 characters: the registration and rename endpoints are signed in but otherwise

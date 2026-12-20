@@ -8,6 +8,7 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins";
+import { EVERY_15_MINUTES } from "@ev-maps/admin/crons.js";
 import { appleClientSecret, hasAppleCredentials } from "./apple-client-secret.js";
 import { countEvent } from "./admin-area.js";
 
@@ -218,6 +219,35 @@ const userOf = async (request, env) => {
   return user?.emailVerified ? { id: user.id, email: user.email } : null;
 };
 
+// Better Auth stores a session row for every sign-in and a verification row
+// for every sign-in attempt (the emailed link's token, an OAuth flow's
+// state), and it never deletes the expired ones: it filters expired sessions
+// out of its answers, and deletes expired verifications only when one is
+// looked up. So the main database would keep every session any account ever
+// made: signing in again is limited only by AUTH_LIMITER (60 requests a
+// minute), and a passkey sign-in is two of them. The */15 cron deletes what
+// has expired; a live session stays, so nobody is signed out.
+const deleteExpiredAuth = async (db, now = Date.now()) => {
+  if (!db) {
+    return;
+  }
+  // Better Auth stores these dates as ISO strings (its SQLite adapter stores
+  // no Date objects), so a text comparison orders them as times.
+  const expiry = new Date(now).toISOString();
+  await db.batch([
+    db.prepare('DELETE FROM "session" WHERE "expiresAt" < ?').bind(expiry),
+    db.prepare('DELETE FROM "verification" WHERE "expiresAt" < ?').bind(expiry),
+  ]);
+};
+
+const jobs = [
+  {
+    name: "delete expired auth",
+    cron: EVERY_15_MINUTES,
+    run: (env) => deleteExpiredAuth(env.DB),
+  },
+];
+
 // Sign-in (src/auth.js): sending a sign-in email is limited much more than
 // the rest.
 const routes = [
@@ -242,8 +272,10 @@ export {
   MAX_PASSKEYS,
   MAX_PASSKEY_NAME,
   createAuth,
+  deleteExpiredAuth,
   handleAuth,
   isAuthPath,
+  jobs,
   passkeyRefused,
   routes,
   userOf,

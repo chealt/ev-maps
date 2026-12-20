@@ -6,7 +6,15 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
-import { MAX_PASSKEYS, MAX_PASSKEY_NAME, createAuth, handleAuth, passkeyRefused } from "./auth.js";
+import {
+  MAX_PASSKEYS,
+  MAX_PASSKEY_NAME,
+  createAuth,
+  deleteExpiredAuth,
+  handleAuth,
+  jobs,
+  passkeyRefused,
+} from "./auth.js";
 import { testD1 } from "./test-d1.js";
 
 const BASE_URL = "http://localhost:8787";
@@ -229,5 +237,85 @@ describe("notifications Worker binding", () => {
       "https://ev.chealt.com"
     );
     expect(disabled.providers).not.toContain("email");
+  });
+});
+
+// The auth tables Better Auth grows on every sign-in (src/auth.js's
+// deleteExpiredAuth).
+const isoAt = (offsetMs) => new Date(NOW + offsetMs).toISOString();
+
+const authDb = async () => {
+  const db = testD1("../migrations/0002_auth.sql");
+  await db
+    .prepare(
+      'INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, ?, 1, ?, ?)'
+    )
+    .bind("user-1", "Ada", "ada@example.com", isoAt(0), isoAt(0))
+    .run();
+  return db;
+};
+
+const insertRow = (db, table, row) =>
+  db
+    .prepare(
+      table === "session"
+        ? 'INSERT INTO "session" (id, expiresAt, token, createdAt, updatedAt, userId) VALUES (?, ?, ?, ?, ?, ?)'
+        : 'INSERT INTO "verification" (id, identifier, value, expiresAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)'
+    )
+    .bind(...row)
+    .run();
+
+const sessionRow = (id, expiresAt) => [id, expiresAt, `token-${id}`, isoAt(0), isoAt(0), "user-1"];
+const verificationRow = (id, expiresAt) => [
+  id,
+  `auth-state:${id}`,
+  "{}",
+  expiresAt,
+  isoAt(0),
+  isoAt(0),
+];
+
+const idsIn = async (db, table) =>
+  (await db.prepare(`SELECT id FROM "${table}" ORDER BY id`).all()).results.map(({ id }) => id);
+
+describe("deleteExpiredAuth", () => {
+  test("deletes the expired sessions and sign-in state, keeping the live ones", async () => {
+    const db = await authDb();
+    await insertRow(db, "session", sessionRow("expired", isoAt(-60_000)));
+    await insertRow(db, "session", sessionRow("live", isoAt(DAY_MS)));
+    await insertRow(db, "verification", verificationRow("expired", isoAt(-60_000)));
+    await insertRow(db, "verification", verificationRow("live", isoAt(15 * 60_000)));
+
+    await deleteExpiredAuth(db, NOW);
+
+    expect(await idsIn(db, "session")).toEqual(["live"]);
+    expect(await idsIn(db, "verification")).toEqual(["live"]);
+    // The account is kept: its session expired, not it.
+    expect(await db.prepare('SELECT COUNT(*) AS count FROM "user"').first()).toMatchObject({
+      count: 1,
+    });
+  });
+
+  test("deletes a session once it expires, and not before", async () => {
+    const db = await authDb();
+    await insertRow(db, "session", sessionRow("session", isoAt(7 * DAY_MS)));
+
+    await deleteExpiredAuth(db, NOW + 6 * DAY_MS);
+    expect(await idsIn(db, "session")).toEqual(["session"]);
+
+    await deleteExpiredAuth(db, NOW + 8 * DAY_MS);
+    expect(await idsIn(db, "session")).toEqual([]);
+  });
+
+  test("runs from the scheduled job, and does nothing without a database", async () => {
+    expect(jobs).toMatchObject([{ name: "delete expired auth", cron: "*/15 * * * *" }]);
+    const db = await authDb();
+    await insertRow(db, "session", sessionRow("expired", isoAt(-60_000)));
+    await insertRow(db, "session", sessionRow("live", isoAt(DAY_MS)));
+
+    // The beforeEach clock is NOW, so the job's own "now" sees the expired one.
+    await jobs[0].run({ DB: db });
+    expect(await idsIn(db, "session")).toEqual(["live"]);
+    await deleteExpiredAuth(null);
   });
 });
