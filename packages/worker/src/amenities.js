@@ -2,11 +2,23 @@
 // ODbL): a charger has a kind of place when one is within NEARBY_METERS.
 // Stored per charger as a bit per kind.
 
+// `selector` for Overpass; `tag` (key and values) for OSM extracts
+// (scripts/osm-cells.js): keep the two the same.
 const AMENITIES = [
-  { id: "coffee", bit: 1, selector: 'nwr["amenity"="cafe"]' },
-  { id: "toilets", bit: 2, selector: 'nwr["amenity"="toilets"]' },
-  { id: "restaurant", bit: 4, selector: 'nwr["amenity"~"^(restaurant|fast_food)$"]' },
-  { id: "playground", bit: 8, selector: 'nwr["leisure"="playground"]' },
+  { id: "coffee", bit: 1, selector: 'nwr["amenity"="cafe"]', tag: ["amenity", ["cafe"]] },
+  { id: "toilets", bit: 2, selector: 'nwr["amenity"="toilets"]', tag: ["amenity", ["toilets"]] },
+  {
+    id: "restaurant",
+    bit: 4,
+    selector: 'nwr["amenity"~"^(restaurant|fast_food)$"]',
+    tag: ["amenity", ["restaurant", "fast_food"]],
+  },
+  {
+    id: "playground",
+    bit: 8,
+    selector: 'nwr["leisure"="playground"]',
+    tag: ["leisure", ["playground"]],
+  },
 ];
 const NEARBY_METERS = 150;
 const METERS_PER_DEGREE = 111320;
@@ -89,4 +101,12 @@ const amenityMasks = (chargers, places, originLat) => {
   });
 };
 
-export { AMENITIES, NEARBY_METERS, amenitiesQuery, amenityIds, amenityMasks, parsePlaces };
+export {
+  AMENITIES,
+  NEARBY_METERS,
+  amenitiesQuery,
+  amenityIds,
+  amenityMasks,
+  parsePlaces,
+  withMargin,
+};

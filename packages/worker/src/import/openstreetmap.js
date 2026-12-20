@@ -162,4 +162,15 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export { cellKey, dataTime, fetchOverpass, listJobs, MANIFEST_KEY, readJson, runStep, SOURCE };
+export {
+  cellKey,
+  dataTime,
+  fetchOverpass,
+  LICENSE,
+  listJobs,
+  MANIFEST_KEY,
+  readJson,
+  REGION,
+  runStep,
+  SOURCE,
+};
