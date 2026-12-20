@@ -14,3 +14,7 @@ with a passkey" works from then on. Only users with a verified email count
 as signed in for the API (`userIdOf` in `src/auth.js`).
 Users, accounts and sessions are in D1, and the page reads the session from
 `/api/auth/get-session` on every load.
+
+An account may keep at most 20 passkeys, each named with at most 100
+characters: the registration and rename endpoints are signed in but otherwise
+uncapped, and each passkey is a row in D1, so the Worker refuses more.

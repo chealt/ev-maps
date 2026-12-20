@@ -21,6 +21,13 @@ const APPLE_ORIGIN = "https://appleid.apple.com";
 // Instances are recreated daily, which also signs a new Apple client secret.
 const INSTANCE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SIGN_IN_LINK_SECONDS = 15 * 60;
+// A passkey's name, and how many an account may keep: the registration and
+// rename endpoints are signed in but otherwise uncapped, and each passkey is
+// a row in D1 (migrations/0007_passkeys.sql).
+const MAX_PASSKEY_NAME = 100;
+const MAX_PASSKEYS = 20;
+const PASSKEY_REGISTRATION_PATH = `${AUTH_PATH}/passkey/verify-registration`;
+const PASSKEY_UPDATE_PATH = `${AUTH_PATH}/passkey/update-passkey`;
 
 // Only providers with credentials are offered; see docs/DEPLOYMENT.md. A
 // user who signs in with another provider later, with the same verified
@@ -148,11 +155,58 @@ const providersResponse = (providers) =>
     },
   });
 
+const errorResponse = (status, error, extra = {}) =>
+  new Response(JSON.stringify({ error, ...extra }), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+// Better Auth takes the passkey's name as it comes (verify-registration and
+// update-passkey) and lets an account add any number of passkeys; both
+// endpoints are only signed in. Without a limit, a signed-in client could
+// keep adding rows with a name of almost any size to the main database.
+// `auth` is the request's Better Auth instance.
+const passkeyRefused = async (request, env, auth) => {
+  const pathname = new URL(request.url).pathname;
+  const registering = pathname === PASSKEY_REGISTRATION_PATH;
+  if ((!registering && pathname !== PASSKEY_UPDATE_PATH) || request.method !== "POST") {
+    return null;
+  }
+  let body;
+  try {
+    body = JSON.parse(await request.clone().text());
+  } catch {
+    // Not JSON: Better Auth's body parser answers it.
+    return null;
+  }
+  if (
+    body?.name !== undefined &&
+    (typeof body.name !== "string" || body.name.trim().length > MAX_PASSKEY_NAME)
+  ) {
+    return errorResponse(400, `A passkey name must be at most ${MAX_PASSKEY_NAME} characters`);
+  }
+  if (!registering || !env.DB) {
+    return null;
+  }
+  const session = await auth.api.getSession({ headers: request.headers }).catch(() => null);
+  const userId = session?.user?.id;
+  if (!userId) {
+    return null;
+  }
+  const row = await env.DB.prepare('SELECT COUNT(*) AS count FROM "passkey" WHERE "userId" = ?')
+    .bind(userId)
+    .first();
+  return (row?.count ?? 0) >= MAX_PASSKEYS
+    ? errorResponse(409, `At most ${MAX_PASSKEYS} passkeys per account`, { limit: MAX_PASSKEYS })
+    : null;
+};
+
 const handleAuth = async (request, env) => {
   const { auth, providers } = await authFor(env, request);
-  return new URL(request.url).pathname === PROVIDERS_PATH
-    ? providersResponse(providers)
-    : auth.handler(request);
+  if (new URL(request.url).pathname === PROVIDERS_PATH) {
+    return providersResponse(providers);
+  }
+  return (await passkeyRefused(request, env, auth)) ?? auth.handler(request);
 };
 
 // The signed-in user, { id, email }, or null: only users with a verified
@@ -184,4 +238,13 @@ const routes = [
   },
 ];
 
-export { createAuth, handleAuth, isAuthPath, routes, userOf };
+export {
+  MAX_PASSKEYS,
+  MAX_PASSKEY_NAME,
+  createAuth,
+  handleAuth,
+  isAuthPath,
+  passkeyRefused,
+  routes,
+  userOf,
+};
