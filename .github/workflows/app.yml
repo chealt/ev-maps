@@ -6,6 +6,11 @@ name: App
 # app or the Worker depends on changed (e.g. docs-only changes), the checks
 # skip their steps and pass in seconds, and nothing is deployed.
 #
+# On a pull request that changed nothing but the Worker packages, the app's own
+# checks and build skip their steps too: the app isn't built or checked from
+# the Worker's code, so it's the same app as its base. Main still builds it, to
+# deploy the two together, and so does a pull request with the `deploy` label.
+#
 # Runs started by hand or by refresh.yml (workflow_dispatch) check, build and
 # deploy everything; on main, that rebuilds the country pages from the latest
 # chargers and deploys them to production.
@@ -36,6 +41,11 @@ jobs:
     outputs:
       app: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.app == 'true' }}
       yaml: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.yaml == 'true' }}
+      # What the app's checks and build read: `app` without the Worker
+      # packages, which a pull request changing nothing else skips. Main, and
+      # a pull request with the `deploy` label, still build the app: it's
+      # deployed with the Worker.
+      build: ${{ (github.event_name == 'workflow_dispatch' || steps.filter.outputs.app == 'true') && (github.event_name != 'pull_request' || steps.filter.outputs.build == 'true' || contains(github.event.pull_request.labels.*.name, 'deploy')) }}
     steps:
       - uses: actions/checkout@v7
         if: github.event_name != 'workflow_dispatch'
@@ -57,8 +67,25 @@ jobs:
               # The shared test fixtures (captureUi, the fakes): a change
               # runs every spec (e2e-domains.json's `everything`).
               - "packages/e2e/**"
+              # Deployed with the app, but not built or checked with it
+              # (`build` below), so a pull request changing only these (or
+              # docs) doesn't run the app's checks and build.
               - "packages/worker/**"
               - "packages/notifications-worker/**"
+              - "packages/dev-config/**"
+              - "packages/biome-plugin-css-units/**"
+              - "package.json"
+              - "bun.lock"
+              - ".gitignore"
+              - ".github/workflows/app.yml"
+            # What the app's checks and build read: `app` without the Worker
+            # packages (scripts/ci-paths.test.js checks the two).
+            build:
+              - "packages/app/**"
+              - "packages/admin/**"
+              - "packages/tiles/**"
+              - "packages/ui/**"
+              - "packages/e2e/**"
               - "packages/dev-config/**"
               - "packages/biome-plugin-css-units/**"
               - "package.json"
@@ -78,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       # Each check runs when what it checks changed: the `changes` job's
-      # output named by its `changes` (`app` when it has none).
+      # output named by its `changes` (`build` when it has none).
       matrix:
         include:
           - name: Lint JavaScript
@@ -118,10 +145,13 @@ jobs:
             package: e2e
             script: test
           # The root's script (packages/.. is the repository), run with the
-          # app's checks.
+          # app's checks. It reads the whole repository's Markdown, the docs
+          # included, so it runs when anything `app` covers changed, the
+          # Worker's too: `build` would miss a Worker change's docs.
           - name: Lint Markdown
             package: ..
             script: lint:md
+            changes: app
           # yamllint (packages/dev-config/.yamllint.yml) for every YAML file,
           # the workflows included; oxfmt leaves YAML to it.
           - name: Lint YAML
@@ -138,20 +168,20 @@ jobs:
           exit 1
 
       - name: Nothing to check
-        if: needs.changes.outputs[matrix.changes || 'app'] != 'true'
+        if: needs.changes.outputs[matrix.changes || 'build'] != 'true'
         working-directory: .
         run: echo "No ${{ matrix.changes || 'app' }} changes; skipping." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v7
-        if: needs.changes.outputs[matrix.changes || 'app'] == 'true'
+        if: needs.changes.outputs[matrix.changes || 'build'] == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs[matrix.changes || 'app'] == 'true'
+        if: needs.changes.outputs[matrix.changes || 'build'] == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs[matrix.changes || 'app'] == 'true'
+        if: needs.changes.outputs[matrix.changes || 'build'] == 'true'
         run: bun install --frozen-lockfile
 
       # yamllint is Python's, not a package of the workspace.
@@ -160,7 +190,7 @@ jobs:
         run: pipx install yamllint
 
       - name: ${{ matrix.name }}
-        if: needs.changes.outputs[matrix.changes || 'app'] == 'true'
+        if: needs.changes.outputs[matrix.changes || 'build'] == 'true'
         working-directory: packages/${{ matrix.package }}
         run: bun run ${{ matrix.script }}
 
@@ -179,27 +209,27 @@ jobs:
           exit 1
 
       - name: Nothing to check
-        if: needs.changes.outputs.app != 'true'
+        if: needs.changes.outputs.build != 'true'
         working-directory: .
-        run: echo "No app changes; skipping." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "No app changes to build; skipping." >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@v7
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.build == 'true'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.build == 'true'
         with:
           bun-version-file: package.json
 
       - name: Install dependencies
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.build == 'true'
         run: bun install --frozen-lockfile
 
       # The site builds without these, but then has no map, a demo map style
       # or no sign-in. Pull requests from forks are exempt because
       # GitHub doesn't give them secrets or variables.
       - name: Check required secrets and variables
-        if: ${{ needs.changes.outputs.app == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ needs.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
           VITE_GOOGLE_MAPS_MAP_ID: ${{ vars.VITE_GOOGLE_MAPS_MAP_ID }}
@@ -225,12 +255,12 @@ jobs:
       # The export runs on Node: Wrangler's remote bindings don't work under
       # Bun. The version comes from engines.node in the root package.json.
       - uses: actions/setup-node@v7
-        if: ${{ needs.changes.outputs.app == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ needs.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         with:
           node-version-file: package.json
 
       - name: Export chargers for the country pages
-        if: ${{ needs.changes.outputs.app == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        if: ${{ needs.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         working-directory: packages/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -238,14 +268,14 @@ jobs:
         run: bun run export -- --remote --out ../app/data/chargers
 
       - name: Build
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.build == 'true'
         run: bun run build
         env:
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
           VITE_GOOGLE_MAPS_MAP_ID: ${{ vars.VITE_GOOGLE_MAPS_MAP_ID }}
 
       - uses: actions/upload-artifact@v7
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.build == 'true'
         with:
           name: ev-maps-dist
           path: packages/app/dist
