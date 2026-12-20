@@ -26,16 +26,25 @@ import { listAdminSuggestions } from "./charger-suggestions.js";
 
 const LOCALES = ["en", "pl", "hu", "es", "de", "fr", "sk", "cs", "nb", "sv", "pt", "it", "da"];
 
-// The events the pages may send, and how their dimension looks.
+// The events the pages may send, and how their dimension looks. The pages'
+// counts go to POST /api/usage, which anyone can call, and usage_daily keeps
+// a row per day, event and dimension for 400 days: each pattern must bound
+// the values, not just their shape, or anyone could add rows without bound by
+// sending a new one (an error report's map had the same problem, #579).
 const PAGE_EVENTS = {
   page_view: /^(en|pl|hu|es|de|fr|sk|cs|nb|sv|pt|it|da):(home|country|legal)$/,
   // Which page: the site's own (not the admin area), e.g. /hu/hu/.
   page_path: /^\/(en|pl|hu|es|de|fr|sk|cs|nb|sv|pt|it|da)\/([a-z]{2}\/|privacy\/|terms\/)?$/,
-  charger_opened: /^[a-z]{2,10}$/,
-  filter_used: /^[a-z-]{2,20}$/,
+  // The charger's source, as the map tracks it (packages/app's GoogleMap.js:
+  // charger.source); the sources are src/import's and the community's.
+  charger_opened: /^(ocm|osm|eipa|irve|community)$/,
+  // The kind of filter the map turned on (GoogleMap.js's *-filter buttons,
+  // and the operator checkboxes), or "other".
+  filter_used: /^(power|connector|operator|price|availability|favorites|nearby|other)$/,
   locate_me: /^$/,
   list_opened: /^$/,
-  sign_in_started: /^[a-z]{2,12}$/,
+  // How the sign-in started (UserMenu.js): a provider or a method.
+  sign_in_started: /^(google|github|microsoft|apple|passkey|email)$/,
   // The device's own settings on a page view, e.g. "theme:dark" (#373).
   preference: /^(theme:(system|light|dark)|animations:(on|off|reduced))$/,
 };
