@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { adminReportsResponse, reportsResponse, validReport } from "./charger-reports.js";
+import {
+  MAX_OPEN_REPORTS,
+  adminReportsResponse,
+  deleteOldReports,
+  reportsResponse,
+  validReport,
+} from "./charger-reports.js";
 import { chargersInBounds, toClientCharger, upsertChargers } from "./db.js";
 import { testD1 } from "./test-d1.js";
 
@@ -162,6 +168,58 @@ describe("charger reports flow", () => {
       "pending",
       "approved",
     ]);
+  });
+
+  // Photos are stored in D1 and only admins end a report's review: a cap on
+  // the ones waiting, and a retention for the reviewed ones, bound what an
+  // account can add.
+  test("caps an account's reports awaiting review", async () => {
+    const db = await createDb();
+    const env = { DB: db, ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const onlyAvailability = { ...REPORT, price: undefined, receiptPhotos: undefined };
+
+    for (let index = 0; index < MAX_OPEN_REPORTS; index++) {
+      expect((await submit(env, onlyAvailability)).status).toBe(201);
+    }
+    const refused = await submit(env, onlyAvailability);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: `At most ${MAX_OPEN_REPORTS} reports awaiting review`,
+      limit: MAX_OPEN_REPORTS,
+    });
+
+    // Another account's reports aren't counted.
+    expect((await submit(env, onlyAvailability, "user-2")).status).toBe(201);
+    // A reviewed report frees the slot.
+    await admin(env, "/api/admin/charger-reports/1/approve", "POST");
+    expect((await submit(env, onlyAvailability)).status).toBe(201);
+  });
+
+  test("drops reviewed reports and their photos after 30 days, keeping pending ones", async () => {
+    const db = await createDb();
+    const env = { DB: db, ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const onlyAvailability = { ...REPORT, price: undefined, receiptPhotos: undefined };
+
+    await submit(env, onlyAvailability);
+    await submit(env, onlyAvailability);
+    await submit(env, onlyAvailability);
+    await admin(env, "/api/admin/charger-reports/1/approve", "POST");
+    await admin(env, "/api/admin/charger-reports/2/reject", "POST");
+    const old = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    db.sqlite.prepare("UPDATE charger_reports SET reviewed_at = ? WHERE id = 1").run(old);
+
+    await deleteOldReports(db);
+
+    const ids = db.sqlite
+      .prepare("SELECT id FROM charger_reports ORDER BY id")
+      .all()
+      .map(({ id }) => id);
+    // The old reviewed one is gone, with its photo; the recent reviewed and
+    // the pending ones stay.
+    expect(ids).toEqual([2, 3]);
+    expect(
+      db.sqlite.prepare("SELECT COUNT(*) AS count FROM charger_report_photos").get().count
+    ).toBe(2);
   });
 
   test("shows a report's photos only to its author and admins, and needs a known charger", async () => {

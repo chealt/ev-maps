@@ -19,6 +19,7 @@
 // - POST /api/admin/charger-suggestions/{id}/reject: rejects (admin)
 
 import { Buffer } from "node:buffer";
+import { EVERY_15_MINUTES } from "@ev-maps/admin/crons.js";
 import { isAdmin } from "./admin-area.js";
 import { cleanPrice, isAvailability, isDeviceLocation, isPrice } from "./charger-proof.js";
 import { setCommunityValues } from "./charger-reports.js";
@@ -34,6 +35,12 @@ const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const MAX_PHOTOS = 5;
 const MAX_RECEIPT_PHOTOS = 2;
 const MAX_CONNECTORS = 20;
+// Photos are the largest rows this table holds, and only admins review them:
+// a user may keep this many suggestions waiting for review (each up to 12 MB
+// of photos), and a reviewed one goes after this long, so an account can't
+// fill D1 without bound.
+const MAX_OPEN_SUGGESTIONS = 5;
+const REVIEWED_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const PHOTO_PATTERN = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
 const CONNECTOR_TYPES = [
   "ccs2",
@@ -192,6 +199,20 @@ const submitSuggestion = async (request, env, userId, user) => {
   }
   if (!validSuggestion(payload)) {
     return json({ error: "Invalid suggestion" }, 400);
+  }
+  const { count } = await env.DB.prepare(
+    "SELECT COUNT(*) AS count FROM charger_suggestions WHERE user_id = ? AND status = 'pending'"
+  )
+    .bind(userId)
+    .first();
+  if (count >= MAX_OPEN_SUGGESTIONS) {
+    return json(
+      {
+        error: `At most ${MAX_OPEN_SUGGESTIONS} suggestions awaiting review`,
+        limit: MAX_OPEN_SUGGESTIONS,
+      },
+      409
+    );
   }
   const connectors = payload.connectors.map(({ type, powerKw, quantity }) => ({
     type,
@@ -363,6 +384,24 @@ const reviewSuggestion = async (db, id, action) => {
   return json({ id, status: nextStatus });
 };
 
+// Drops reviewed suggestions (with their photos) older than the retention: an
+// approved one's charger is already in `chargers`, and a rejected one is no
+// longer proof. Pending suggestions stay, for the admins.
+const deleteOldSuggestions = async (db, now = Date.now()) => {
+  await db
+    .prepare("DELETE FROM charger_suggestions WHERE status != 'pending' AND reviewed_at < ?")
+    .bind(now - REVIEWED_KEEP_MS)
+    .run();
+};
+
+const jobs = [
+  {
+    name: "delete old charger suggestions",
+    cron: EVERY_15_MINUTES,
+    run: (env) => deleteOldSuggestions(env.DB),
+  },
+];
+
 const suggestionsResponse = async (request, env, userId, user, url = new URL(request.url)) => {
   const photoMatch = url.pathname.match(SUGGESTION_PHOTO_PATH);
   if (photoMatch) {
@@ -415,8 +454,11 @@ const routes = [
 
 export {
   ADMIN_SUGGESTIONS_PATH,
+  MAX_OPEN_SUGGESTIONS,
   SUGGESTIONS_PATH,
   adminSuggestionsResponse,
+  deleteOldSuggestions,
+  jobs,
   listAdminSuggestions,
   routes,
   suggestionsResponse,
