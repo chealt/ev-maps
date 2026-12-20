@@ -112,6 +112,10 @@ bunx wrangler secret put OPEN_EXCHANGE_RATES_APP_ID
 # Optional: record sponsorships (see docs/features/support.md)
 bunx wrangler secret put GITHUB_SPONSORS_WEBHOOK_SECRET
 bunx wrangler secret put KOFI_VERIFICATION_TOKEN
+# Optional: starts the OSM cells workflow when the OSM bucket's manifest is
+# over a week old (docs/features/import.md). A fine-grained GitHub token for
+# chealt/ev-maps only, with the Actions: Read and write permission.
+bunx wrangler secret put OSM_WORKFLOW_TOKEN
 # Optional: Sign in with Microsoft (see Microsoft below)
 bunx wrangler secret put MICROSOFT_CLIENT_SECRET
 # Optional: Sign in with Apple (see Apple below)
