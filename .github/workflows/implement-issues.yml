@@ -107,7 +107,7 @@ jobs:
           If it fits, implement it following AGENTS.md, CONTRIBUTING.md and the docs: run the lint, the format check and the tests of what you changed. Don't commit, push or open a pull request: this workflow does that with your changes. If its direction is unclear, make the simplest reasonable choice and say so.
 
           Your final message becomes the pull request's description, so write it in Markdown for its reviewer: what you changed and why, as bullets, what you tested, and anything the reviewer must check or decide. If you split the issue, list the sub-issues."
-          node_modules/.bin/chealt-harness --approve \
+          bun run harness --approve \
             --store "$RUNNER_TEMP/harness" --model "radius/$MODEL" \
             --output "$RUNNER_TEMP/pi-report.md" "$PROMPT"
 

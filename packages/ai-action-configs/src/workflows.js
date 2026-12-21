@@ -35,12 +35,14 @@ const INPUT_PATH = "${{ runner.temp }}/ai-input.txt";
 const PROVIDER = "radius";
 const API_KEY = "RADIUS_API_KEY";
 // The chealt harness (#652, github.com/chealt/pi): pi on a durable session
-// store, a root devDependency, so bun.lock pins it and the pi it runs. An
+// store, a root devDependency, so bun.lock pins it and the pi it runs. The
+// root package.json's harness script runs it: bun run finds its bin in
+// node_modules, and unlike bunx never downloads one. An
 // unpinned install would run whatever the registry has next with the jobs'
 // write tokens and secrets, as a mutable action tag would. The session is
 // kept for the run only, and pushed to the cloud sync server only when the
 // CHEALT_SYNC_TOKEN secret (or the CHEALT_SYNC_URL variable) is set.
-const HARNESS = "node_modules/.bin/chealt-harness";
+const HARNESS = "bun run harness";
 const HARNESS_STORE = '"$RUNNER_TEMP/harness"';
 const REPORT_FILE = '"$RUNNER_TEMP/pi-report.md"';
 const SYNC_ENV = `

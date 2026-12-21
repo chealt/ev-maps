@@ -20,7 +20,8 @@
     "format": "oxfmt -c packages/dev-config/.oxfmtrc.json .",
     "format:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check .",
     "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
-    "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\""
+    "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\"",
+    "harness": "chealt-harness"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.5.3",

@@ -96,7 +96,7 @@ jobs:
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
           CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
-          node_modules/.bin/chealt-harness
+          bun run harness
           --store "$RUNNER_TEMP/harness"
           --model "radius/claude-opus-5-5"
           --tools read,grep,find,ls

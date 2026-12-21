@@ -65,7 +65,7 @@ jobs:
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
           CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
-          node_modules/.bin/chealt-harness
+          bun run harness
           --store "$RUNNER_TEMP/harness" --model "radius/deepseek-v4.1-flash" --thinking low --output "$RUNNER_TEMP/pi-report.md"
           "$PROMPT"$'\n\n'"$INPUT_INSTRUCTION"$'\n\n'"$FIX_INSTRUCTION"
 
