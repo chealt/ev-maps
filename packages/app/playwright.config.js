@@ -11,10 +11,10 @@ export default defineConfig({
   // The @ui tests' screenshots compared with main's (captureUi, #309): the
   // baselines of the main commit CI tests on (scripts/visual-baseline.js).
   snapshotPathTemplate: `${import.meta.dirname}/visual-baseline/{arg}{ext}`,
-  // Loads each @performance test's page once before the tests: Vite compiles
-  // a page's server code on its first request, which on a CI runner takes
-  // seconds, and whichever test got there first measured the compiling
-  // (packages/e2e/global-setup.js).
+  // Loads every page before the tests, until each answers without waiting
+  // for the server: Vite compiles a page's server code on its first request,
+  // which on a CI runner takes seconds, and whichever test got there first
+  // measured the compiling (packages/e2e/global-setup.js).
   globalSetup: "../e2e/global-setup.js",
   expect: {
     toHaveScreenshot: {
