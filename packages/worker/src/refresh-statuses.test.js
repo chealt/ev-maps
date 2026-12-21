@@ -71,24 +71,26 @@ describe("refreshStatuses", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(env.DB.batches).toHaveLength(0);
     expect(console.error).toHaveBeenCalledWith(
-      "Statuses: eipa failed:",
+      expect.stringMatching(/^Statuses: eipa failed after \d+\.\ds:$/),
       "Network connection lost."
     );
   });
 
-  test("doesn't retry a timeout or an error status", async () => {
+  // downloadEipa retries a timeout once itself (see eipa.js), so the
+  // refresh doesn't add another try; an error status isn't retried at all.
+  test("doesn't add a retry to a timeout, nor retry an error status", async () => {
     quietly();
     const fetchSpy = spyOn(globalThis, "fetch").mockImplementation(timedOut);
     const env = { EIPA_TOKEN: "token", DB: fakeDb() };
 
     await refreshStatuses(env, FIVE_PAST);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
 
     fetchSpy.mockImplementation(() => Promise.resolve(new Response("", { status: 503 })));
     await refreshStatuses(env, FIVE_PAST);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
     expect(env.DB.batches).toHaveLength(0);
   });
 });
