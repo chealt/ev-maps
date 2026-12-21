@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   MAX_OPEN_FLAGS,
   adminFlagsResponse,
@@ -11,6 +11,12 @@ import { testD1 } from "./test-d1.js";
 
 const PHOTO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const NOW = Date.UTC(2026, 10, 1);
+
+// Flags are submitted, reviewed and aged out at the same time: the clock is
+// fixed, not whatever the machine's is.
+beforeEach(() => setSystemTime(new Date(NOW)));
+afterEach(() => setSystemTime());
 
 const charger = (sourceId, name, lat) => ({
   source: "ocm",
@@ -195,7 +201,7 @@ describe("unavailability flags", () => {
     await admin(env, "/api/admin/charger-unavailability/ocm%3A2/dismiss", "POST");
     // Closing it lets the same person flag the charger again.
     await flag(env, { chargerId: "ocm:2", photo: PHOTO });
-    const old = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    const old = NOW - 31 * 24 * 60 * 60 * 1000;
     env.DB.sqlite
       .prepare("UPDATE charger_unavailability SET reviewed_at = ? WHERE charger_id = 'ocm:1'")
       .run(old);
