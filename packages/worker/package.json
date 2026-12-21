@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@ev-maps/dev-config": "workspace:*",
-    "wrangler": "4.171.0"
+    "wrangler": "4.173.1"
   },
   "engines": {
     "bun": ">=1.4.4",

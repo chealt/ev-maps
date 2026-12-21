@@ -19,7 +19,7 @@
     "icons": "bun scripts/generate-icons.js"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.10",
+    "@astrojs/cloudflare": "14.4.11",
     "@ev-maps/admin": "workspace:*",
     "@ev-maps/tiles": "workspace:*",
     "@ev-maps/ui": "workspace:*",
