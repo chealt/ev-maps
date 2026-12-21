@@ -108,7 +108,7 @@ accessibility and performance reports (in the admin area), with their
 totals, so it waits for `Test report` too. To preview the notes:
 `bun scripts/release-notes.js <previous tag>`.
 
-The Playwright tests run in 5 shards in parallel (`Test shard 1/5` …), each
+The Playwright tests run in 7 shards in parallel (`Test shard 1/7` …), each
 saving a blob report. The `Test` job, the required check, passes only if
 every shard did. The `Test report` job merges the reports
 (`playwright merge-reports`) into one HTML report, publishes it, and, on a
@@ -116,9 +116,13 @@ pull request, sets up the visual review. It runs next to `Deploy`, not
 before it: assembling and uploading the videos and screenshots takes about
 half a minute, and nothing the check or the deploy decides depends on it. A
 run whose test report fails still creates no release. The config's
-`fullyParallel` splits the shards by test, not by file, so each shard gets
-about as many. To change the number of shards, edit the matrix in `app.yml`.
-Locally: `bunx playwright test --shard=1/5`.
+`fullyParallel` splits the shards by test, not by file, but Playwright hands
+each shard a contiguous run of them, so a shard's time depends on which
+specs it got: in run `50771559586` the five shards took 1m25 to 2m2, and
+every run waited for the last. With seven, the slowest shard's tests are
+203s instead of 295s, about 25s off a full run; more shards give little
+more for another runner each. To change the number of shards, edit the
+matrix in `app.yml`. Locally: `bunx playwright test --shard=1/7`.
 
 Each shard caches Playwright's Chromium per Playwright version, so most
 runs skip downloading it and only install its system libraries.
