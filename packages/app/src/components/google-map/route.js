@@ -65,4 +65,11 @@ const fetchChargersAlongRoute = (path, corridorKm = CORRIDOR_KM) =>
     }),
   });
 
-export { CORRIDOR_KM, CORRIDOR_OPTIONS_KM, fetchChargersAlongRoute, pathBounds, toLatLng };
+export {
+  CORRIDOR_KM,
+  CORRIDOR_OPTIONS_KM,
+  fetchChargersAlongRoute,
+  pathBounds,
+  thinPath,
+  toLatLng,
+};

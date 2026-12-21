@@ -48,6 +48,9 @@ test.describe("saved places", () => {
       await expect(gymPin).toBeVisible();
 
       await menu.getByRole("link", { name: "My saved places" }).click();
+      // Replacing, re-iconing and removing a place, and the account's list,
+      // are unit tested (route-history.test.js); this checks the page and the
+      // pins follow them.
       await expect(page).toHaveURL("/en/places/");
       await expect(page.getByRole("heading", { level: 1, name: "My saved places" })).toBeVisible();
       await expect(page.getByRole("status")).toHaveText("2 saved places");
@@ -59,11 +62,6 @@ test.describe("saved places", () => {
       await gym.getByRole("button", { name: "Save" }).click();
       await expect(page.getByRole("status")).toHaveText("Pool saved");
       await expect(page.getByRole("article", { name: "Pool" })).toBeVisible();
-      expect(saves.at(-1).savedPlaces.places[0]).toEqual({
-        ...savedPlaces.places[0],
-        name: "Pool",
-        icon: "heart",
-      });
 
       await page
         .getByRole("article", { name: "Home" })
@@ -71,7 +69,6 @@ test.describe("saved places", () => {
         .click();
       await expect(page.getByRole("status")).toHaveText("Home removed");
       await expect(page.getByRole("article")).toHaveCount(1);
-      expect(saves.at(-1).savedPlaces.places.map(({ name }) => name)).toEqual(["Pool"]);
 
       // Back on the map, as they are now.
       await page.getByRole("link", { name: "Back to the map" }).click();
@@ -87,7 +84,7 @@ test.describe("saved places", () => {
       await fakeGoogleMaps(page);
       await fakeAuthApi(page, { signedIn: true });
       await fakeChargersApi(page);
-      const saves = await fakeSettingsApi(page, { savedPlaces });
+      await fakeSettingsApi(page, { savedPlaces });
       await page.goto("/");
       await expect(page.getByRole("status")).toHaveText("2 EV chargers found");
 
@@ -117,7 +114,6 @@ test.describe("saved places", () => {
       await menu.getByRole("menuitem", { name: "Remove" }).click();
       await expect(page.getByRole("status")).toHaveText("Gym removed");
       await expect(gymPin).toBeHidden();
-      expect(saves.at(-1).savedPlaces.places.map(({ name }) => name)).toEqual(["Home"]);
     }
   );
 

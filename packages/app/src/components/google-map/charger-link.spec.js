@@ -4,7 +4,8 @@ import { fakeChargersApi } from "@ev-maps/e2e/fixtures/chargers-api.js";
 import { fakeGoogleMaps } from "@ev-maps/e2e/fixtures/google.js";
 
 // A charger's link (#590), as the admin's charger page builds it: the map
-// opens on the charger, with its details.
+// opens on the charger, with its details. The query's cases are unit tested
+// (charger-url.test.js); this checks the map reads it.
 const linked = {
   id: "ocm:590",
   source: "ocm",

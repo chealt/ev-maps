@@ -414,25 +414,10 @@ test.describe("routes", () => {
       "1 of 2 EV chargers along the route match the filters"
     );
     await expect.poll(() => saves.length).toBeGreaterThanOrEqual(1);
-    expect(saves.at(-1).routeHistory.routes).toHaveLength(1);
-    expect(saves.at(-1).routeHistory.routes[0]).toMatchObject({
-      origin: { label: "Budapest, Hungary", placeId: "budapest" },
-      destination: { label: "Vienna, Austria", placeId: "vienna" },
-      filters: { connectorTypes: ["ccs"] },
-    });
-
-    // Clearing the route and planning another leaves the history at both,
-    // the latest first.
-    await page.getByRole("button", { name: "Clear route" }).click();
-    await page.getByRole("button", { name: "Route", exact: true }).click();
-    await choosePlace(dialog, "From", "Buda", "Budapest, Hungary");
-    await choosePlace(dialog, "To", "Vie", "Vienna, Austria");
-    await dialog.getByRole("button", { name: "Show route" }).click();
-    await expect(page.getByRole("status")).toHaveText(
-      "1 of 2 EV chargers along the route match the filters"
-    );
-    // The same route planned again moves up, with the filters of this time.
-    expect(saves.at(-1).routeHistory.routes).toHaveLength(1);
+    // The history's list rules (the same route once at the top, with the
+    // filters of this time, and the last ten) are unit tested
+    // (route-history.test.js); this checks the planner saves and lists a
+    // planned route.
 
     // After clearing, the history plans it again with its filters.
     await page.getByRole("button", { name: "Clear route" }).click();
@@ -500,11 +485,10 @@ test.describe("routes", () => {
     await page.getByRole("button", { name: "Route", exact: true }).click();
     await dialog.getByRole("button", { name: "Share route" }).click();
     const url = await page.evaluate(() => navigator.clipboard.readText());
-    expect(url).toContain("from=Budapest");
-    expect(url).toContain("to=Vienna");
-    expect(url).toContain("corridorKm=5");
+    // What the link holds (both ends, the corridor) is unit tested
+    // (route-url.test.js); this checks the button copies it and it plans the
+    // same route.
 
-    // Opening the shared link plans the same route.
     await page.goto(url);
     await expect(page.getByRole("status")).toHaveText("2 EV chargers along the route");
     expect(routeRequests.at(-1).corridorKm).toBe(5);
