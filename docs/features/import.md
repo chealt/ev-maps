@@ -9,12 +9,17 @@ and OpenStreetMap one 1°×1° cell of Eastern Europe per job.
 Each area is refreshed weekly; chargers a source no longer lists are
 removed. Every charger keeps its source and license.
 
-OpenStreetMap cells come from the `OSM` R2 bucket: a `manifest.json` with
-the OSM data's `timestamp`, and one `cells/<south>,<west>.json` per cell
-whose `chargers` are Overpass-like elements. A missing manifest or cell
-file is an import error, so the cell keeps its chargers; a cell whose data
-is older than its last import is skipped. While the bucket isn't bound,
-the cells come from Overpass.
+OpenStreetMap cells come from the `OSM` R2 bucket, which the OSM cells
+workflow (`.github/workflows/osm-cells.yml`) rebuilds weekly on a GitHub
+runner: it downloads the Geofabrik country extracts that cover the region,
+filters them with `osmium` to chargers and the
+[nearby places](nearby-places.md)' kinds, and `scripts/osm-cells.js` splits
+them into a `manifest.json` (the OSM data's `timestamp`, the cells and their
+counts) and one `cells/<south>,<west>.json` per cell, with its `chargers`
+(OSM JSON elements: `type`, `id`, `tags`, and a location or center) and
+`places`. A missing manifest or cell file is an import error, so the cell
+keeps its chargers; a cell whose data is older than its last import is
+skipped.
 
 The same cron keeps the bucket fresh (`src/import/osm-extract.js`): when
 `manifest.json` was uploaded over a week ago (or is missing), it starts

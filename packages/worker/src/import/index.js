@@ -27,7 +27,7 @@ const RUN_BUDGET_MS = 10 * 60 * 1000;
 // thousands of queued cells would take months, and the chargers' own
 // imports (weekly refreshes) easily fit in the rest.
 const PLACES_SHARE = 0.6;
-// Overpass and Open Charge Map are shared services: pause between steps.
+// Open Charge Map is a shared service: pause between steps.
 const PAUSE_BETWEEN_STEPS_MS = 1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -2,21 +2,18 @@
 // ODbL): a charger has a kind of place when one is within NEARBY_METERS.
 // Stored per charger as a bit per kind.
 
-// `selector` for Overpass; `tag` (key and values) for OSM extracts
-// (scripts/osm-cells.js): keep the two the same.
+// `tag`: the key and values scripts/osm-cells.js picks from the OSM extracts.
 const AMENITIES = [
-  { id: "coffee", bit: 1, selector: 'nwr["amenity"="cafe"]', tag: ["amenity", ["cafe"]] },
-  { id: "toilets", bit: 2, selector: 'nwr["amenity"="toilets"]', tag: ["amenity", ["toilets"]] },
+  { id: "coffee", bit: 1, tag: ["amenity", ["cafe"]] },
+  { id: "toilets", bit: 2, tag: ["amenity", ["toilets"]] },
   {
     id: "restaurant",
     bit: 4,
-    selector: 'nwr["amenity"~"^(restaurant|fast_food)$"]',
     tag: ["amenity", ["restaurant", "fast_food"]],
   },
   {
     id: "playground",
     bit: 8,
-    selector: 'nwr["leisure"="playground"]',
     tag: ["leisure", ["playground"]],
   },
 ];
@@ -38,34 +35,6 @@ const withMargin = ({ south, west, north, east }) => {
     north: north + latMargin,
     east: east + lngMargin,
   };
-};
-
-// One Overpass query for every kind: each kind's places (centers only, no
-// tags), then a count, which marks where the next kind starts.
-const amenitiesQuery = (bounds) => {
-  const { south, west, north, east } = withMargin(bounds);
-  const box = [south, west, north, east].map((value) => value.toFixed(5)).join(",");
-  return `[out:json][timeout:120];${AMENITIES.map(
-    ({ selector }) => `${selector}(${box});out skel center qt;out count;`
-  ).join("")}`;
-};
-
-// [{ bit, lat, lng }] from the query's elements.
-const parsePlaces = (elements) => {
-  const places = [];
-  let kind = 0;
-  for (const element of elements) {
-    if (element.type === "count") {
-      kind++;
-      continue;
-    }
-    const lat = element.lat ?? element.center?.lat;
-    const lng = element.lon ?? element.center?.lon;
-    if (AMENITIES[kind] && Number.isFinite(lat) && Number.isFinite(lng)) {
-      places.push({ bit: AMENITIES[kind].bit, lat, lng });
-    }
-  }
-  return places;
 };
 
 // Each charger's bitmask of the places within NEARBY_METERS: places are put
@@ -101,12 +70,4 @@ const amenityMasks = (chargers, places, originLat) => {
   });
 };
 
-export {
-  AMENITIES,
-  NEARBY_METERS,
-  amenitiesQuery,
-  amenityIds,
-  amenityMasks,
-  parsePlaces,
-  withMargin,
-};
+export { AMENITIES, NEARBY_METERS, amenityIds, amenityMasks, withMargin };

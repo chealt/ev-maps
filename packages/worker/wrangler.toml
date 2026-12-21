@@ -65,13 +65,10 @@ binding = "REPORTS"
 bucket_name = "ev-maps-test-reports"
 
 # The OpenStreetMap cell files the OSM import reads (src/import/openstreetmap.js),
-# built by .github/workflows/osm-cells.yml. Commented out until the bucket
-# exists and the workflow has filled it (docs/DEPLOYMENT.md): a deploy fails
-# on a missing bucket, and an empty one fails every cell's import. Until then
-# the import uses Overpass.
-# [[r2_buckets]]
-# binding = "OSM"
-# bucket_name = "ev-maps-osm"
+# built by .github/workflows/osm-cells.yml (docs/DEPLOYMENT.md).
+[[r2_buckets]]
+binding = "OSM"
+bucket_name = "ev-maps-osm"
 
 # The ev-maps-notifications Worker (packages/notifications-worker): sends
 # the sign-in link and price alert emails with Resend over RPC, so only it
