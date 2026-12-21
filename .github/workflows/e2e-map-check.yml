@@ -30,7 +30,7 @@ jobs:
 
       # Runs on every pull request, so the check can be required: when the
       # pull request changes no packages/ (or this check), the job passes without running
-      # pi.
+      # the harness.
       - name: Find the changes to check
         id: changes
         shell: bash
@@ -54,9 +54,12 @@ jobs:
         with:
           node-version-file: package.json
 
-      - name: Install pi
+      # The chealt harness (pi on a durable session store) at the version
+      # bun.lock pins. --ignore-scripts: no install script of the pull
+      # request's dependencies runs.
+      - name: Install the harness
         if: steps.changes.outputs.relevant == 'true'
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
+        run: bun install --frozen-lockfile --ignore-scripts
 
       # What the pull request changed, and what CI selected for it.
       - name: Describe the pull request
@@ -82,19 +85,24 @@ jobs:
           } > "$RUNNER_TEMP/prompt.md"
 
       # The model through Radius, with the organization's key; only tools
-      # that read (no bash: the diff is in the prompt), and --no-approve, so
-      # nothing of the repository's own pi setup (.pi) runs.
-      - name: Check the map with pi
+      # that read (no bash: the diff is in the prompt), and without --approve,
+      # so nothing of the repository's own pi setup (.pi) runs. The session
+      # is kept for this run only, and pushed to the cloud sync server only
+      # when the CHEALT_SYNC_TOKEN secret (or CHEALT_SYNC_URL variable) is set.
+      - name: Check the map with the harness
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         env:
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
-          pi --print --no-session --no-approve
-          --provider radius --model "deepseek-v4.1-flash"
+          node_modules/.bin/chealt-harness
+          --store "$RUNNER_TEMP/harness"
+          --model "radius/deepseek-v4.1-flash"
           --tools read,grep,find,ls
-          "$(cat "$RUNNER_TEMP/prompt.md")"
-          | tee "$RUNNER_TEMP/report.md"
+          --output "$RUNNER_TEMP/report.md"
+          < "$RUNNER_TEMP/prompt.md"
 
       # One comment, found by its marker and updated, so pushes don't pile
       # comments up.
@@ -109,7 +117,7 @@ jobs:
           {
             printf '%s\n### E2E map check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By pi (radius/deepseek-v4.1-flash) with .github/e2e-map-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By chealt-harness (radius/deepseek-v4.1-flash) with .github/e2e-map-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)

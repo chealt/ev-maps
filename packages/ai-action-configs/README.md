@@ -6,6 +6,14 @@ Actions. Each config in `configs/` becomes a workflow of its own,
 on its schedule and opens a pull request with whatever it changed (branch
 `ai/{name}`).
 
+pi runs through the [chealt harness](https://github.com/chealt/pi)
+(`chealt-harness`, the root devDependency `@chealt/harness-cli`), which
+stores the session durably and pins pi's version in `bun.lock`. Without
+`--approve`, nothing of the repository's own pi setup (`.pi`) runs. The
+session is kept for the run only, and pushed to the cloud sync server only
+when the `CHEALT_SYNC_TOKEN` secret (or the `CHEALT_SYNC_URL` variable) is
+set.
+
 ```json
 {
   "cron": "daily",
