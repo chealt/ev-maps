@@ -13,7 +13,9 @@
   [OpenStreetMap](https://www.openstreetmap.org) and the official registers
   of Poland ([EIPA](https://eipa.udt.gov.pl)) and France
   ([IRVE](https://transport.data.gouv.fr)), imported on a schedule; both
-  registers also publish live availability
+  registers also publish live availability. OpenStreetMap comes from
+  weekly per-cell files a GitHub Actions workflow builds from Geofabrik
+  extracts into R2
 - **Clustering**: [supercluster](https://github.com/mapbox/supercluster)
 - **Icons**: [Lucide](https://lucide.dev/) via `lucide-static`
 - **Styling**: Vanilla CSS with native nesting

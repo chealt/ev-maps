@@ -1,10 +1,8 @@
 // Imports charging stations from OpenStreetMap, one 1°×1° grid cell per job,
 // across Eastern Europe, from the per-cell files a GitHub Actions workflow
-// builds from Geofabrik extracts into the OSM R2 bucket (or through the
-// Overpass API while the bucket isn't bound). OpenStreetMap data is
+// builds from Geofabrik extracts into the OSM R2 bucket. OpenStreetMap data is
 // © OpenStreetMap contributors, licensed under the ODbL.
 
-import { fetchOverpass } from "./overpass.js";
 import { iso1A2Code } from "@rapideditor/country-coder";
 import { deleteUnseen, upsertChargers } from "../db.js";
 
@@ -82,9 +80,6 @@ const cellBounds = (area) => {
   return { south, west, north: south + 1, east: west + 1 };
 };
 
-const query = ({ south, west, north, east }) =>
-  `[out:json][timeout:60];nwr["amenity"="charging_station"](${south},${west},${north},${east});out center tags;`;
-
 // The bucket's files: `manifest.json` ({ timestamp: the OSM data's time,
 // cells, counts }) and one `cells/<south>,<west>.json` per cell
 // ({ chargers: Overpass-like elements, places }).
@@ -125,11 +120,6 @@ const readElements = async (bucket, job) => {
   return cell.chargers;
 };
 
-// The cell's elements: from the OSM bucket when it's bound, otherwise from
-// the first Overpass instance that answers.
-const fetchElements = (env, job, bounds) =>
-  env.OSM ? readElements(env.OSM, job) : fetchOverpass(query(bounds));
-
 const hasLocation = (charger) => Number.isFinite(charger.lat) && Number.isFinite(charger.lng);
 
 // One job per 1°×1° cell of the region; the area is "south,west".
@@ -146,7 +136,7 @@ const listJobs = async () => {
 // Imports a whole cell in one step.
 const runStep = async (env, job) => {
   const bounds = cellBounds(job.area);
-  const elements = await fetchElements(env, job, bounds);
+  const elements = await readElements(env.OSM, job);
   if (!elements) {
     console.log(`Import: ${SOURCE} ${job.area} skipped, no newer OSM data`);
     return { done: true };
@@ -162,15 +152,4 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export {
-  cellKey,
-  dataTime,
-  fetchOverpass,
-  LICENSE,
-  listJobs,
-  MANIFEST_KEY,
-  readJson,
-  REGION,
-  runStep,
-  SOURCE,
-};
+export { cellKey, dataTime, LICENSE, listJobs, MANIFEST_KEY, readJson, REGION, runStep, SOURCE };

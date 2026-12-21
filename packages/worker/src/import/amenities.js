@@ -1,13 +1,11 @@
 // Looks up which kinds of places (src/amenities.js) are next to each charger,
 // from OpenStreetMap: one job per 1°×1° grid cell that has chargers,
 // refreshed like the chargers, from the cell's places in the per-cell files
-// of the OSM R2 bucket (see import/openstreetmap.js), or through the
-// Overpass API while the bucket isn't bound.
+// of the OSM R2 bucket (see import/openstreetmap.js).
 
-import { amenitiesQuery, amenityMasks, parsePlaces } from "../amenities.js";
+import { amenityMasks } from "../amenities.js";
 import { loadSourceMetadata, saveSourceMetadata } from "../source-metadata.js";
 import { cellKey, dataTime, MANIFEST_KEY, readJson } from "./openstreetmap.js";
-import { fetchOverpass } from "./overpass.js";
 
 const SOURCE = "amenities";
 // After the chargers' own imports, and before the sparse cells: the places
@@ -101,11 +99,6 @@ const readPlaces = async (bucket, job) => {
   return cell.places;
 };
 
-// The cell's places: from the OSM bucket when it's bound, otherwise from one
-// Overpass query for the whole cell (until the bucket is bound).
-const fetchPlaces = async (env, job, bounds) =>
-  env.OSM ? readPlaces(env.OSM, job) : parsePlaces(await fetchOverpass(amenitiesQuery(bounds)));
-
 // Looks at a whole cell's places in one step, and writes the masks of its
 // chargers that changed.
 const runStep = async (env, job) => {
@@ -114,7 +107,7 @@ const runStep = async (env, job) => {
   if (!chargers.length) {
     return { done: true };
   }
-  const places = await fetchPlaces(env, job, bounds);
+  const places = await readPlaces(env.OSM, job);
   if (!places) {
     console.log(`Amenities: ${job.area} skipped, no newer OSM data`);
     return { done: true };

@@ -1,48 +1,18 @@
-import {
-  afterAll,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  mock,
-  setSystemTime,
-  test,
-} from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { testD1 } from "../test-d1.js";
 import { upsertChargers } from "../db.js";
 
-// The Overpass answers (while the OSM bucket isn't bound), and the queries
-// asked: a runStep's fetchOverpass is replaced with this. Each test starts
-// with none asked and no elements, so a test that fails half-way leaves
-// nothing to the next.
-const overpassQueries = [];
-let overpassElements;
-// The module's other exports stay real: the test files share the module
-// registry, so overpass.test.js gets this mock too.
-const overpass = { ...(await import("./overpass.js")) };
-mock.module("./overpass.js", () => ({
-  ...overpass,
-  fetchOverpass: async (query) => {
-    overpassQueries.push(query);
-    return overpassElements;
-  },
-}));
-
-const { listJobs, runStep, SOURCE } = await import("./amenities.js");
+import { listJobs, runStep, SOURCE } from "./amenities.js";
 
 // The clock is fixed: listJobs lists at most daily (by Date.now()).
 const NOW = Date.UTC(2026, 10, 24, 12);
 const DAY_MS = 24 * 60 * 60 * 1000;
 beforeEach(() => {
   setSystemTime(new Date(NOW));
-  overpassQueries.length = 0;
-  overpassElements = [];
 });
 afterEach(() => {
   setSystemTime();
 });
-// Undo the module mock, as the other test files share the module registry.
-afterAll(() => mock.restore());
 
 const db = () => {
   const database = testD1(
@@ -147,7 +117,6 @@ describe("amenities runStep", () => {
     });
 
     expect(await runStep(env, job())).toEqual({ done: true });
-    expect(overpassQueries).toHaveLength(0);
     expect(await masks(env)).toEqual([
       { source_id: "1", amenities: 2 },
       { source_id: "2", amenities: 0 },
@@ -196,23 +165,5 @@ describe("amenities runStep", () => {
     env.OSM = fakeBucket({ "manifest.json": manifest, "cells/47,19.json": { chargers: [] } });
     await expect(runStep(env, job())).rejects.toThrow("OSM file has no places: cells/47,19.json");
     expect(await masks(env)).toEqual([{ source_id: "1", amenities: 3 }]);
-  });
-
-  test("asks Overpass for the whole cell while the bucket isn't bound", async () => {
-    const env = { DB: db() };
-    await upsertChargers(env.DB, [charger("1", 47.1, 19.1)], NOW);
-    // A toilet, in the toilets' (the second kind's) section.
-    overpassElements = [
-      { type: "count" },
-      { type: "node", lat: 47.1001, lon: 19.1001 },
-      { type: "count" },
-      { type: "count" },
-      { type: "count" },
-    ];
-
-    expect(await runStep(env, job())).toEqual({ done: true });
-    expect(overpassQueries).toHaveLength(1);
-    expect(overpassQueries[0]).toContain("46.99865,18.99799,48.00135,20.00201");
-    expect(await masks(env)).toEqual([{ source_id: "1", amenities: 2 }]);
   });
 });

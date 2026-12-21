@@ -88,8 +88,8 @@ only this bucket) in the `OSM_R2_ACCESS_KEY_ID` and
 1. `bunx wrangler r2 bucket create ev-maps-osm`, and create the token.
 2. Run the workflow (Actions → OSM cells → Run workflow) and check that the
    bucket has a `manifest.json` and a `cells/` folder.
-3. Uncomment the `OSM` binding in `packages/worker/wrangler.toml` and
-   deploy. Until then, the import reads OpenStreetMap from Overpass.
+3. Deploy the Worker: its `OSM` binding needs the bucket, and until the
+   files are there every OpenStreetMap cell's import fails.
 
 The Worker needs these secrets, set once in Cloudflare:
 
