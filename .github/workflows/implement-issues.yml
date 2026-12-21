@@ -1,6 +1,6 @@
 name: "AI: implement issues"
 
-# Daily, picks the next issue no one is working on and has pi implement it
+# Daily, picks the next issue no one is working on and has the chealt harness (pi) implement it
 # (#426). The pick is no AI's: scripts/pick-issue.sh takes the open issues
 # without a linked pull request or assignee, by Priority and oldest first,
 # and assigns it to the token's user so other automation leaves it alone. pi then checks the issue fits one run: if it does, it
@@ -83,21 +83,22 @@ jobs:
         if: steps.pick.outputs.number != ''
         run: bun install --frozen-lockfile
 
-      - name: Install pi
-        if: steps.pick.outputs.number != ''
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.10.0
-
-      # pi's final message, its report, becomes the pull request's
-      # description (bash: pipefail, so a failing pi still fails the step).
-      # If it split the issue instead, it changed no files and no pull
-      # request is opened.
-      - name: Run pi on the issue
+      # The chealt harness (pi on a durable session store, at the version
+      # bun.lock pins) runs pi. pi's final message, its report, is kept
+      # (--output) for the pull request's description. If it split the issue
+      # instead, it changed no files and no pull request is opened. The
+      # session is kept for this run only, and pushed to the cloud sync
+      # server only when the CHEALT_SYNC_TOKEN secret (or CHEALT_SYNC_URL
+      # variable) is set.
+      - name: Run the harness on the issue
         if: steps.pick.outputs.number != ''
         shell: bash
         env:
           RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
           GH_TOKEN: ${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           ISSUE: ${{ steps.pick.outputs.number }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: |
           PROMPT="Work on issue #$ISSUE of $GITHUB_REPOSITORY in this checkout. Read it with \`gh issue view $ISSUE --comments\`.
 
@@ -106,9 +107,9 @@ jobs:
           If it fits, implement it following AGENTS.md, CONTRIBUTING.md and the docs: run the lint, the format check and the tests of what you changed. Don't commit, push or open a pull request: this workflow does that with your changes. If its direction is unclear, make the simplest reasonable choice and say so.
 
           Your final message becomes the pull request's description, so write it in Markdown for its reviewer: what you changed and why, as bullets, what you tested, and anything the reviewer must check or decide. If you split the issue, list the sub-issues."
-          pi --print --no-session --approve \
-            --provider radius --model "$MODEL" \
-            "$PROMPT" | tee "$RUNNER_TEMP/pi-report.md"
+          bun run harness --approve \
+            --store "$RUNNER_TEMP/harness" --model "radius/$MODEL" \
+            --output "$RUNNER_TEMP/pi-report.md" "$PROMPT"
 
       - name: Write the pull request's description
         if: steps.pick.outputs.number != ''

@@ -20,11 +20,13 @@
     "format": "oxfmt -c packages/dev-config/.oxfmtrc.json .",
     "format:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check .",
     "format:md": "oxfmt -c packages/dev-config/.oxfmtrc.json \"**/*.md\"",
-    "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\""
+    "format:md:check": "oxfmt -c packages/dev-config/.oxfmtrc.json --check \"**/*.md\"",
+    "harness": "chealt-harness"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.5.3",
     "@biomejs/biome": "^2.6.11",
+    "@chealt/harness-cli": "1.17.1",
     "concurrently": "^10.1.0",
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",

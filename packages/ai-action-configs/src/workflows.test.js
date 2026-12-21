@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   FIX_INSTRUCTION,
   INPUT_INSTRUCTION,
-  PI_VERSION,
+  HARNESS,
   REPORT_INSTRUCTION,
   configErrors,
   cronOf,
@@ -47,33 +47,25 @@ describe("the repository's workflows", () => {
     ).toEqual([]);
   });
 
-  test("install pi at the version the lockfile pins, not whatever npm publishes next", () => {
-    const lock = readFileSync(new URL("../../../bun.lock", import.meta.url), "utf8");
-    const locked =
-      /"@earendil-works\/pi-coding-agent": \["@earendil-works\/pi-coding-agent@([^"]+)"/.exec(
-        lock
-      )?.[1];
-    expect(locked).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(PI_VERSION).toBe(locked);
+  test("run the harness bun.lock pins, not a global install of whatever npm publishes next", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));
+    expect(pkg.devDependencies["@chealt/harness-cli"]).toMatch(/^\d+\.\d+\.\d+$/);
 
-    const installs = readdirSync(directory)
+    const workflows = readdirSync(directory)
       .filter((file) => file.endsWith(".yml"))
-      .flatMap((file) =>
-        [
-          ...readFileSync(new URL(file, directory), "utf8").matchAll(
-            /^\s*run: npm install -g --ignore-scripts @earendil-works\/pi-coding-agent(?:@(\S+))?$/gm
-          ),
-        ].map(([, version]) => ({ file, version }))
-      );
-    expect(installs.length).toBeGreaterThan(0);
-    expect(installs.filter(({ version }) => version !== locked)).toEqual([]);
+      .map((file) => [file, readFileSync(new URL(file, directory), "utf8")]);
+    expect(workflows.filter(([, text]) => text.includes(HARNESS)).length).toBeGreaterThan(0);
+    expect(
+      workflows
+        .filter(([, text]) => /npm install -g|^\s*pi --print/m.test(text))
+        .map(([file]) => file)
+    ).toEqual([]);
   });
 
-  test("generate the pinned pi install too", () => {
+  test("generate the harness run too", () => {
     const workflow = workflowOf("security-audit", { ...config, fixes: {} });
-    expect(workflow).toContain(
-      `npm install -g --ignore-scripts @earendil-works/pi-coding-agent@${PI_VERSION}`
-    );
+    expect(workflow).toContain(`${HARNESS}\n`);
+    expect(workflow).not.toContain("npm install -g");
   });
 });
 
@@ -192,7 +184,7 @@ describe("workflowOf with thinking, input and issues", () => {
   });
 
   test("runs pi at the thinking level", () => {
-    expect(workflow).toContain('--model "claude-opus-5-5" --thinking low');
+    expect(workflow).toContain('--model "radius/claude-opus-5-5" --thinking low');
     expect(workflowOf("upgrade-packages", config)).not.toContain("--thinking");
   });
 
@@ -226,7 +218,7 @@ describe("workflowOf with thinking, input and issues", () => {
     // the AI actions token, which can write.
     expect(workflow).toContain("          token: ${{ secrets.AI_ACTIONS_TOKEN }}\n");
     const open = workflow.indexOf("Open a pull request");
-    expect(open).toBeGreaterThan(workflow.indexOf("Fix one problem with pi"));
+    expect(open).toBeGreaterThan(workflow.indexOf("Fix one problem with the harness"));
   });
 
   test("leaves workflows without them as they were", () => {
@@ -241,12 +233,14 @@ describe("workflowOf", () => {
 
   test("runs pi with the prompt and model on the schedule", () => {
     expect(workflow).toContain(`- cron: ${cronOf("upgrade-packages", "daily")}\n`);
-    expect(workflow).toContain('--provider radius --model "claude-opus-5-5"');
+    expect(workflow).toContain('--model "radius/claude-opus-5-5"');
     // The prompt, quoted for YAML, reaches pi through an environment variable.
     expect(workflow).toContain('PROMPT: Upgrade the "outdated" packages\n');
     // Through Radius, with its key, and no other provider's.
     expect(workflow).toContain("RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}");
     expect(workflow).not.toMatch(/ANTHROPIC|OPENAI|GEMINI/);
+    // The session syncs only when the secret (or the variable) is set.
+    expect(workflow).toContain("CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}");
   });
 
   test("opens a pull request on a branch of its own", () => {
@@ -258,10 +252,10 @@ describe("workflowOf", () => {
   });
 
   test("describes the pull request with pi's report of what it did", () => {
-    // pi is asked for the report, and its output kept, with pipefail.
+    // pi is asked for the report, and its final message kept.
     expect(workflow).toContain(`REPORT_INSTRUCTION: ${JSON.stringify(REPORT_INSTRUCTION)}`);
     expect(workflow).toContain(`"$PROMPT"$'\\n\\n'"$REPORT_INSTRUCTION"`);
-    expect(workflow).toContain('| tee "$RUNNER_TEMP/pi-report.md"');
+    expect(workflow).toContain('--output "$RUNNER_TEMP/pi-report.md"');
     expect(workflow).toContain("shell: bash");
     // The description: the prompt quoted, then the report; no "made by"
     // line, the AI label says it.

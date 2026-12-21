@@ -34,11 +34,20 @@ const INPUT_PATH = "${{ runner.temp }}/ai-input.txt";
 // radius.earendil.com), and the secret its API key comes from.
 const PROVIDER = "radius";
 const API_KEY = "RADIUS_API_KEY";
-// The pi version the workflows install, matching bun.lock: an unpinned npm
-// install would run whatever the registry has next with the jobs' write
-// tokens and secrets, as a mutable action tag would. The test checks it
-// against the lockfile.
-const PI_VERSION = "1.10.0";
+// The chealt harness (#652, github.com/chealt/pi): pi on a durable session
+// store, a root devDependency, so bun.lock pins it and the pi it runs. The
+// root package.json's harness script runs it: bun run finds its bin in
+// node_modules, and unlike bunx never downloads one. An
+// unpinned install would run whatever the registry has next with the jobs'
+// write tokens and secrets, as a mutable action tag would. The session is
+// kept for the run only, and pushed to the cloud sync server only when the
+// CHEALT_SYNC_TOKEN secret (or the CHEALT_SYNC_URL variable) is set.
+const HARNESS = "bun run harness";
+const HARNESS_STORE = '"$RUNNER_TEMP/harness"';
+const REPORT_FILE = '"$RUNNER_TEMP/pi-report.md"';
+const SYNC_ENV = `
+          CHEALT_SYNC_URL: \${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: \${{ secrets.CHEALT_SYNC_TOKEN }}`;
 
 // A stable minute per config, so they don't all start at once.
 const minuteOf = (name) => [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 60;
@@ -186,9 +195,6 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Install pi
-        run: npm install -g --ignore-scripts @earendil-works/pi-coding-agent@${PI_VERSION}
 `;
 
 // The step that runs the input command, with only its secrets, and keeps
@@ -211,9 +217,11 @@ ${input.run
 `
     : "";
 
-// pi's flags, and the prompt's parts after the prompt itself.
+// The harness's flags, and the prompt's parts after the prompt itself.
+// Without --approve, nothing of the repository's own pi setup (.pi) runs;
+// --output keeps pi's final message, its report.
 const piArgumentsOf = ({ model, thinking }) =>
-  `--provider ${PROVIDER} --model ${JSON.stringify(model)}${thinking ? ` --thinking ${thinking}` : ""}`;
+  `--store ${HARNESS_STORE} --model ${JSON.stringify(`${PROVIDER}/${model}`)}${thinking ? ` --thinking ${thinking}` : ""} --output ${REPORT_FILE}`;
 const inputEnvOf = (input) =>
   input ? `\n          INPUT_INSTRUCTION: ${yamlString(INPUT_INSTRUCTION)}` : "";
 const inputArgumentOf = (input) => (input ? `$'\\n\\n'"$INPUT_INSTRUCTION"` : "");
@@ -245,19 +253,18 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 `
     : "";
   return `${headOf(name, cron, permissions)}${inputStepOf(input)}${inputNote}
-      # The model through Radius, with only the prompt's model (--no-approve).
-      - name: Fix one problem with pi
+      # The model through Radius, with only the prompt's model (no --approve).
+      - name: Fix one problem with the harness
         shell: bash
         env:
           ${API_KEY}: \${{ secrets.${API_KEY} }}
           GH_TOKEN: ${piToken}
           PROMPT: ${yamlString(prompt)}
-          FIX_INSTRUCTION: ${yamlString(FIX_INSTRUCTION)}${inputEnvOf(input)}
+          FIX_INSTRUCTION: ${yamlString(FIX_INSTRUCTION)}${inputEnvOf(input)}${SYNC_ENV}
         run: >-
-          pi --print --no-session --no-approve
+          ${HARNESS}
           ${piArgumentsOf({ model, thinking })}
           "$PROMPT"${inputArgumentOf(input)}$'\\n\\n'"$FIX_INSTRUCTION"
-          | tee "$RUNNER_TEMP/pi-report.md"
 
       # The report's first line is the title, the rest the description.
       - name: Write the pull request's title and description
@@ -285,21 +292,19 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 const pullRequestWorkflowOf = (name, { cron, prompt, model, thinking, input }) =>
   `${headOf(name, cron, ["contents: write", "pull-requests: write"])}${inputStepOf(input)}
       # The model through Radius, with the organization's key.
-      # --no-approve: only the prompt's model, without the repository's own pi
-      # setup (.pi), and no session saved on the runner. pi's final message,
-      # its report of what it did, is kept for the pull request's description
-      # (bash: pipefail, so a failing pi still fails the step).
-      - name: Run the prompt with pi
+      # No --approve: only the prompt's model, without the repository's own pi
+      # setup (.pi). pi's final message, its report of what it did, is kept
+      # (--output) for the pull request's description.
+      - name: Run the prompt with the harness
         shell: bash
         env:
           ${API_KEY}: \${{ secrets.${API_KEY} }}
           PROMPT: ${yamlString(prompt)}
-          REPORT_INSTRUCTION: ${yamlString(REPORT_INSTRUCTION)}${inputEnvOf(input)}
+          REPORT_INSTRUCTION: ${yamlString(REPORT_INSTRUCTION)}${inputEnvOf(input)}${SYNC_ENV}
         run: >-
-          pi --print --no-session --no-approve
+          ${HARNESS}
           ${piArgumentsOf({ model, thinking })}
           "$PROMPT"${inputArgumentOf(input)}$'\\n\\n'"$REPORT_INSTRUCTION"
-          | tee "$RUNNER_TEMP/pi-report.md"
 
       - name: Write the pull request's description
         shell: bash
@@ -335,7 +340,7 @@ export {
   FIX_INSTRUCTION,
   GENERATED_MARKER,
   INPUT_INSTRUCTION,
-  PI_VERSION,
+  HARNESS,
   PROVIDER,
   REPORT_INSTRUCTION,
   configErrors,
