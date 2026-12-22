@@ -105,6 +105,7 @@
         "packages/app/src/components/google-map/route.js",
         "packages/app/src/components/google-map/route-cache.js",
         "packages/app/src/components/google-map/route-history.js",
+        "packages/app/src/components/google-map/route-history.test.js",
         "packages/app/src/components/google-map/route-url.js",
         "packages/app/src/lib/duration.js",
         "packages/app/src/lib/duration.test.js",
