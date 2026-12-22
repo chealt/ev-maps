@@ -22,7 +22,11 @@ jobs:
   build:
     name: Build and upload the OSM cells
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The extracts are downloaded and filtered one at a time, so the build
+    # takes hours: at 120 minutes the first run was cancelled while still
+    # downloading, before it uploaded the manifest the import waits for.
+    # 360 minutes is the longest GitHub-hosted runners allow.
+    timeout-minutes: 360
     env:
       # The Geofabrik extracts (paths under https://download.geofabrik.de/,
       # without -latest.osm.pbf) that overlap the import's REGION in
