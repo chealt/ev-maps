@@ -55,7 +55,7 @@ files from Geofabrik extracts with osmium and
 `e2e-map-check.yml` runs on every pull request, so it can be a required
 check; when the pull request changes nothing under `packages/` (or the
 check), it passes without running the model. Otherwise it asks an LLM
-(pi, through Radius, with tools that only read) whether the pull request
+(pi, through DeepSeek, with tools that only read) whether the pull request
 leaves `packages/app/e2e-domains.json` right:
 
 - new app files are in the domain whose specs test them;

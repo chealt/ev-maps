@@ -83,7 +83,7 @@ jobs:
             printf '\n```\n'
           } > "$RUNNER_TEMP/prompt.md"
 
-      # The model through Radius, with the organization's key; only tools
+      # The model through DeepSeek, with the organization's key; only tools
       # that read (no bash: the diff is in the prompt), and without --approve,
       # so nothing of the repository's own pi setup (.pi) runs. The session
       # is kept for this run only, and pushed to the cloud sync server only
@@ -92,13 +92,13 @@ jobs:
         if: steps.changes.outputs.relevant == 'true'
         shell: bash
         env:
-          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
           CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
           bun run harness
           --store "$RUNNER_TEMP/harness"
-          --model "radius/claude-opus-5-5"
+          --model "deepseek/deepseek-flash"
           --tools read,grep,find,ls
           --output "$RUNNER_TEMP/report.md"
           < "$RUNNER_TEMP/prompt.md"
@@ -116,7 +116,7 @@ jobs:
           {
             printf '%s\n### CSS sustainability check\n\n' "$MARKER"
             cat "$RUNNER_TEMP/report.md"
-            printf '\n\n<sub>By chealt-harness (radius/claude-opus-5-5) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
+            printf '\n\n<sub>By chealt-harness (deepseek/deepseek-flash) with .github/css-sustainability-check.md, for %s.</sub>\n' "${{ github.event.pull_request.head.sha }}"
           } > "$RUNNER_TEMP/comment.md"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
             --jq ".[] | select(.body | startswith(\"$MARKER\")) | .id" | head -n 1)
