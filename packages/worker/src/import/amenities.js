@@ -5,7 +5,7 @@
 
 import { amenityMasks } from "../amenities.js";
 import { loadSourceMetadata, saveSourceMetadata } from "../source-metadata.js";
-import { cellKey, dataTime, MANIFEST_KEY, readJson } from "./openstreetmap.js";
+import { cellKey, dataTime, MANIFEST_KEY, readJson, REGION } from "./openstreetmap.js";
 
 const SOURCE = "amenities";
 // After the chargers' own imports, and before the sparse cells: the places
@@ -28,7 +28,23 @@ const cellBounds = (area) => {
   return { south, west, north: south + 1, east: west + 1 };
 };
 
+// The OSM extracts cover only REGION, so cells outside it have no files to
+// read. Removes the jobs older runs queued for them (e.g. the rest of the
+// world's Open Charge Map chargers).
+const deleteOutsideRegionJobs = (env) =>
+  env.DB.prepare(
+    `DELETE FROM import_jobs
+     WHERE source = ?
+       AND (CAST(substr(area, 1, instr(area, ',') - 1) AS INTEGER) < ?
+         OR CAST(substr(area, 1, instr(area, ',') - 1) AS INTEGER) >= ?
+         OR CAST(substr(area, instr(area, ',') + 1) AS INTEGER) < ?
+         OR CAST(substr(area, instr(area, ',') + 1) AS INTEGER) >= ?)`
+  )
+    .bind(SOURCE, REGION.south, REGION.north, REGION.west, REGION.east)
+    .run();
+
 const listJobs = async (env) => {
+  await deleteOutsideRegionJobs(env);
   const listed = await loadSourceMetadata(env.DB, SOURCE, "listed");
   if (Date.now() - (listed?.at ?? 0) < LIST_EVERY_MS) {
     return [];
@@ -39,8 +55,11 @@ const listJobs = async (env) => {
                      CAST(lng + 1000 AS INTEGER) - 1000 AS west,
                      COUNT(*) AS chargers
      FROM chargers
+     WHERE lat >= ? AND lat < ? AND lng >= ? AND lng < ?
      GROUP BY south, west`
-  ).all();
+  )
+    .bind(REGION.south, REGION.north, REGION.west, REGION.east)
+    .all();
   await saveSourceMetadata(env.DB, SOURCE, "listed", { at: Date.now() });
   const jobs = results.map(({ south, west, chargers }) => ({
     source: SOURCE,
