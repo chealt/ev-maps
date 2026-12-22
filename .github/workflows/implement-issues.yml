@@ -8,7 +8,7 @@ name: "AI: implement issues"
 # sub-issues, which the next runs pick up (the parent waits for them).
 #
 # pi runs with the repository's own setup (--approve: .pi, packages/pi-config,
-# AGENTS.md and the docs), its model through Radius like the other AI actions.
+# AGENTS.md and the docs), its model through DeepSeek like the other AI actions.
 on:
   schedule:
     # 04:23 UTC: night in the Americas and before the European workday, when
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MODEL: claude-opus-5-5
+  MODEL: deepseek-flash
 
 jobs:
   run:
@@ -94,7 +94,7 @@ jobs:
         if: steps.pick.outputs.number != ''
         shell: bash
         env:
-          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           GH_TOKEN: ${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           ISSUE: ${{ steps.pick.outputs.number }}
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
@@ -108,7 +108,7 @@ jobs:
 
           Your final message becomes the pull request's description, so write it in Markdown for its reviewer: what you changed and why, as bullets, what you tested, and anything the reviewer must check or decide. If you split the issue, list the sub-issues."
           bun run harness --approve \
-            --store "$RUNNER_TEMP/harness" --model "radius/$MODEL" \
+            --store "$RUNNER_TEMP/harness" --model "deepseek/$MODEL" \
             --output "$RUNNER_TEMP/pi-report.md" "$PROMPT"
 
       - name: Write the pull request's description
