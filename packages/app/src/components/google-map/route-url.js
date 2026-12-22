@@ -17,13 +17,13 @@ const endParams = (prefix, { label, placeId, location }) => {
 // The URL sharing `route` ({ origin, destination, corridorKm }): the page's
 // with its query describing the route, e.g.
 // "/en/hu/?from=Buda&fromLat=..&fromLng=..&to=Vie&toPlace=..&corridorKm=5".
-const routeUrl = ({ origin, destination, corridorKm }) => {
+const routeUrl = ({ origin, destination, corridorKm }, location = window.location) => {
   const params = new URLSearchParams([
     ...endParams("from", origin),
     ...endParams("to", destination),
   ]);
   params.set("corridorKm", String(corridorKm));
-  return `${window.location.origin}${window.location.pathname}?${params}${window.location.hash}`;
+  return `${location.origin}${location.pathname}?${params}${location.hash}`;
 };
 
 // The route a shared URL describes, or null without one: the same shape
@@ -38,16 +38,23 @@ const routeFromUrl = (query = new URLSearchParams(window.location.search)) => {
     if (placeId) {
       return { label, placeId };
     }
-    const lat = Number(query.get(`${prefix}Lat`));
-    const lng = Number(query.get(`${prefix}Lng`));
-    return Number.isFinite(lat) && Number.isFinite(lng) ? { label, location: { lat, lng } } : null;
+    const lat = query.get(`${prefix}Lat`);
+    const lng = query.get(`${prefix}Lng`);
+    if (lat === null || lng === null) {
+      return null;
+    }
+    const location = { lat: Number(lat), lng: Number(lng) };
+    return Number.isFinite(location.lat) && Number.isFinite(location.lng)
+      ? { label, location }
+      : null;
   };
   const origin = end("from");
   const destination = end("to");
   if (!origin || !destination) {
     return null;
   }
-  const corridorKm = Number(query.get("corridorKm"));
+  const corridor = query.get("corridorKm");
+  const corridorKm = corridor === null ? NaN : Number(corridor);
   return { origin, destination, corridorKm: Number.isFinite(corridorKm) ? corridorKm : undefined };
 };
 

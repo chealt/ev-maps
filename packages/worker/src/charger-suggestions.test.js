@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   MAX_OPEN_SUGGESTIONS,
   adminSuggestionsResponse,
@@ -11,6 +11,12 @@ import { testD1 } from "./test-d1.js";
 
 const PHOTO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+const NOW = Date.UTC(2026, 10, 1);
+
+// Suggestions are submitted, reviewed and aged out at the same time: the
+// clock is fixed, not whatever the machine's is.
+beforeEach(() => setSystemTime(new Date(NOW)));
+afterEach(() => setSystemTime());
 
 const SUGGESTION = {
   name: "Harbor Charging Hub",
@@ -301,7 +307,7 @@ describe("charger suggestions flow", () => {
     await suggest();
     const rejectUrl = new URL("https://ev.chealt.com/api/admin/charger-suggestions/1/reject");
     await adminSuggestionsResponse(new Request(rejectUrl, { method: "POST" }), env, rejectUrl);
-    const old = Date.now() - 31 * 24 * 60 * 60 * 1000;
+    const old = NOW - 31 * 24 * 60 * 60 * 1000;
     db.sqlite.prepare("UPDATE charger_suggestions SET reviewed_at = ? WHERE id = 1").run(old);
 
     await deleteOldSuggestions(db);
