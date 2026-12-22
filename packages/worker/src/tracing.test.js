@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { testD1 } from "./test-d1.js";
+import { MAX_SPANS_PER_DAY } from "@ev-maps/admin/telemetry.js";
 import {
   finishTrace,
   operationOf,
@@ -8,6 +9,10 @@ import {
   traceD1,
   withTrace,
 } from "@ev-maps/admin/tracing.js";
+
+afterEach(() => {
+  setSystemTime();
+});
 
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const PARENT_ID = "00f067aa0ba902b7";
@@ -163,5 +168,43 @@ describe("tracing a request", () => {
     const trace = startTrace(request(), env);
     await finishTrace(env, trace, { request: request(), status: 200 });
     expect(spans(env.ADMIN_DB)).toHaveLength(0);
+  });
+
+  test("caps the spans recorded a day, sharing the telemetry quota", async () => {
+    const now = Date.UTC(2026, 10, 24, 12);
+    setSystemTime(new Date(now));
+    const env = { ADMIN_DB: adminDb(), TRACE_SAMPLE_RATE: "1" };
+    const day = new Date(now).toISOString().slice(0, 10);
+    env.ADMIN_DB.sqlite
+      .query(
+        "INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, 'telemetry', 'spans', ?)"
+      )
+      .run(day, MAX_SPANS_PER_DAY - 1);
+    const db = appDb();
+    const trace = startTrace(request(), env);
+    trace.route = "status";
+    await withTrace(trace, async () => {
+      await db.prepare("SELECT name FROM chargers").all();
+    });
+    await finishTrace(env, trace, { request: request(), status: 200 });
+
+    // The trace needs two spans (its query and its server span) and only one
+    // is left: none of it is recorded, and the quota stays as it was.
+    expect(spans(env.ADMIN_DB)).toHaveLength(0);
+    const quota = (date) =>
+      env.ADMIN_DB.sqlite
+        .query(
+          "SELECT count FROM usage_daily WHERE day = ? AND event = 'telemetry' AND dimension = 'spans'"
+        )
+        .get(date).count;
+    expect(quota(day)).toBe(MAX_SPANS_PER_DAY - 1);
+
+    // The next day has its own quota.
+    setSystemTime(new Date(now + 24 * 60 * 60 * 1000));
+    const next = startTrace(request(), env);
+    next.route = "status";
+    await finishTrace(env, next, { request: request(), status: 200 });
+    expect(spans(env.ADMIN_DB)).toHaveLength(1);
+    expect(quota(new Date(now + 24 * 60 * 60 * 1000).toISOString().slice(0, 10))).toBe(1);
   });
 });

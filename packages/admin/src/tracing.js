@@ -13,6 +13,7 @@
 // be wrapped once and used by anything (e.g. Better Auth's cached instance).
 
 import { isRealTraffic } from "./real-traffic.js";
+import { MAX_SPANS_PER_DAY, TELEMETRY_QUOTA_EVENT, reserveDailyQuota } from "./quota.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/;
@@ -21,6 +22,7 @@ const DEFAULT_SAMPLE_RATE = 0.2;
 // Requests at least this slow are kept even when not sampled.
 const SLOW_MS = 1000;
 const MAX_QUERY_LENGTH = 500;
+const MAX_PATH_LENGTH = 200;
 
 const storage = new AsyncLocalStorage();
 const currentTrace = () => storage.getStore();
@@ -230,11 +232,31 @@ const finishTrace = async (env, trace, { request, status }) => {
     attributes: {
       "http.request.method": request.method,
       "http.route": trace.route,
-      "url.path": url.pathname,
+      "url.path": url.pathname.slice(0, MAX_PATH_LENGTH),
       "http.response.status_code": status,
     },
   };
   const now = Date.now();
+  // The Worker's traces and the pages' telemetry share the day's spans
+  // quota: public traffic can't fill the admin database with trace rows.
+  let allowed = true;
+  try {
+    allowed = await reserveDailyQuota(
+      env.ADMIN_DB,
+      TELEMETRY_QUOTA_EVENT,
+      "spans",
+      1 + trace.spans.length,
+      MAX_SPANS_PER_DAY,
+      now
+    );
+  } catch (error) {
+    // Tracing must never break what it traces: without a quota (e.g. its
+    // table is missing), the trace is still recorded.
+    console.error("Could not reserve the trace's quota:", error);
+  }
+  if (!allowed) {
+    return;
+  }
   try {
     await env.ADMIN_DB.batch(
       [server, ...trace.spans].map((span) =>
