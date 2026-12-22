@@ -34,21 +34,21 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # The model through DeepSeek, with the organization's key.
+      # The model through Radius, with the organization's key.
       # No --approve: only the prompt's model, without the repository's own pi
       # setup (.pi). pi's final message, its report of what it did, is kept
       # (--output) for the pull request's description.
       - name: Run the prompt with the harness
         shell: bash
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}
           PROMPT: "Check for outdated dependencies in this Bun monorepo and upgrade those whose new version was published more than a week ago. Cover all of them: the npm packages of every workspace (`bun outdated -r`), Bun itself (`packageManager` in the root package.json), and the GitHub Actions the workflows in .github/workflows use (`uses:` versions; third-party actions are pinned to a commit with its version in a comment, so update both). The AI workflows run the chealt harness (`@chealt/harness-cli`, a root devDependency, which brings its own pi version) with `bun run harness`, so it upgrades with the npm packages. The ai-*.yml workflows are generated from packages/ai-action-configs/src/workflows.js, so change the action versions there and run `bun run --cwd packages/ai-action-configs generate`. Run the lint, format check and tests after upgrading, and leave out any upgrade that breaks them."
           REPORT_INSTRUCTION: "Your final message becomes the description of the pull request with your changes, so write it in Markdown for its reviewer: what you changed and why (for an upgrade, each package or tool with the version it went from and to), and what you checked but left alone, and why. If you changed nothing, say why."
           CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
           CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
         run: >-
           bun run harness
-          --store "$RUNNER_TEMP/harness" --model "deepseek/deepseek-flash" --output "$RUNNER_TEMP/pi-report.md"
+          --store "$RUNNER_TEMP/harness" --model "radius/deepseek-v4.1-flash" --output "$RUNNER_TEMP/pi-report.md"
           "$PROMPT"$'\n\n'"$REPORT_INSTRUCTION"
 
       - name: Write the pull request's description
