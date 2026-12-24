@@ -138,6 +138,12 @@ describe("passkey limits", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
+  const formRequest = (path, fields) =>
+    new Request(`${BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(fields).toString(),
+    });
 
   test("refuses a name longer than the limit, adding or renaming", async () => {
     for (const path of [
@@ -151,6 +157,39 @@ describe("passkey limits", () => {
       );
       expect(response.status).toBe(400);
     }
+  });
+
+  test("refuses a long name sent as a form, as Better Auth parses forms too", async () => {
+    const longName = "x".repeat(MAX_PASSKEY_NAME + 1);
+    for (const path of [
+      "/api/auth/passkey/verify-registration",
+      "/api/auth/passkey/update-passkey",
+    ]) {
+      const response = await passkeyRefused(
+        formRequest(path, { name: longName, response: "{}" }),
+        { DB: db(0) },
+        auth()
+      );
+      expect(response.status).toBe(400);
+    }
+    // As in Better Auth's parser, the last of repeated fields is the name.
+    const repeated = await passkeyRefused(
+      formRequest("/api/auth/passkey/update-passkey", [
+        ["name", "Phone"],
+        ["name", longName],
+      ]),
+      { DB: db(0) },
+      auth()
+    );
+    expect(repeated.status).toBe(400);
+    // A short form name is left to Better Auth.
+    expect(
+      await passkeyRefused(
+        formRequest("/api/auth/passkey/update-passkey", { name: "Phone" }),
+        { DB: db(0) },
+        auth()
+      )
+    ).toBeNull();
   });
 
   test("refuses a passkey beyond the account's limit", async () => {
