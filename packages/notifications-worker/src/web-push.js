@@ -50,6 +50,39 @@ const hkdf = async (salt, ikm, info, length) =>
 
 const canPush = (env) => Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 
+// Mirrors packages/worker/src/web-push.js: a stored endpoint is client-supplied
+// and this Worker POSTs to it, so it must be one of the browsers' push
+// services, not an arbitrary (e.g. internal) URL.
+const MAX_ENDPOINT_LENGTH = 1000;
+const PUSH_ENDPOINT_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+]);
+const PUSH_ENDPOINT_SUFFIXES = [".push.apple.com", ".notify.windows.com"];
+
+const isPushEndpoint = (endpoint) => {
+  if (typeof endpoint !== "string" || endpoint.length > MAX_ENDPOINT_LENGTH) {
+    return false;
+  }
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  const host = url.hostname;
+  return (
+    url.protocol === "https:" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.port === "" &&
+    (PUSH_ENDPOINT_HOSTS.has(host) ||
+      PUSH_ENDPOINT_SUFFIXES.some((suffix) => host.endsWith(suffix)))
+  );
+};
+
 // The payload encrypted to the subscription (RFC 8291): one aes128gcm record.
 const encryptPayload = async (
   { p256dh, auth },
@@ -143,6 +176,7 @@ const sendPush = async (env, subscription, payload, fetcher = fetch) => {
       urgency: "normal",
     },
     body: await encryptPayload(subscription, payload),
+    redirect: "error",
   });
 };
 
@@ -171,6 +205,14 @@ const sendPriceAlertPush = async (
     .all();
   let delivered = false;
   for (const subscription of results) {
+    if (!isPushEndpoint(subscription.endpoint)) {
+      // An endpoint saved before the allowlist (or a tampered row): never
+      // fetch it, and remove it.
+      await env.DB.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?")
+        .bind(subscription.endpoint)
+        .run();
+      continue;
+    }
     const response = await sendPush(env, subscription, payload, fetcher);
     if (response.ok) {
       delivered = true;
@@ -185,4 +227,12 @@ const sendPriceAlertPush = async (
   return delivered;
 };
 
-export { canPush, encryptPayload, fromBase64Url, sendPriceAlertPush, toBase64Url, vapidToken };
+export {
+  canPush,
+  encryptPayload,
+  fromBase64Url,
+  isPushEndpoint,
+  sendPriceAlertPush,
+  toBase64Url,
+  vapidToken,
+};
