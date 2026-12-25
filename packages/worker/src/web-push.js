@@ -14,6 +14,10 @@
 // An account may keep only MAX_SUBSCRIPTIONS devices: the endpoint is unique,
 // so without a cap a signed-in account could add a row per request and grow
 // D1 without bound.
+//
+// A subscription's endpoint is client-supplied, and the notifications Worker
+// later POSTs to it. Only the browser push services' endpoints are accepted,
+// so a subscription can't make that Worker request an arbitrary host (SSRF).
 
 const SUBSCRIPTIONS_PATH = "/api/push-subscriptions";
 const MAX_BODY_BYTES = 2 * 1024;
@@ -47,15 +51,35 @@ const readBody = async (request) => {
   }
 };
 
+// The push services browsers use: Chrome/Edge/Opera (FCM), Firefox
+// (Mozilla), Safari (Apple) and Edge on Windows (WNS).
+const PUSH_ENDPOINT_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "push.services.mozilla.com",
+]);
+const PUSH_ENDPOINT_SUFFIXES = [".push.apple.com", ".notify.windows.com"];
+
 const isEndpoint = (endpoint) => {
   if (typeof endpoint !== "string" || endpoint.length > MAX_ENDPOINT_LENGTH) {
     return false;
   }
+  let url;
   try {
-    return new URL(endpoint).protocol === "https:";
+    url = new URL(endpoint);
   } catch {
     return false;
   }
+  const host = url.hostname;
+  return (
+    url.protocol === "https:" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.port === "" &&
+    (PUSH_ENDPOINT_HOSTS.has(host) ||
+      PUSH_ENDPOINT_SUFFIXES.some((suffix) => host.endsWith(suffix)))
+  );
 };
 
 const subscriptionsResponse = async (request, env, userId, now = Date.now()) => {

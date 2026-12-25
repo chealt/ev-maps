@@ -121,7 +121,10 @@ describe("sendPriceAlertPush", () => {
   test("sends to the user's devices and drops the gone ones", async () => {
     const env = await environment();
     const device = await browser();
-    for (const endpoint of ["https://push.example/1", "https://push.example/gone"]) {
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/1",
+      "https://fcm.googleapis.com/fcm/send/gone",
+    ]) {
       env.DB.sqlite
         .query(
           "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)"
@@ -156,7 +159,45 @@ describe("sendPriceAlertPush", () => {
       url: "https://ev.chealt.com/en/",
     });
     expect(env.DB.sqlite.query("SELECT endpoint FROM push_subscriptions").all()).toEqual([
-      { endpoint: "https://push.example/1" },
+      { endpoint: "https://fcm.googleapis.com/fcm/send/1" },
+    ]);
+  });
+
+  test("never sends to an endpoint outside the push services, and removes it", async () => {
+    const env = await environment();
+    const device = await browser();
+    for (const endpoint of [
+      "https://attacker.example/push",
+      "https://fcm.googleapis.com/fcm/send/1",
+    ]) {
+      env.DB.sqlite
+        .query(
+          "INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?)"
+        )
+        .run(endpoint, "u-ada", device.p256dh, device.auth, 1);
+    }
+    const requested = [];
+    const fetcher = async (url) => {
+      requested.push(url);
+      return new Response(null, { status: 201 });
+    };
+    expect(
+      await sendPriceAlertPush(
+        env,
+        {
+          userId: "u-ada",
+          lang: "en",
+          charger: "Rondo",
+          price: "2.00 PLN/kWh",
+          min: "2.00 PLN/kWh",
+          url: "https://ev.chealt.com/en/",
+        },
+        fetcher
+      )
+    ).toBe(true);
+    expect(requested).toEqual(["https://fcm.googleapis.com/fcm/send/1"]);
+    expect(env.DB.sqlite.query("SELECT endpoint FROM push_subscriptions").all()).toEqual([
+      { endpoint: "https://fcm.googleapis.com/fcm/send/1" },
     ]);
   });
 
