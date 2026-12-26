@@ -66,6 +66,34 @@ describe("validFlag", () => {
   });
 });
 
+// A D1 wrapper that yields before each statement, so concurrent requests
+// interleave the way they can in Cloudflare Workers.
+const slowDb = (db) => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const slowStatement = (statement) => ({
+    bind: (...values) => slowStatement(statement.bind(...values)),
+    all: async () => {
+      await wait();
+      return statement.all();
+    },
+    first: async () => {
+      await wait();
+      return statement.first();
+    },
+    run: async () => {
+      await wait();
+      return statement.run();
+    },
+  });
+  return {
+    prepare: (sql) => slowStatement(db.prepare(sql)),
+    batch: async (statements) => {
+      await wait();
+      return db.batch(statements);
+    },
+  };
+};
+
 describe("unavailability flags", () => {
   test("lists the chargers by how many people flagged them, then by photos", async () => {
     const env = await createDb();
@@ -185,6 +213,32 @@ describe("unavailability flags", () => {
       "POST"
     );
     expect((await flag(env, { chargerId: "ocm:1" })).status).toBe(201);
+  });
+
+  test("the cap holds when requests are sent at once", async () => {
+    const seeded = await createDb();
+    const open = Array.from({ length: MAX_OPEN_FLAGS + 1 }, (_, index) => `ocm:${200 + index}`);
+    await upsertChargers(
+      seeded.DB,
+      open.map((_, index) => charger(String(200 + index), `Concurrent ${index}`, 47.5)),
+      Date.UTC(2026, 10, 1)
+    );
+    const env = { ...seeded, DB: slowDb(seeded.DB) };
+    for (const chargerId of open.slice(0, MAX_OPEN_FLAGS - 1)) {
+      expect((await flag(env, { chargerId })).status).toBe(201);
+    }
+    const responses = await Promise.all([
+      flag(env, { chargerId: open[MAX_OPEN_FLAGS - 1] }),
+      flag(env, { chargerId: open[MAX_OPEN_FLAGS] }),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(
+      seeded.DB.sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM charger_unavailability WHERE user_id = 'user-1' AND status = 'pending'"
+        )
+        .get().count
+    ).toBe(MAX_OPEN_FLAGS);
   });
 
   test("drops reviewed flags and their photos after 30 days, keeping pending ones", async () => {
