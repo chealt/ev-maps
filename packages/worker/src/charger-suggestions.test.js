@@ -62,6 +62,34 @@ describe("validSuggestion", () => {
   });
 });
 
+// A D1 wrapper that yields before each statement, so concurrent requests
+// interleave the way they can in Cloudflare Workers.
+const slowDb = (db) => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const slowStatement = (statement) => ({
+    bind: (...values) => slowStatement(statement.bind(...values)),
+    all: async () => {
+      await wait();
+      return statement.all();
+    },
+    first: async () => {
+      await wait();
+      return statement.first();
+    },
+    run: async () => {
+      await wait();
+      return statement.run();
+    },
+  });
+  return {
+    prepare: (sql) => slowStatement(db.prepare(sql)),
+    batch: async (statements) => {
+      await wait();
+      return db.batch(statements);
+    },
+  };
+};
+
 describe("charger suggestions flow", () => {
   test("submits a suggestion, lists it for admins, and adds it to chargers on approval", async () => {
     const db = createDb();
@@ -280,6 +308,33 @@ describe("charger suggestions flow", () => {
     const rejectUrl = new URL("https://ev.chealt.com/api/admin/charger-suggestions/1/reject");
     await adminSuggestionsResponse(new Request(rejectUrl, { method: "POST" }), env, rejectUrl);
     expect((await suggest()).status).toBe(201);
+  });
+
+  test("the cap holds when requests are sent at once", async () => {
+    const db = createDb();
+    const env = { DB: slowDb(db), ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const suggest = () =>
+      suggestionsResponse(
+        new Request("https://ev.chealt.com/api/charger-suggestions", {
+          method: "POST",
+          body: JSON.stringify(SUGGESTION),
+        }),
+        env,
+        "user-1",
+        { email: "ada@example.com" }
+      );
+    for (let index = 0; index < MAX_OPEN_SUGGESTIONS - 1; index++) {
+      expect((await suggest()).status).toBe(201);
+    }
+    const responses = await Promise.all([suggest(), suggest()]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(
+      db.sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM charger_suggestions WHERE user_id = 'user-1' AND status = 'pending'"
+        )
+        .get().count
+    ).toBe(MAX_OPEN_SUGGESTIONS);
   });
 
   test("drops reviewed suggestions after 30 days, keeping pending ones", async () => {
