@@ -200,20 +200,6 @@ const submitSuggestion = async (request, env, userId, user) => {
   if (!validSuggestion(payload)) {
     return json({ error: "Invalid suggestion" }, 400);
   }
-  const { count } = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM charger_suggestions WHERE user_id = ? AND status = 'pending'"
-  )
-    .bind(userId)
-    .first();
-  if (count >= MAX_OPEN_SUGGESTIONS) {
-    return json(
-      {
-        error: `At most ${MAX_OPEN_SUGGESTIONS} suggestions awaiting review`,
-        limit: MAX_OPEN_SUGGESTIONS,
-      },
-      409
-    );
-  }
   const connectors = payload.connectors.map(({ type, powerKw, quantity }) => ({
     type,
     powerKw,
@@ -236,12 +222,17 @@ const submitSuggestion = async (request, env, userId, user) => {
     usage,
     createdAt
   );
-  await env.DB.prepare(
+  // Reserves one of the account's pending slots in the same statement, so
+  // concurrent requests can't go past the cap.
+  const suggestion = await env.DB.prepare(
     `INSERT INTO charger_suggestions
        (user_id, user_email, name, address, operator, lat, lng, connectors, photo, photos,
         receipt_photos, availability, price, device_lat, device_lng, device_accuracy,
         distance_m, trust_score, trust_factors, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?
+     WHERE (SELECT COUNT(*) FROM charger_suggestions
+            WHERE user_id = ? AND status = 'pending') < ?
+     RETURNING id`
   )
     .bind(
       userId,
@@ -263,9 +254,20 @@ const submitSuggestion = async (request, env, userId, user) => {
       distanceM,
       trust.score,
       JSON.stringify(trust.factors),
-      createdAt
+      createdAt,
+      userId,
+      MAX_OPEN_SUGGESTIONS
     )
-    .run();
+    .first();
+  if (!suggestion) {
+    return json(
+      {
+        error: `At most ${MAX_OPEN_SUGGESTIONS} suggestions awaiting review`,
+        limit: MAX_OPEN_SUGGESTIONS,
+      },
+      409
+    );
+  }
   return json({ submitted: true }, 201);
 };
 

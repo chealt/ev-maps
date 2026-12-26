@@ -85,27 +85,16 @@ const submitFlag = async (request, env, userId, user, now = Date.now()) => {
   if (!charger) {
     return json({ error: "Charger not found" }, 404);
   }
-  // Counts the other chargers: re-flagging this one updates its flag (one a
-  // user has at a time), so the cap doesn't block the update.
-  const { count } = await env.DB.prepare(
-    `SELECT COUNT(*) AS count FROM charger_unavailability
-     WHERE user_id = ? AND status = 'pending' AND charger_id != ?`
-  )
-    .bind(userId, payload.chargerId)
-    .first();
-  if (count >= MAX_OPEN_FLAGS) {
-    return json(
-      {
-        error: `At most ${MAX_OPEN_FLAGS} chargers flagged awaiting review`,
-        limit: MAX_OPEN_FLAGS,
-      },
-      409
-    );
-  }
+  // Reserves one of the account's pending slots in the same statement, so
+  // concurrent requests can't go past the cap. Counts the other chargers:
+  // re-flagging this one updates its flag (one a user has at a time), so the
+  // cap doesn't block the update.
   const flag = await env.DB.prepare(
     `INSERT INTO charger_unavailability
        (user_id, user_email, charger_id, charger_name, photo, status, created_at)
-     VALUES (?, ?, ?, ?, ?, 'pending', ?)
+     SELECT ?, ?, ?, ?, ?, 'pending', ?
+     WHERE (SELECT COUNT(*) FROM charger_unavailability
+            WHERE user_id = ? AND status = 'pending' AND charger_id != ?) < ?
      ON CONFLICT (charger_id, user_id) WHERE status = 'pending' DO UPDATE SET
        photo = COALESCE(excluded.photo, photo), created_at = excluded.created_at
      RETURNING id`
@@ -116,9 +105,21 @@ const submitFlag = async (request, env, userId, user, now = Date.now()) => {
       payload.chargerId,
       charger.name ?? null,
       payload.photo ?? null,
-      now
+      now,
+      userId,
+      payload.chargerId,
+      MAX_OPEN_FLAGS
     )
     .first();
+  if (!flag) {
+    return json(
+      {
+        error: `At most ${MAX_OPEN_FLAGS} chargers flagged awaiting review`,
+        limit: MAX_OPEN_FLAGS,
+      },
+      409
+    );
+  }
   return json({ submitted: true, id: flag.id }, 201);
 };
 

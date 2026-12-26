@@ -89,6 +89,34 @@ describe("validReport", () => {
   });
 });
 
+// A D1 wrapper that yields before each statement, so concurrent requests
+// interleave the way they can in Cloudflare Workers.
+const slowDb = (db) => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const slowStatement = (statement) => ({
+    bind: (...values) => slowStatement(statement.bind(...values)),
+    all: async () => {
+      await wait();
+      return statement.all();
+    },
+    first: async () => {
+      await wait();
+      return statement.first();
+    },
+    run: async () => {
+      await wait();
+      return statement.run();
+    },
+  });
+  return {
+    prepare: (sql) => slowStatement(db.prepare(sql)),
+    batch: async (statements) => {
+      await wait();
+      return db.batch(statements);
+    },
+  };
+};
+
 describe("charger reports flow", () => {
   test("scores a report, lists it for admins, and on approval the charger shows it, past imports", async () => {
     const db = await createDb();
@@ -193,6 +221,27 @@ describe("charger reports flow", () => {
     // A reviewed report frees the slot.
     await admin(env, "/api/admin/charger-reports/1/approve", "POST");
     expect((await submit(env, onlyAvailability)).status).toBe(201);
+  });
+
+  test("the cap holds when requests are sent at once", async () => {
+    const db = await createDb();
+    const env = { DB: slowDb(db), ADMIN_EMAIL_DOMAIN: "chealt.com" };
+    const onlyAvailability = { ...REPORT, price: undefined, receiptPhotos: undefined };
+    for (let index = 0; index < MAX_OPEN_REPORTS - 1; index++) {
+      expect((await submit(env, onlyAvailability)).status).toBe(201);
+    }
+    const responses = await Promise.all([
+      submit(env, onlyAvailability),
+      submit(env, onlyAvailability),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(
+      db.sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM charger_reports WHERE user_id = 'user-1' AND status = 'pending'"
+        )
+        .get().count
+    ).toBe(MAX_OPEN_REPORTS);
   });
 
   test("drops reviewed reports and their photos after 30 days, keeping pending ones", async () => {
