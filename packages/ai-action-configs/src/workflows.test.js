@@ -163,7 +163,7 @@ describe("workflowOf with fixes", () => {
 
   test("opens a pull request a run, titled by pi's first line, with the labels", () => {
     expect(workflow).toContain(
-      "uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3"
+      "uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4"
     );
     expect(workflow).toContain("branch: ai/security-audit/${{ github.run_id }}");
     expect(workflow).toContain('title: "Security: ${{ steps.report.outputs.title }}"');
@@ -246,7 +246,7 @@ describe("workflowOf", () => {
   test("opens a pull request on a branch of its own", () => {
     expect(workflow).toContain("  contents: write\n  pull-requests: write\n");
     expect(workflow).toContain(
-      "uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3"
+      "uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4"
     );
     expect(workflow).toContain("branch: ai/upgrade-packages");
   });

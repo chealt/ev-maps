@@ -277,7 +277,7 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
             > "$RUNNER_TEMP/pull-request-body.md"
 
       - name: Open a pull request with the fix
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: ${publishToken}
           branch: ai/${name}/\${{ github.run_id }}
@@ -318,7 +318,7 @@ const pullRequestWorkflowOf = (name, { cron, prompt, model, thinking, input }) =
           } > "$RUNNER_TEMP/pull-request-body.md"
 
       - name: Open a pull request with the changes
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           token: \${{ secrets.AI_ACTIONS_TOKEN || github.token }}
           branch: ai/${name}
