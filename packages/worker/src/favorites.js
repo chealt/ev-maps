@@ -59,20 +59,20 @@ const saveFavorite = async (request, env, userId, id) => {
   if (!validCharger(favorite?.charger, id) || !Number.isFinite(favorite.addedAt)) {
     return json({ error: "Invalid favorite" }, 400);
   }
-  const { count } = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM favorites WHERE user_id = ? AND charger_id != ?"
+  // Reserves one of the account's slots in the same statement, so
+  // concurrent requests can't go past the cap.
+  const saved = await env.DB.prepare(
+    `INSERT INTO favorites (user_id, charger_id, charger, added_at)
+     SELECT ?, ?, ?, ?
+     WHERE (SELECT COUNT(*) FROM favorites WHERE user_id = ? AND charger_id != ?) < ?
+     ON CONFLICT (user_id, charger_id) DO UPDATE SET charger = excluded.charger
+     RETURNING charger_id`
   )
-    .bind(userId, id)
+    .bind(userId, id, JSON.stringify(favorite.charger), favorite.addedAt, userId, id, MAX_FAVORITES)
     .first();
-  if (count >= MAX_FAVORITES) {
+  if (!saved) {
     return json({ error: `At most ${MAX_FAVORITES} favorites` }, 409);
   }
-  await env.DB.prepare(
-    `INSERT INTO favorites (user_id, charger_id, charger, added_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT (user_id, charger_id) DO UPDATE SET charger = excluded.charger`
-  )
-    .bind(userId, id, JSON.stringify(favorite.charger), favorite.addedAt)
-    .run();
   return json({ saved: id });
 };
 
@@ -115,4 +115,4 @@ const routes = [
   },
 ];
 
-export { favoritesResponse, isFavoritesPath, routes, validCharger };
+export { MAX_FAVORITES, favoritesResponse, isFavoritesPath, routes, validCharger };
