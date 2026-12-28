@@ -33,7 +33,11 @@ describe("osm extract decideDispatch", () => {
 
   test("waits a few hours after a dispatch", () => {
     expect(
-      decideDispatch({ manifestTime: NOW - 8 * DAY_MS, lastDispatchAt: NOW - 6 * HOUR_MS, now: NOW })
+      decideDispatch({
+        manifestTime: NOW - 8 * DAY_MS,
+        lastDispatchAt: NOW - 6 * HOUR_MS,
+        now: NOW,
+      })
     ).toEqual({ action: "waiting", misses: 0 });
   });
 
