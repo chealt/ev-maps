@@ -14,7 +14,6 @@
 import { createReadStream } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { AMENITIES, withMargin } from "../src/amenities.js";
 import { cellKey, LICENSE, MANIFEST_KEY, REGION } from "../src/import/openstreetmap.js";
@@ -172,6 +171,21 @@ const cellFiles = (cells, timestamp) => {
   return files;
 };
 
+// The lines of a stream of text chunks, split only at "\n". Not readline: it
+// also splits at U+2028 and U+2029, which JSON strings (e.g. an OSM tag) may
+// contain as they are.
+const splitLines = async function* (chunks) {
+  let rest = "";
+  for await (const chunk of chunks) {
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop();
+    yield* lines;
+  }
+  if (rest) {
+    yield rest;
+  }
+};
+
 const main = async () => {
   const { values } = parseArgs({
     options: {
@@ -187,8 +201,8 @@ const main = async () => {
     process.exit(1);
   }
   const collector = cellCollector();
-  const lines = createInterface({ input: createReadStream(values.in), crlfDelay: Infinity });
-  for await (const line of lines) {
+  // With an encoding, a character split between two chunks stays whole.
+  for await (const line of splitLines(createReadStream(values.in, "utf8"))) {
     collector.add(line);
   }
   const files = cellFiles(collector.result(), values.timestamp);
@@ -207,4 +221,4 @@ if (import.meta.main) {
   await main();
 }
 
-export { cellCollector, cellFiles, center, featureId, placeCells };
+export { cellCollector, cellFiles, center, featureId, placeCells, splitLines };
