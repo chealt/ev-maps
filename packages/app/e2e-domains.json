@@ -16,6 +16,8 @@
     "packages/app/src/pages/**",
     "packages/app/src/i18n/index.js",
     "packages/app/src/i18n/*/common.js",
+    "packages/app/src/lib/dev-api.js",
+    "packages/app/src/lib/dev-api.test.js",
     "packages/app/src/lib/messages.js",
     "packages/app/src/lib/pages.js",
     "packages/app/src/lib/sitemap.js",

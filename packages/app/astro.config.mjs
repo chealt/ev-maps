@@ -2,6 +2,7 @@ import { readdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import cloudflare from "@astrojs/cloudflare";
 import { defineConfig } from "astro/config";
+import { notFound } from "./src/lib/dev-api.js";
 
 // Lists the built files for the service worker to precache (public/sw.js).
 // The HTML doesn't reference every file: scripts import shared chunks. Pages
@@ -31,7 +32,21 @@ export default defineConfig({
   devToolbar: {
     enabled: false,
   },
-  integrations: [precacheManifest()],
+  integrations: [
+    precacheManifest(),
+    // Without a Worker behind the dev server (the tests), the API has no
+    // routes: answer /api/* before Astro's page router tries its dynamic ones.
+    {
+      name: "ev-maps:dev-api-not-found",
+      hooks: {
+        "astro:server:setup": ({ server }) => {
+          if (process.env.EV_MAPS_NO_API_PROXY) {
+            server.middlewares.use(notFound);
+          }
+        },
+      },
+    },
+  ],
   // Every page is under its language, e.g. /en/ and /pl/hu/; see
   // src/pages/index.astro for /. Each locale needs its copy in src/i18n.
   i18n: {

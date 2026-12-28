@@ -13,7 +13,6 @@ const PHOTO_BUFFER = Buffer.from(
 test.describe("suggestions", () => {
   test.use({
     geolocation: { latitude: 40.7104, longitude: -74.0, accuracy: 12 },
-    permissions: ["geolocation"],
   });
 
   test.beforeEach(async ({ page }) => {
@@ -24,7 +23,7 @@ test.describe("suggestions", () => {
   test(
     "reports a charger's new availability and price, with the device's location and photos",
     { tag: "@ui" },
-    async ({ page }, testInfo) => {
+    async ({ context, page }, testInfo) => {
       await fakeAuthApi(page, { signedIn: true });
       const submitted = [];
       await page.route("**/api/charger-reports", async (route) => {
@@ -52,6 +51,9 @@ test.describe("suggestions", () => {
       await dialog.getByLabel("Price", { exact: true }).selectOption("kwh");
       await dialog.getByLabel("Amount").fill("0.45");
       await dialog.getByLabel("Currency").selectOption("USD");
+      // Only now: with the permission from the start, the app locates the
+      // device on load, and its dot can cover the charger's pin.
+      await context.grantPermissions(["geolocation"]);
       await dialog.getByRole("button", { name: "Share my location" }).click();
       await expect(dialog.getByText("Location shared (±12 m)")).toBeVisible();
       await dialog.locator(".charger-photos input").setInputFiles({
