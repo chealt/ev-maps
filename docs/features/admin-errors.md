@@ -24,7 +24,7 @@ with the Cloudflare adapter), and its links and pages are plain URLs.
    (`packages/admin/src/admin.js`, 404 otherwise).
 2. It reads the errors from the admin database, like the API does, and hands
    the request to Astro's server (`packages/worker/src/app-server.js`, which
-   imports `packages/app/dist/server/entry.mjs`) with them as the context's
+   imports the app's built `bundle/entry.mjs`) with them as the context's
    props: `{ data }`, or `{ failed: true }` if they couldn't be read.
 3. The page reads them (`src/lib/page-data.js`) and renders them in its
    language; the response is never cached.

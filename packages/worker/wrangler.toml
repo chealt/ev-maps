@@ -1,6 +1,6 @@
-# The ev-maps Worker: serves the app's static site (packages/app/dist/client,
-# built by `bun run build`) and its server-rendered pages (src/app-server.js),
-# the charger tile API and the redirect from / to the
+# The ev-maps Worker: serves the app's static site (packages/app's Cloudflare
+# build output, built by `bun run build`) and its server-rendered pages
+# (src/app-server.js), the charger tile API and the redirect from / to the
 # visitor's language and country, and imports chargers into D1 on a schedule.
 #
 # The top level is production. [env.local] is local development (`bun run dev`
@@ -15,7 +15,7 @@ compatibility_flags = ["nodejs_compat"]
 # The app's server-rendered pages (Astro's server build), imported by name in
 # src/app-server.js; scripts/app-build-stub.js stands in where the app isn't
 # built.
-alias = { "ev-maps-app-server" = "../app/dist/server/entry.mjs" }
+alias = { "ev-maps-app-server" = "../app/.cloudflare/output/v1/workers/default/bundle/entry.mjs" }
 
 # Production answers on both addresses. With a route listed, Wrangler would
 # turn workers.dev off, so it's kept on explicitly; the pull request previews
@@ -38,9 +38,9 @@ ADMIN_EMAIL_DOMAIN = "chealt.com"
 PRODUCTION_HOSTS = "ev.chealt.com,ev-maps.chealt.workers.dev"
 
 [assets]
-# The app's static files; its server-rendered pages are in ../app/dist/server
-# (src/app-server.js).
-directory = "../app/dist/client"
+# The app's static files; its server-rendered pages are in the Worker bundle
+# above (src/app-server.js).
+directory = "../app/.cloudflare/output/v1/workers/default/assets"
 binding = "ASSETS"
 # Everything else is served straight from the static assets.
 # The admin pages too: the Worker only serves them to admins (src/admin.js).

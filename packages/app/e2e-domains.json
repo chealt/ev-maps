@@ -6,6 +6,7 @@
     ".github/workflows/app.yml",
     "packages/app/package.json",
     "packages/app/astro.config.mjs",
+    "packages/app/cloudflare.config.ts",
     "packages/app/playwright.config.js",
     "packages/app/e2e-domains.json",
     "packages/app/scripts/select-e2e.js",

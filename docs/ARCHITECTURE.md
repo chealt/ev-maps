@@ -63,7 +63,7 @@ ev-maps/
 │   ├── e2e/                           # @ev-maps/e2e: Playwright's test with
 │   │   └── src/                       # axe and web-vitals checks, no app in it
 │   ├── worker/                        # The Cloudflare Worker
-│   │   ├── wrangler.toml              # Worker config; serves app/dist/client
+│   │   ├── wrangler.toml              # Worker config; serves the app's build
 │   │   ├── migrations/                # D1 database migrations
 │   │   ├── scripts/                   # export-chargers.js: D1 to JSON per country
 │   │   └── src/                       # Charger API, sign-in, redirect for /, import
