@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   MAX_PAGE_REPORTS_PER_DAY,
   deleteOldErrors,
@@ -38,6 +38,7 @@ const fakeDb = () => {
 
 const NOW = Date.UTC(2026, 10, 24, 12);
 
+beforeEach(() => setSystemTime(new Date(NOW)));
 afterEach(() => {
   setSystemTime();
 });

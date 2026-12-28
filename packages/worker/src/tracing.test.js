@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { testD1 } from "./test-d1.js";
 import { MAX_SPANS_PER_DAY } from "@ev-maps/admin/telemetry.js";
 import {
@@ -10,6 +10,9 @@ import {
   withTrace,
 } from "@ev-maps/admin/tracing.js";
 
+const NOW = Date.UTC(2026, 10, 24, 12);
+
+beforeEach(() => setSystemTime(new Date(NOW)));
 afterEach(() => {
   setSystemTime();
 });
@@ -171,10 +174,8 @@ describe("tracing a request", () => {
   });
 
   test("caps the spans recorded a day, sharing the telemetry quota", async () => {
-    const now = Date.UTC(2026, 10, 24, 12);
-    setSystemTime(new Date(now));
     const env = { ADMIN_DB: adminDb(), TRACE_SAMPLE_RATE: "1" };
-    const day = new Date(now).toISOString().slice(0, 10);
+    const day = new Date(NOW).toISOString().slice(0, 10);
     env.ADMIN_DB.sqlite
       .query(
         "INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, 'telemetry', 'spans', ?)"
@@ -200,11 +201,11 @@ describe("tracing a request", () => {
     expect(quota(day)).toBe(MAX_SPANS_PER_DAY - 1);
 
     // The next day has its own quota.
-    setSystemTime(new Date(now + 24 * 60 * 60 * 1000));
+    setSystemTime(new Date(NOW + 24 * 60 * 60 * 1000));
     const next = startTrace(request(), env);
     next.route = "status";
     await finishTrace(env, next, { request: request(), status: 200 });
     expect(spans(env.ADMIN_DB)).toHaveLength(1);
-    expect(quota(new Date(now + 24 * 60 * 60 * 1000).toISOString().slice(0, 10))).toBe(1);
+    expect(quota(new Date(NOW + 24 * 60 * 60 * 1000).toISOString().slice(0, 10))).toBe(1);
   });
 });

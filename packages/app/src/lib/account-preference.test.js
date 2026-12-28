@@ -15,13 +15,6 @@ import {
 const NOW = Date.UTC(2026, 10, 24, 12);
 const stored = new Map();
 const realLocalStorage = globalThis.localStorage;
-globalThis.localStorage = {
-  getItem: (key) => stored.get(key) ?? null,
-  setItem: (key, value) => {
-    stored.set(key, String(value));
-  },
-  removeItem: (key) => stored.delete(key),
-};
 
 let signedIn = false;
 const sessionListeners = [];
@@ -43,16 +36,23 @@ const { createAccountPreference } = await import("./account-preference.js?test")
 
 afterAll(() => {
   mock.restore();
+});
+afterEach(() => {
+  setSystemTime();
   if (realLocalStorage === undefined) {
     delete globalThis.localStorage;
   } else {
     globalThis.localStorage = realLocalStorage;
   }
 });
-afterEach(() => {
-  setSystemTime();
-});
 beforeEach(() => {
+  globalThis.localStorage = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => {
+      stored.set(key, String(value));
+    },
+    removeItem: (key) => stored.delete(key),
+  };
   stored.clear();
   saves.length = 0;
   sessionListeners.length = 0;

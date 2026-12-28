@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { usageStats } from "@ev-maps/admin/admin.js";
 import {
   adminApiResponse,
@@ -10,6 +10,13 @@ import {
   movedPageUrl,
 } from "./admin-area.js";
 import { testD1 } from "./test-d1.js";
+
+const NOW = Date.UTC(2026, 10, 24, 12);
+
+beforeEach(() => setSystemTime(new Date(NOW)));
+afterEach(() => {
+  setSystemTime();
+});
 
 const env = {
   ADMIN_EMAIL_DOMAIN: "chealt.com",

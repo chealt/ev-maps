@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import {
   adminChargerPrices,
   chargerParam,
@@ -21,6 +21,9 @@ import { testD1 } from "./test-d1.js";
 const HOUR = 60 * 60 * 1000;
 // Monday 2026-11-02 00:00 in Warsaw (UTC+1).
 const MONDAY = Date.UTC(2026, 10, 1, 23);
+const WEEK = MONDAY + 7 * 24 * HOUR;
+
+afterEach(() => setSystemTime());
 
 const createDb = () =>
   testD1(
@@ -250,6 +253,7 @@ describe("priceHistory and the API", () => {
 
   test("answers the first ID with a history", async () => {
     const db = await seed();
+    setSystemTime(new Date(WEEK));
     const response = await pricesResponse(
       new Request("https://ev.chealt.com/api/chargers/prices?ids=ocm:5,eipa:1"),
       { DB: db }

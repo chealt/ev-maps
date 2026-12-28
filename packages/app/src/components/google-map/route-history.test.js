@@ -23,15 +23,7 @@ mock.module("../../lib/account-settings.js", () => ({
 }));
 
 const realDocument = globalThis.document;
-globalThis.document = { dispatchEvent: () => true };
-afterAll(() => {
-  mock.restore();
-  if (realDocument === undefined) {
-    delete globalThis.document;
-  } else {
-    globalThis.document = realDocument;
-  }
-});
+afterAll(() => mock.restore());
 
 const {
   endKey,
@@ -50,6 +42,7 @@ const {
 
 // The clock is fixed: saved entries say when they were saved.
 beforeEach(() => {
+  globalThis.document = { dispatchEvent: () => true };
   saves.length = 0;
   settings = null;
   forgetRouteHistory();
@@ -57,6 +50,11 @@ beforeEach(() => {
 });
 afterEach(() => {
   setSystemTime();
+  if (realDocument === undefined) {
+    delete globalThis.document;
+  } else {
+    globalThis.document = realDocument;
+  }
 });
 
 const route = (from, to, { fromId = from, toId = to, filters = {}, stops } = {}) => ({

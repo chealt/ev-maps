@@ -1,6 +1,23 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 import { countEipaStatuses } from "../live-status.js";
 import { attemptsOf, downloadEipa, timeoutOf, toChargers } from "./eipa.js";
+
+const NOW = Date.UTC(2026, 10, 24, 12);
+
+beforeEach(() => setSystemTime(new Date(NOW)));
+afterEach(() => {
+  setSystemTime();
+  mock.restore();
+});
 
 // A pool with two stations: one electric with two points, one suspended.
 const files = {
@@ -122,14 +139,20 @@ describe("timeoutOf", () => {
 describe("downloadEipa", () => {
   const env = { EIPA_TOKEN: "token" };
   // A response that never comes: only the request's signal ends it.
-  const stalled = (_url, { signal }) =>
-    new Promise((_resolve, reject) => {
+  const stalled = (_url, { signal }) => {
+    if (signal.aborted) {
+      return Promise.reject(signal.reason);
+    }
+    return new Promise((_resolve, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason));
     });
+  };
   const answered = () => Promise.resolve(Response.json({ data: [1] }));
 
-  afterEach(() => {
-    mock.restore();
+  beforeEach(() => {
+    spyOn(AbortSignal, "timeout").mockImplementation(() =>
+      AbortSignal.abort(new DOMException("The operation timed out.", "TimeoutError"))
+    );
   });
 
   test("retries a timed-out live download once with a fresh request", async () => {

@@ -1,10 +1,12 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-// The page's language, which formatNumber reads; put back after, as the
-// other test files share the global.
+// The page's language, which formatNumber reads; put back after each test, as
+// the other test files share the global.
 const realDocument = globalThis.document;
-globalThis.document ??= { documentElement: { lang: "en" } };
-afterAll(() => {
+beforeEach(() => {
+  globalThis.document = { documentElement: { lang: "en" } };
+});
+afterEach(() => {
   if (realDocument === undefined) {
     delete globalThis.document;
   } else {

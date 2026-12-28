@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { testD1 } from "@ev-maps/worker/test-d1";
 import {
   encryptPayload,
@@ -7,6 +7,13 @@ import {
   toBase64Url,
   vapidToken,
 } from "./web-push.js";
+
+const NOW = Date.UTC(2026, 10, 24, 12);
+
+beforeEach(() => setSystemTime(new Date(NOW)));
+afterEach(() => {
+  setSystemTime();
+});
 
 const encoder = new TextEncoder();
 
