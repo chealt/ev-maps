@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { favoritesResponse, isFavoritesPath, validCharger } from "./favorites.js";
+import { testD1 } from "./test-d1.js";
+import { MAX_FAVORITES, favoritesResponse, isFavoritesPath, validCharger } from "./favorites.js";
 
 const CHARGER = {
   id: "ocm:123",
@@ -8,38 +9,41 @@ const CHARGER = {
   location: { lat: 47.5, lng: 19.04 },
 };
 
-// A D1 stand-in holding the favorites in a Map, enough for favorites.js's
-// statements.
 const fakeDb = () => {
-  const rows = new Map();
-  const statement = (sql, values = []) => ({
-    bind: (...bound) => statement(sql, bound),
-    all: async () => ({
-      results: [...rows.values()]
-        .filter((row) => row.user_id === values[0])
-        .sort((a, b) => b.added_at - a.added_at),
-    }),
-    first: async () => ({
-      count: [...rows.values()].filter(
-        (row) => row.user_id === values[0] && row.charger_id !== values[1]
-      ).length,
-    }),
+  const db = testD1("../migrations/0002_auth.sql", "../migrations/0005_favorites.sql");
+  db.sqlite.exec(`
+    INSERT INTO "user" VALUES ('user-1', 'Ada', 'ada@example.com', 1, NULL, 0, 0);
+    INSERT INTO "user" VALUES ('user-2', 'Bob', 'bob@example.com', 1, NULL, 0, 0);
+  `);
+  return db;
+};
+
+// A D1 wrapper that yields before each statement, so concurrent requests
+// interleave the way they can in Cloudflare Workers.
+const slowDb = (db) => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const slowStatement = (statement) => ({
+    bind: (...values) => slowStatement(statement.bind(...values)),
+    all: async () => {
+      await wait();
+      return statement.all();
+    },
+    first: async () => {
+      await wait();
+      return statement.first();
+    },
     run: async () => {
-      if (sql.startsWith("INSERT")) {
-        const [userId, chargerId, charger, addedAt] = values;
-        const key = `${userId}/${chargerId}`;
-        rows.set(key, {
-          user_id: userId,
-          charger_id: chargerId,
-          charger,
-          added_at: rows.get(key)?.added_at ?? addedAt,
-        });
-      } else {
-        rows.delete(`${values[0]}/${values[1]}`);
-      }
+      await wait();
+      return statement.run();
     },
   });
-  return { prepare: (sql) => statement(sql), rows };
+  return {
+    prepare: (sql) => slowStatement(db.prepare(sql)),
+    batch: async (statements) => {
+      await wait();
+      return db.batch(statements);
+    },
+  };
 };
 
 const call = (env, method, path, body, userId = "user-1") =>
@@ -96,7 +100,8 @@ describe("favoritesResponse", () => {
   });
 
   test("refuses invalid favorites, IDs and methods", async () => {
-    const env = { DB: fakeDb() };
+    const db = fakeDb();
+    const env = { DB: db };
     const status = async (...args) => (await call(env, ...args)).status;
     expect(await status("PUT", "/api/favorites/ocm%3A123", { charger: CHARGER })).toBe(400);
     expect(await status("PUT", "/api/favorites/ocm%3A999", { charger: CHARGER, addedAt: 1 })).toBe(
@@ -106,6 +111,45 @@ describe("favoritesResponse", () => {
       400
     );
     expect(await status("POST", "/api/favorites")).toBe(405);
-    expect(env.DB.rows.size).toBe(0);
+    expect(db.sqlite.query("SELECT COUNT(*) AS count FROM favorites").get().count).toBe(0);
+  });
+
+  test("the cap holds when requests are sent at once", async () => {
+    const db = fakeDb();
+    for (let index = 0; index < MAX_FAVORITES - 1; index++) {
+      db.sqlite
+        .query("INSERT INTO favorites (user_id, charger_id, charger, added_at) VALUES (?, ?, ?, ?)")
+        .run("user-1", `ocm:${index}`, JSON.stringify({ ...CHARGER, id: `ocm:${index}` }), index);
+    }
+    const env = { DB: slowDb(db) };
+    const favorite = (id) => ({
+      charger: { ...CHARGER, id },
+      addedAt: 1000,
+    });
+    const responses = await Promise.all([
+      call(env, "PUT", "/api/favorites/ocm%3Anew-a", favorite("ocm:new-a")),
+      call(env, "PUT", "/api/favorites/ocm%3Anew-b", favorite("ocm:new-b")),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(db.sqlite.query("SELECT COUNT(*) AS count FROM favorites").get().count).toBe(
+      MAX_FAVORITES
+    );
+    // At the cap, an existing favorite can still be saved again.
+    expect(
+      (
+        await call(env, "PUT", "/api/favorites/ocm%3A0", {
+          charger: { ...CHARGER, id: "ocm:0", name: "Updated" },
+          addedAt: 2000,
+        })
+      ).status
+    ).toBe(200);
+    expect(db.sqlite.query("SELECT COUNT(*) AS count FROM favorites").get().count).toBe(
+      MAX_FAVORITES
+    );
+    expect(
+      JSON.parse(
+        db.sqlite.query("SELECT charger FROM favorites WHERE charger_id = 'ocm:0'").get().charger
+      ).name
+    ).toBe("Updated");
   });
 });
