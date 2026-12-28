@@ -11,6 +11,7 @@ import { magicLink } from "better-auth/plugins";
 import { EVERY_15_MINUTES } from "@ev-maps/admin/crons.js";
 import { appleClientSecret, hasAppleCredentials } from "./apple-client-secret.js";
 import { countEvent } from "./admin-area.js";
+import { isBodyTooLarge } from "./request-body.js";
 
 const AUTH_PATH = "/api/auth";
 // Which providers have credentials, so the page only offers those.
@@ -29,6 +30,23 @@ const MAX_PASSKEY_NAME = 100;
 const MAX_PASSKEYS = 20;
 const PASSKEY_REGISTRATION_PATH = `${AUTH_PATH}/passkey/verify-registration`;
 const PASSKEY_UPDATE_PATH = `${AUTH_PATH}/passkey/update-passkey`;
+// Better Auth stores the fields of its sign-in requests in the main database:
+// OAuth state (including callback URLs and additional data) and magic-link
+// details in `verification`, users in `user`, and the request's User-Agent and
+// IP address in `session`. Its schemas put no maximum on those strings, so a
+// public sign-in POST could otherwise store a multi-megabyte row, and a
+// signed-in request could store a huge name or image. Bound the request body
+// and what reaches the tables.
+const MAX_AUTH_BODY_BYTES = 16 * 1024;
+const MAX_VERIFICATION_VALUE = 8 * 1024;
+const MAX_VERIFICATION_IDENTIFIER = 512;
+const MAX_EMAIL = 254;
+const MAX_USER_NAME = 200;
+const MAX_USER_IMAGE = 2048;
+const MAX_USER_AGENT = 300;
+const MAX_IP_ADDRESS = 100;
+
+const clip = (value, max) => (typeof value === "string" ? value.slice(0, max) : value);
 
 // Only providers with credentials are offered; see docs/DEPLOYMENT.md. A
 // user who signs in with another provider later, with the same verified
@@ -109,10 +127,63 @@ const createAuth = async (env, baseURL) => {
       // belongs to a verified email. Each deployment's own host.
       passkey({ rpID: hostname, rpName: "EV Maps", origin }),
     ],
-    // Usage stats: how many sign up and sign in (counts only).
+    // Usage stats (how many sign up and sign in: counts only), and bounds on
+    // what Better Auth writes to the auth tables.
     databaseHooks: {
-      user: { create: { after: () => countEvent(env, "sign_up") } },
-      session: { create: { after: () => countEvent(env, "sign_in") } },
+      user: {
+        create: {
+          before: async (user) => {
+            if (typeof user.email === "string" && user.email.length > MAX_EMAIL) {
+              return false;
+            }
+            return {
+              data: {
+                ...user,
+                name: clip(user.name, MAX_USER_NAME),
+                image: clip(user.image, MAX_USER_IMAGE),
+              },
+            };
+          },
+          after: () => countEvent(env, "sign_up"),
+        },
+        update: {
+          before: async (user) => ({
+            data: {
+              ...user,
+              ...(typeof user.name === "string" ? { name: clip(user.name, MAX_USER_NAME) } : {}),
+              ...(typeof user.image === "string"
+                ? { image: clip(user.image, MAX_USER_IMAGE) }
+                : {}),
+            },
+          }),
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => ({
+            data: {
+              ...session,
+              userAgent: clip(session.userAgent, MAX_USER_AGENT),
+              ipAddress: clip(session.ipAddress, MAX_IP_ADDRESS),
+            },
+          }),
+          after: () => countEvent(env, "sign_in"),
+        },
+      },
+      verification: {
+        create: {
+          before: async (verification) => {
+            if (
+              (typeof verification.value === "string" &&
+                verification.value.length > MAX_VERIFICATION_VALUE) ||
+              (typeof verification.identifier === "string" &&
+                verification.identifier.length > MAX_VERIFICATION_IDENTIFIER)
+            ) {
+              return false;
+            }
+          },
+        },
+      },
     },
     // The session, signed, in a cookie for 5 minutes: checking who's signed
     // in (e.g. for every status request) doesn't need the database then.
@@ -232,6 +303,9 @@ const handleAuth = async (request, env) => {
   if (new URL(request.url).pathname === PROVIDERS_PATH) {
     return providersResponse(providers);
   }
+  if (await isBodyTooLarge(request, MAX_AUTH_BODY_BYTES)) {
+    return errorResponse(413, "Request body too large");
+  }
   return (await passkeyRefused(request, env, auth)) ?? auth.handler(request);
 };
 
@@ -294,8 +368,13 @@ const routes = [
 ];
 
 export {
+  MAX_AUTH_BODY_BYTES,
   MAX_PASSKEYS,
   MAX_PASSKEY_NAME,
+  MAX_USER_AGENT,
+  MAX_USER_IMAGE,
+  MAX_USER_NAME,
+  MAX_VERIFICATION_VALUE,
   createAuth,
   deleteExpiredAuth,
   handleAuth,

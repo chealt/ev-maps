@@ -7,8 +7,13 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bu
 import { readFileSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import {
+  MAX_AUTH_BODY_BYTES,
   MAX_PASSKEYS,
   MAX_PASSKEY_NAME,
+  MAX_USER_AGENT,
+  MAX_USER_IMAGE,
+  MAX_USER_NAME,
+  MAX_VERIFICATION_VALUE,
   createAuth,
   deleteExpiredAuth,
   handleAuth,
@@ -240,6 +245,129 @@ describe("passkey limits", () => {
       }
     );
     expect(response.status).toBe(400);
+  });
+});
+
+describe("auth storage limits", () => {
+  test("refuses an oversized auth request body before Better Auth stores it", async () => {
+    const { sqlite } = await freshAuth({}, "http://auth-body-limit.test");
+    const response = await handleAuth(
+      new Request("http://auth-body-limit.test/api/auth/sign-in/magic-link", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://auth-body-limit.test" },
+        body: JSON.stringify({
+          email: "ada@example.com",
+          name: "x".repeat(MAX_AUTH_BODY_BYTES + 1),
+        }),
+      }),
+      {
+        DB: sqlite,
+        BETTER_AUTH_SECRET: "a".repeat(32),
+        BETTER_AUTH_URL: "http://auth-body-limit.test",
+      }
+    );
+    expect(response.status).toBe(413);
+    expect(sqlite.query("SELECT COUNT(*) AS count FROM verification").get().count).toBe(0);
+  });
+
+  test("does not store oversized OAuth state in the verification table", async () => {
+    const { auth, sqlite } = await freshAuth(
+      { GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "secret" },
+      "http://auth-state-limit.test"
+    );
+    const original = console.error;
+    console.error = () => {};
+    let response;
+    try {
+      response = await auth.handler(
+        new Request("http://auth-state-limit.test/api/auth/sign-in/social", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "http://auth-state-limit.test",
+          },
+          body: JSON.stringify({
+            provider: "google",
+            callbackURL: `/${"x".repeat(MAX_VERIFICATION_VALUE)}`,
+          }),
+        })
+      );
+    } finally {
+      console.error = original;
+    }
+    expect(response.status).toBe(500);
+    expect(sqlite.query("SELECT COUNT(*) AS count FROM verification").get().count).toBe(0);
+  });
+
+  test("clips a magic-link user's name to the user name limit", async () => {
+    const { auth, sqlite } = await freshAuth({}, "http://auth-name-limit.test");
+    let link = null;
+    const original = console.log;
+    console.log = (...args) => {
+      const text = args.join(" ");
+      if (text.startsWith("Sign-in link for")) {
+        link = text.split(": ").at(-1);
+      }
+    };
+    try {
+      await auth.handler(
+        new Request("http://auth-name-limit.test/api/auth/sign-in/magic-link", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "http://auth-name-limit.test",
+          },
+          body: JSON.stringify({
+            email: "ada@example.com",
+            name: "x".repeat(MAX_USER_NAME + 1000),
+          }),
+        })
+      );
+    } finally {
+      console.log = original;
+    }
+    expect(link).toBeTruthy();
+    const response = await auth.handler(new Request(link));
+    expect(response.status).toBe(302);
+    const row = sqlite.query('SELECT name FROM "user" WHERE email = ?').get("ada@example.com");
+    expect(row.name).toHaveLength(MAX_USER_NAME);
+  });
+
+  test("clips names and images saved through update-user", async () => {
+    const { auth, sqlite } = await freshAuth({}, "http://auth-update-limit.test");
+    const cookie = await sessionCookieOf(auth, await signInLinkOf(auth, "ada@example.com"));
+    const response = await auth.handler(
+      new Request("http://auth-update-limit.test/api/auth/update-user", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "http://auth-update-limit.test",
+          cookie,
+        },
+        body: JSON.stringify({
+          name: "x".repeat(MAX_USER_NAME + 100),
+          image: `https://example.com/${"x".repeat(MAX_USER_IMAGE + 100)}`,
+        }),
+      })
+    );
+    expect(response.status).toBe(200);
+    const row = sqlite
+      .query('SELECT length(name) AS name, length(image) AS image FROM "user" WHERE email = ?')
+      .get("ada@example.com");
+    expect(row).toEqual({ name: MAX_USER_NAME, image: MAX_USER_IMAGE });
+  });
+
+  test("clips the User-Agent stored with a session", async () => {
+    const { auth, sqlite } = await freshAuth({}, "http://auth-agent-limit.test");
+    const link = await signInLinkOf(auth, "ada@example.com");
+    const response = await auth.handler(
+      new Request(link, {
+        headers: { "user-agent": "x".repeat(MAX_USER_AGENT + 100) },
+      })
+    );
+    expect(response.status).toBe(302);
+    const row = sqlite.query('SELECT length("userAgent") AS len FROM "session"').get();
+    expect(row.len).toBe(MAX_USER_AGENT);
   });
 });
 
