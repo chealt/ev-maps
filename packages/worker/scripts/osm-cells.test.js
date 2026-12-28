@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
-import { cellCollector, cellFiles, center, featureId, placeCells } from "./osm-cells.js";
+import {
+  cellCollector,
+  cellFiles,
+  center,
+  featureId,
+  placeCells,
+  splitLines,
+} from "./osm-cells.js";
 
 const FIXTURE = new URL("./fixtures/osm.geojsonseq", import.meta.url);
 
@@ -13,6 +20,14 @@ const collect = async () => {
 };
 
 describe("osm-cells", () => {
+  test("splits lines only at newlines, across chunks", async () => {
+    const first = JSON.stringify({ name: "a\u2028b\u2029c" });
+    const lines = await Array.fromAsync(
+      splitLines([first.slice(0, 11), `${first.slice(11)}\n{"id"`, ":2}\n", "last"])
+    );
+    expect(lines).toEqual([first, '{"id":2}', "last"]);
+  });
+
   test("puts chargers in their cell as Overpass-like elements", async () => {
     const cells = await collect();
     expect(cells.get("47,19").chargers).toEqual([
