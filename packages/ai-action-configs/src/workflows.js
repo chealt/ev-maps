@@ -2,15 +2,14 @@
 // workflow that runs pi with its prompt on its schedule and opens a pull
 // request with what it changed. scripts/generate-workflows.js writes them.
 //
-// A config: { "cron": "daily", "prompt": "…", "model": "deepseek-v4.1-flash" }.
+// A config: { "cron": "daily", "prompt": "…", "model": "deepseek-flash" }.
 // With "fixes": { "labels": ["security"], "prefix": "Security" }, each run
 // fixes one problem no open pull request fixes yet (#450): pi finds it,
 // checks the open pull requests itself (gh), fixes it, and the run opens a
 // pull request of its own with the labels; the next run takes another.
 // `cron` is "hourly", "daily", "weekly" or a five-field cron expression
-// (UTC). Every model is used through Radius (#314), the organization's AI
-// gateway, with its budgets, policies and analytics: `model` is a Radius
-// model ID (radius.pi.dev/v1/config), and no other provider is allowed.
+// (UTC). Every model is used through DeepSeek's own API (#662): `model` is a
+// DeepSeek model ID, and no other provider is allowed.
 // Optional: `thinking`, pi's thinking level; `input`, { "run": "…",
 // "secrets": ["…"] }, a command run before pi with those secrets (pi never
 // gets them), whose output pi reads as data (#546); and, with fixes,
@@ -30,10 +29,9 @@ const THINKING = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 const INPUT_FILE = "$RUNNER_TEMP/ai-input.txt";
 const INPUT_PATH = "${{ runner.temp }}/ai-input.txt";
 
-// pi's built-in Radius provider (radius.pi.dev, keys from
-// radius.earendil.com), and the secret its API key comes from.
-const PROVIDER = "radius";
-const API_KEY = "RADIUS_API_KEY";
+// pi's built-in DeepSeek provider, and the secret its API key comes from.
+const PROVIDER = "deepseek";
+const API_KEY = "DEEPSEEK_API_KEY";
 // The chealt harness (#652, github.com/chealt/pi): pi on a durable session
 // store, a root devDependency, so bun.lock pins it and the pi it runs. The
 // root package.json's harness script runs it: bun run finds its bin in
@@ -74,7 +72,7 @@ const configErrors = (name, config) => {
   }
   const { cron, prompt, model, provider, fixes, thinking, input } = config ?? {};
   if (provider !== undefined && provider !== PROVIDER) {
-    errors.push(`${name}: models are used through Radius only; remove "provider"`);
+    errors.push(`${name}: models are used through DeepSeek only; remove "provider"`);
   }
   if (!["hourly", "daily", "weekly"].includes(cron) && !CRON.test(cron ?? "")) {
     errors.push(`${name}: cron must be hourly, daily, weekly or a cron expression`);
@@ -253,7 +251,7 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 `
     : "";
   return `${headOf(name, cron, permissions)}${inputStepOf(input)}${inputNote}
-      # The model through Radius, with only the prompt's model (no --approve).
+      # The model through DeepSeek, with only the prompt's model (no --approve).
       - name: Fix one problem with the harness
         shell: bash
         env:
@@ -291,7 +289,7 @@ const fixesWorkflowOf = (name, { cron, prompt, model, thinking, input, fixes }) 
 
 const pullRequestWorkflowOf = (name, { cron, prompt, model, thinking, input }) =>
   `${headOf(name, cron, ["contents: write", "pull-requests: write"])}${inputStepOf(input)}
-      # The model through Radius, with the organization's key.
+      # The model through DeepSeek, with the organization's key.
       # No --approve: only the prompt's model, without the repository's own pi
       # setup (.pi). pi's final message, its report of what it did, is kept
       # (--output) for the pull request's description.

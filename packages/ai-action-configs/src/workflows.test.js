@@ -13,7 +13,7 @@ import {
 const config = {
   cron: "daily",
   prompt: 'Upgrade the "outdated" packages',
-  model: "claude-opus-5-5",
+  model: "deepseek-flash",
 };
 
 describe("the repository's workflows", () => {
@@ -92,10 +92,10 @@ describe("configErrors", () => {
     ]);
   });
 
-  test("allows models through Radius only", () => {
-    expect(configErrors("upgrade-packages", { ...config, provider: "radius" })).toEqual([]);
+  test("allows models through DeepSeek only", () => {
+    expect(configErrors("upgrade-packages", { ...config, provider: "deepseek" })).toEqual([]);
     expect(configErrors("upgrade-packages", { ...config, provider: "anthropic" })).toEqual([
-      'upgrade-packages: models are used through Radius only; remove "provider"',
+      'upgrade-packages: models are used through DeepSeek only; remove "provider"',
     ]);
   });
 });
@@ -184,7 +184,7 @@ describe("workflowOf with thinking, input and issues", () => {
   });
 
   test("runs pi at the thinking level", () => {
-    expect(workflow).toContain('--model "radius/claude-opus-5-5" --thinking low');
+    expect(workflow).toContain('--model "deepseek/deepseek-flash" --thinking low');
     expect(workflowOf("upgrade-packages", config)).not.toContain("--thinking");
   });
 
@@ -233,12 +233,12 @@ describe("workflowOf", () => {
 
   test("runs pi with the prompt and model on the schedule", () => {
     expect(workflow).toContain(`- cron: ${cronOf("upgrade-packages", "daily")}\n`);
-    expect(workflow).toContain('--model "radius/claude-opus-5-5"');
+    expect(workflow).toContain('--model "deepseek/deepseek-flash"');
     // The prompt, quoted for YAML, reaches pi through an environment variable.
     expect(workflow).toContain('PROMPT: Upgrade the "outdated" packages\n');
-    // Through Radius, with its key, and no other provider's.
-    expect(workflow).toContain("RADIUS_API_KEY: ${{ secrets.RADIUS_API_KEY }}");
-    expect(workflow).not.toMatch(/ANTHROPIC|OPENAI|GEMINI/);
+    // Through DeepSeek, with its key, and no other provider's.
+    expect(workflow).toContain("DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}");
+    expect(workflow).not.toMatch(/ANTHROPIC|OPENAI|GEMINI|RADIUS/);
     // The session syncs only when the secret (or the variable) is set.
     expect(workflow).toContain("CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}");
   });

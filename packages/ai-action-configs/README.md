@@ -18,19 +18,17 @@ set.
 {
   "cron": "daily",
   "prompt": "Upgrade the packages released over a week ago",
-  "model": "deepseek-v4.1-flash"
+  "model": "deepseek-flash"
 }
 ```
 
 - `cron`: `hourly`, `daily` (06:xx UTC), `weekly` (Mondays 06:xx UTC), or a
   five-field cron expression. Named schedules get a minute of their own, so
   the configs don't all start at once.
-- `model`: a model ID of [Radius](https://radius.earendil.com), the
-  organization's AI gateway (its catalog: `radius.pi.dev/v1/config`, or
-  `pi --list-models radius`). Every action uses its model through Radius,
-  with the `RADIUS_API_KEY` repository secret, so the organization's budgets,
-  policies and analytics apply; a config naming another `provider` is
-  rejected.
+- `model`: a model ID of DeepSeek (`pi --list-models deepseek` lists them).
+  Every action uses its model through DeepSeek's own API, with the
+  `DEEPSEEK_API_KEY` repository secret; a config naming another `provider`
+  is rejected.
 - The file name is the config's name: lowercase letters, digits and dashes.
 - `thinking` (optional): pi's thinking level (`off`, `minimal`, `low`,
   `medium`, `high`, `xhigh` or `max`).
