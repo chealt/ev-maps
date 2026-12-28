@@ -3,7 +3,7 @@
 // which can leave the pages warmed before it cold again, so a load that
 // waited for the server means the setup warms once more.
 import { describe, expect, test } from "bun:test";
-import { WARM_TTFB, slowPages } from "./global-setup.js";
+import { WARM_TTFB, hasPerformanceTest, slowPages } from "./global-setup.js";
 
 describe("warming the pages", () => {
   test("counts a page that waited for the server as not warmed", () => {
@@ -20,5 +20,24 @@ describe("warming the pages", () => {
   test("finds every page warm when they answered from their cache", () => {
     expect(slowPages([{ path: "/", ms: 120 }])).toEqual([]);
     expect(slowPages([])).toEqual([]);
+  });
+});
+
+describe("deciding whether a shard needs the warming", () => {
+  test("finds a @performance test in any nested suite", () => {
+    expect(
+      hasPerformanceTest([
+        {
+          specs: [{ tags: ["ui"] }],
+          suites: [{ specs: [{ tags: ["performance", "regression"] }] }],
+        },
+      ])
+    ).toBe(true);
+  });
+
+  test("doesn't find one when the shard only has other tests, or none", () => {
+    expect(hasPerformanceTest([{ specs: [{ tags: ["ui", "regression"] }] }])).toBe(false);
+    expect(hasPerformanceTest([])).toBe(false);
+    expect(hasPerformanceTest([{ specs: [] }])).toBe(false);
   });
 });
