@@ -162,6 +162,31 @@ const errorResponse = (status, error, extra = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+// The passkey request's body as far as the name is concerned. Better Auth
+// parses JSON and form bodies (urlencoded and multipart), so a form-encoded
+// request must be checked too; reading only JSON would let a client send an
+// oversized name as a form. For forms, the last `name` field wins, as in
+// Better Auth's parser.
+const passkeyBodyOf = async (request) => {
+  const contentType = request.headers.get("content-type")?.toLowerCase() ?? "";
+  if (
+    contentType.includes("application/x-www-form-urlencoded") ||
+    contentType.includes("multipart/form-data")
+  ) {
+    const form = await request.clone().formData();
+    let name;
+    let hasName = false;
+    form.forEach((value, key) => {
+      if (key === "name") {
+        name = value;
+        hasName = true;
+      }
+    });
+    return hasName ? { name } : {};
+  }
+  return JSON.parse(await request.clone().text());
+};
+
 // Better Auth takes the passkey's name as it comes (verify-registration and
 // update-passkey) and lets an account add any number of passkeys; both
 // endpoints are only signed in. Without a limit, a signed-in client could
@@ -175,9 +200,9 @@ const passkeyRefused = async (request, env, auth) => {
   }
   let body;
   try {
-    body = JSON.parse(await request.clone().text());
+    body = await passkeyBodyOf(request);
   } catch {
-    // Not JSON: Better Auth's body parser answers it.
+    // Not a body Better Auth can parse either: Better Auth's parser answers it.
     return null;
   }
   if (
