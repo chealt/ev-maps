@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
 // IndexedDB through idb-keyval, and localStorage: both in memory.
 const stored = new Map();
@@ -9,27 +9,27 @@ mock.module("idb-keyval", () => ({
   },
 }));
 const legacy = new Map();
-// Put back after, as the other test files share the global.
+// Put back after each test, as the other test files share the global.
 const realLocalStorage = globalThis.localStorage;
-afterAll(() => {
-  mock.restore();
-  if (realLocalStorage === undefined) {
-    delete globalThis.localStorage;
-  } else {
-    globalThis.localStorage = realLocalStorage;
-  }
-});
-globalThis.localStorage = {
-  getItem: (key) => legacy.get(key) ?? null,
-  setItem: (key, value) => legacy.set(key, String(value)),
-  removeItem: (key) => legacy.delete(key),
-};
+afterAll(() => mock.restore());
 
 const { readMapView, saveMapView } = await import("./saved-state.js");
 
 beforeEach(() => {
   stored.clear();
   legacy.clear();
+  globalThis.localStorage = {
+    getItem: (key) => legacy.get(key) ?? null,
+    setItem: (key, value) => legacy.set(key, String(value)),
+    removeItem: (key) => legacy.delete(key),
+  };
+});
+afterEach(() => {
+  if (realLocalStorage === undefined) {
+    delete globalThis.localStorage;
+  } else {
+    globalThis.localStorage = realLocalStorage;
+  }
 });
 
 describe("readMapView", () => {

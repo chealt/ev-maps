@@ -97,7 +97,7 @@ describe("validReport", () => {
 // A D1 wrapper that yields before each statement, so concurrent requests
 // interleave the way they can in Cloudflare Workers.
 const slowDb = (db) => {
-  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const wait = () => Promise.resolve();
   const slowStatement = (statement) => ({
     bind: (...values) => slowStatement(statement.bind(...values)),
     all: async () => {

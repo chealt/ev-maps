@@ -1,4 +1,13 @@
-import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 import { refreshStatuses } from "./live-status.js";
 
 // A DB stand-in: EIPA's point-pools metadata, and the snapshot batches saved.
@@ -37,7 +46,9 @@ const timedOut = () =>
 const FIVE_PAST = Date.UTC(2026, 0, 1, 12, 5);
 
 describe("refreshStatuses", () => {
+  beforeEach(() => setSystemTime(new Date(FIVE_PAST)));
   afterEach(() => {
+    setSystemTime();
     mock.restore();
   });
 

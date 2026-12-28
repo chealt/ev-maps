@@ -1,16 +1,19 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { map } from "./pl/map.js";
 
 // The page's language and its messages, as Layout.astro bakes them in; the
-// other test files share the global, so it's put back after.
+// global is put back after each test, and a fresh module instance keeps its
+// cached messages from leaking into the other test files.
 const realDocument = globalThis.document;
-globalThis.document = {
-  documentElement: { lang: "pl" },
-  getElementById: () => ({ textContent: JSON.stringify({ messages: map.messages }) }),
-};
-const { message } = await import("../lib/messages.js");
+const { message } = await import("@ev-maps/ui/messages.js?plurals");
 
-afterAll(() => {
+beforeEach(() => {
+  globalThis.document = {
+    documentElement: { lang: "pl" },
+    getElementById: () => ({ textContent: JSON.stringify({ messages: map.messages }) }),
+  };
+});
+afterEach(() => {
   if (realDocument === undefined) {
     delete globalThis.document;
   } else {

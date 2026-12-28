@@ -1,4 +1,13 @@
-import { afterEach, describe, expect, mock, setSystemTime, spyOn, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  setSystemTime,
+  spyOn,
+  test,
+} from "bun:test";
 import { refreshStatuses } from "./live-status.js";
 
 // A DB stand-in: EIPA's point-pools metadata, and the snapshot batches saved.
@@ -37,10 +46,17 @@ const adminDb = () => {
 };
 
 // A response that never comes: only the request's signal ends it.
-const stalled = (_url, { signal }) =>
-  new Promise((_resolve, reject) => {
+const stalled = (_url, { signal }) => {
+  if (signal.aborted) {
+    return Promise.reject(signal.reason);
+  }
+  return new Promise((_resolve, reject) => {
     signal.addEventListener("abort", () => reject(signal.reason));
   });
+};
+// An already-aborted signal, so a timeout test doesn't wait on a real timer.
+const timedOutSignal = () =>
+  AbortSignal.abort(new DOMException("The operation timed out.", "TimeoutError"));
 const answered = () =>
   Promise.resolve(
     Response.json({ data: [{ point_id: 1, status: { availability: 1, status: 1 } }] })
@@ -50,6 +66,7 @@ const answered = () =>
 const FIVE_PAST = Date.UTC(2026, 0, 1, 12, 5);
 
 describe("live status", () => {
+  beforeEach(() => setSystemTime(new Date(FIVE_PAST)));
   afterEach(() => {
     setSystemTime();
     mock.restore();
@@ -59,9 +76,8 @@ describe("live status", () => {
     for (const method of ["log", "warn", "error"]) {
       spyOn(console, method).mockImplementation(() => {});
     }
-    // Each attempt's timeout, shortened from minutes.
-    const timeout = AbortSignal.timeout.bind(AbortSignal);
-    spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(10));
+    // Each attempt's timeout, without waiting on a real timer.
+    spyOn(AbortSignal, "timeout").mockImplementation(timedOutSignal);
   };
 
   test("saves EIPA's statuses when the retry after a timeout answers", async () => {
