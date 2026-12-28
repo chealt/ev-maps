@@ -278,7 +278,9 @@ jobs:
         if: needs.changes.outputs.build == 'true'
         with:
           name: ev-maps-dist
-          path: packages/app/dist
+          path: packages/app/.cloudflare/output/v1
+          # The app's build output is under the hidden .cloudflare directory.
+          include-hidden-files: true
           # The deploy needs it: a build that writes elsewhere must fail here.
           if-no-files-found: error
 
@@ -603,7 +605,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ev-maps-dist
-          path: packages/app/dist
+          path: packages/app/.cloudflare/output/v1
 
       # Production only: previews share the database, so a pull request
       # mustn't change its schema before it's merged.

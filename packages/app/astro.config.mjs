@@ -21,8 +21,9 @@ const precacheManifest = () => ({
 export default defineConfig({
   output: "static",
   // Pages are static, except those with `prerender = false` (the admin errors
-  // page): the adapter builds those into dist/server, which the Worker runs
-  // (packages/worker/src/app-server.js); the static files go to dist/client.
+  // page): the adapter builds those into its Cloudflare output, which the
+  // Worker runs (packages/worker/src/app-server.js); the static files go to
+  // the output's assets directory.
   adapter: cloudflare(),
   // Production's main address, for absolute URLs such as the pages' hreflang
   // links. It also answers on ev-maps.chealt.workers.dev.

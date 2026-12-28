@@ -3,9 +3,12 @@
 ## Cloudflare Workers
 
 The app is served by the `ev-maps` Cloudflare Worker (`packages/worker`) as
-static assets (`packages/worker/wrangler.toml` points at
-`packages/app/dist/client`), and hands the server-rendered pages to Astro's
-server in `packages/app/dist/server`.
+static assets (`packages/worker/wrangler.toml` points at the app's
+`.cloudflare/output/v1/workers/default/assets`), and hands the
+server-rendered pages to Astro's server in
+`.cloudflare/output/v1/workers/default/bundle/entry.mjs`.
+The app's build is configured in `packages/app/cloudflare.config.ts`; the
+Worker itself is still deployed with Wrangler.
 The `Deploy` job in
 `.github/workflows/app.yml` deploys it once lint, build and tests pass:
 
@@ -29,8 +32,9 @@ The `Deploy` job in
   returns to authorized redirect URIs, which can't contain wildcards, so this
   is the one preview address to add to the OAuth client.
 
-It deploys the `ev-maps-dist` artifact from the `Build` job, so the app is
-built in GitHub Actions, not by Cloudflare.
+It deploys the `ev-maps-dist` artifact (`packages/app/.cloudflare/output/v1`)
+from the `Build` job, so the app is built in GitHub Actions, not by
+Cloudflare.
 
 The `Build` job exports the chargers from the production D1 database for the
 country pages, so it needs the Cloudflare secrets too. The export reads D1

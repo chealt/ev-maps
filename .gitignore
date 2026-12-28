@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+.cloudflare/
 
 # Chargers exported for the country pages (bun run export:chargers)
 packages/app/data/
