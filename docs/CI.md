@@ -205,3 +205,17 @@ The secrets and variables CI needs are listed in
 On pull requests, the test shards run only the end-to-end tests related to
 what changed, and the `@regression` tests; see
 [Which Tests a Pull Request Runs](TESTING_GUIDELINES.md#which-tests-a-pull-request-runs).
+
+## Merging Pull Requests
+
+`merge-pr.yml` turns on squash auto-merge when a pull request to `main` is
+opened, reopened or marked ready for review, so it merges once the required
+checks pass, **Visual review** included. To keep one from merging, make it a
+draft, or turn auto-merge off on the pull request. Pull requests from forks
+are left out.
+
+`main` requires branches to be up to date, and auto-merge doesn't update
+them: rebase a pull request that has fallen behind.
+
+It merges with the `AI_ACTIONS_TOKEN` secret, because a merge made with
+`GITHUB_TOKEN` doesn't start the workflows that run on `main`.
