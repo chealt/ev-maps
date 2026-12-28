@@ -33,12 +33,16 @@ describe("osm extract decideDispatch", () => {
 
   test("waits a few hours after a dispatch", () => {
     expect(
-      decideDispatch({ manifestTime: NOW - 8 * DAY_MS, lastDispatchAt: NOW - HOUR_MS, now: NOW })
+      decideDispatch({
+        manifestTime: NOW - 8 * DAY_MS,
+        lastDispatchAt: NOW - 6 * HOUR_MS,
+        now: NOW,
+      })
     ).toEqual({ action: "waiting", misses: 0 });
   });
 
   test("retries when the manifest isn't newer hours after a dispatch, reporting repeated misses", () => {
-    const stale = { manifestTime: NOW - 8 * DAY_MS, lastDispatchAt: NOW - 5 * HOUR_MS, now: NOW };
+    const stale = { manifestTime: NOW - 8 * DAY_MS, lastDispatchAt: NOW - 8 * HOUR_MS, now: NOW };
     expect(decideDispatch({ ...stale, misses: 0 })).toEqual({
       action: "retry",
       misses: 1,
@@ -91,15 +95,15 @@ describe("osm extract runExtractCheck", () => {
 
     expect((await runExtractCheck(env, { now: NOW, dispatch })).action).toBe("due");
     expect((await runExtractCheck(env, { now: NOW + HOUR_MS, dispatch })).action).toBe("waiting");
-    expect((await runExtractCheck(env, { now: NOW + 5 * HOUR_MS, dispatch })).action).toBe("retry");
+    expect((await runExtractCheck(env, { now: NOW + 8 * HOUR_MS, dispatch })).action).toBe("retry");
     expect(env.ADMIN_DB.errors).toHaveLength(0);
-    expect((await runExtractCheck(env, { now: NOW + 10 * HOUR_MS, dispatch })).report).toBe(true);
+    expect((await runExtractCheck(env, { now: NOW + 16 * HOUR_MS, dispatch })).report).toBe(true);
     expect(tokens).toEqual(["token", "token", "token"]);
     expect(env.ADMIN_DB.errors).toHaveLength(1);
 
     // The workflow ran: the manifest is newer than the last dispatch.
-    env.OSM = bucket(NOW + 11 * HOUR_MS);
-    expect((await runExtractCheck(env, { now: NOW + 12 * HOUR_MS, dispatch })).action).toBe(
+    env.OSM = bucket(NOW + 17 * HOUR_MS);
+    expect((await runExtractCheck(env, { now: NOW + 18 * HOUR_MS, dispatch })).action).toBe(
       "fresh"
     );
     expect(tokens).toHaveLength(3);

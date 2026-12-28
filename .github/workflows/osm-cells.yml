@@ -89,16 +89,23 @@ jobs:
 
       # One extract at a time, deleting it once filtered, so only the
       # small filtered files stay on disk. Their data is as old as the
-      # oldest extract, so that's the timestamp the manifest gets.
+      # oldest extract, so that's the timestamp the manifest gets. A download
+      # under 50 KB/s for a minute has stalled, so it starts again. Each
+      # extract's times are logged, to see what a slow run spends them on.
       - name: Download and filter the extracts
         working-directory: ${{ runner.temp }}
         run: |
           mkdir -p filtered
           for extract in $EXTRACTS; do
             name="${extract//\//-}"
-            curl --fail --silent --show-error --location --retry 3 \
+            start=$SECONDS
+            curl --fail --silent --show-error --location \
+              --retry 5 --retry-all-errors --connect-timeout 30 \
+              --speed-limit 50000 --speed-time 60 \
               --output extract.osm.pbf \
               "https://download.geofabrik.de/$extract-latest.osm.pbf"
+            downloaded=$SECONDS
+            size=$(($(stat --format %s extract.osm.pbf) / 1000000))
             osmium fileinfo --no-progress \
               --get header.option.osmosis_replication_timestamp \
               extract.osm.pbf >> timestamps.txt
@@ -107,6 +114,7 @@ jobs:
               nwr/amenity=charging_station,cafe,toilets,restaurant,fast_food \
               nwr/leisure=playground
             rm extract.osm.pbf
+            echo "$extract: $size MB, downloaded in $((downloaded - start)) s, filtered in $((SECONDS - downloaded)) s"
           done
           oldest="$(grep . timestamps.txt | sort | head -n 1)"
           if [ -z "$oldest" ]; then
