@@ -9,6 +9,11 @@
 
 import { isRealTraffic } from "./real-traffic.js";
 import { EVERY_15_MINUTES } from "./crons.js";
+import {
+  MAX_SPANS_PER_DAY,
+  TELEMETRY_QUOTA_EVENT as QUOTA_EVENT,
+  reserveDailyQuota,
+} from "./quota.js";
 import { INSERT_SPAN } from "./tracing.js";
 
 const TELEMETRY_PATH = "/api/telemetry";
@@ -17,10 +22,9 @@ const MAX_BODY_BYTES = 32 * 1024;
 const MAX_SPANS = 50;
 const MAX_VITALS = 20;
 // A day's rows, across every client: generous for the site's traffic, but
-// fixed, so the public endpoint can't grow the tables without bound.
-const MAX_SPANS_PER_DAY = 50_000;
+// fixed, so the public endpoint can't grow the tables without bound. The
+// Worker's traces share the spans' quota (src/tracing.js).
 const MAX_VITALS_PER_DAY = 10_000;
-const QUOTA_EVENT = "telemetry";
 const MAX_DURATION_MS = 10 * 60 * 1000;
 const VITALS = new Set(["LCP", "INP", "CLS", "FCP", "TTFB"]);
 const RATINGS = new Set(["good", "needs-improvement", "poor"]);
@@ -41,28 +45,6 @@ const json = (data, status = 200) =>
 
 const isFiniteBetween = (value, min, max) =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
-
-const dayOf = (time) => new Date(time).toISOString().slice(0, 10);
-
-// Reserves `count` rows of the day's quota for `dimension`, in usage_daily:
-// the update only runs while the new count fits, so concurrent requests can't
-// exceed it. The public usage route can't write this event (its events are
-// the pages' own, in admin-area.js), and the quota is one row a day.
-const reserveDailyQuota = async (db, dimension, count, limit, now) => {
-  if (count > limit) {
-    return false;
-  }
-  const row = await db
-    .prepare(
-      `INSERT INTO usage_daily (day, event, dimension, count) VALUES (?, ?, ?, ?)
-       ON CONFLICT (day, event, dimension) DO UPDATE SET count = count + excluded.count
-       WHERE count <= ? - excluded.count
-       RETURNING count`
-    )
-    .bind(dayOf(now), QUOTA_EVENT, dimension, count, limit)
-    .first();
-  return Boolean(row);
-};
 
 // A page's span as the row to store, or null if it isn't one.
 const validSpan = (span, now) => {
@@ -136,6 +118,7 @@ const telemetryResponse = async (request, env, now = Date.now()) => {
       // page drops what the answer says wasn't recorded.
       const allowedSpans = (await reserveDailyQuota(
         env.ADMIN_DB,
+        QUOTA_EVENT,
         "spans",
         spans.length,
         MAX_SPANS_PER_DAY,
@@ -145,6 +128,7 @@ const telemetryResponse = async (request, env, now = Date.now()) => {
         : [];
       const allowedVitals = (await reserveDailyQuota(
         env.ADMIN_DB,
+        QUOTA_EVENT,
         "vitals",
         vitals.length,
         MAX_VITALS_PER_DAY,

@@ -64,8 +64,10 @@ when it's blocked), the page sends them itself every 30 seconds and when
 it's left. The Worker keeps only valid spans and vitals, and only known
 attributes, and deletes what's older than 14 days every 15 minutes. The
 public endpoint stores at most 50,000 spans and 10,000 vitals a day
-(`MAX_SPANS_PER_DAY` and `MAX_VITALS_PER_DAY`), so it can't fill the admin
-database; past the cap, a batch is accepted but not recorded.
+(`MAX_SPANS_PER_DAY` and `MAX_VITALS_PER_DAY`), and the Worker's own
+traces count toward the same 50,000 spans, so neither can fill the admin
+database; past the cap, a trace is skipped and a batch is accepted but
+not recorded.
 
 ## The admin page
 
