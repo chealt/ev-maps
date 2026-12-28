@@ -1,0 +1,196 @@
+# Keeps the open pull requests up to date with main, which merging requires
+# (merge-pr.yml turns on auto-merge, which doesn't update branches). After
+# every push to main it rebases each pull request to main that is behind:
+# with git alone when that has no conflicts, else with the chealt harness
+# (the prompt: .github/update-prs.md). Drafts and forks are left out.
+#
+# Every push has a lease on the commit that was checked, so a newer push to
+# the branch wins. It pushes with AI_ACTIONS_TOKEN: pushes made with
+# GITHUB_TOKEN don't start the pull request's checks.
+name: Update pull requests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-prs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Rebase the pull requests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.AI_ACTIONS_TOKEN }}
+      # A cap on harness runs per push to main.
+      MAX_CONFLICTS: "10"
+    outputs:
+      conflicts: ${{ steps.rebase.outputs.conflicts }}
+    steps:
+      - name: Require the AI actions token
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the AI_ACTIONS_TOKEN repository secret."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.AI_ACTIONS_TOKEN }}
+          ref: main
+          fetch-depth: 0
+
+      - name: Rebase, and list the conflicts
+        id: rebase
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          report() { echo "- #$number: $1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
+          gh pr list --base main --state open --limit 200 \
+            --json number,headRefName,headRefOid,isDraft,isCrossRepository \
+            --jq '.[] | select((.isDraft or .isCrossRepository) | not) | [.number, .headRefOid, .headRefName] | @tsv' \
+            > "$RUNNER_TEMP/open.tsv"
+
+          conflicts='[]'
+          while IFS=$'\t' read -r number sha branch; do
+            if ! git fetch --quiet origin "$sha"; then
+              report "skipped, its commit could not be fetched"
+              continue
+            fi
+            if git merge-base --is-ancestor origin/main "$sha"; then
+              report "up to date"
+              continue
+            fi
+            git checkout --quiet --detach "$sha"
+            if git rebase --quiet origin/main >/dev/null 2>&1; then
+              if git diff --quiet origin/main HEAD; then
+                report "skipped, main already has its changes"
+              elif git push --quiet --force-with-lease="refs/heads/$branch:$sha" origin "HEAD:refs/heads/$branch"; then
+                report "rebased"
+              else
+                report "not pushed, its branch moved on or the push was refused"
+                echo "::warning::#$number could not be pushed."
+              fi
+              continue
+            fi
+            git rebase --abort
+            if [ "$(jq length <<< "$conflicts")" -ge "$MAX_CONFLICTS" ]; then
+              report "conflicts, left for a later run (over $MAX_CONFLICTS)"
+              continue
+            fi
+            report "conflicts, for the harness to resolve"
+            conflicts=$(jq -c --argjson number "$number" --arg sha "$sha" --arg branch "$branch" \
+              '. + [{number: $number, sha: $sha, branch: $branch}]' <<< "$conflicts")
+          done < "$RUNNER_TEMP/open.tsv"
+          echo "conflicts=$conflicts" >> "$GITHUB_OUTPUT"
+
+  resolve:
+    name: "Resolve the conflicts of #${{ matrix.pr.number }}"
+    needs: update
+    if: needs.update.outputs.conflicts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        pr: ${{ fromJSON(needs.update.outputs.conflicts) }}
+    env:
+      NUMBER: ${{ matrix.pr.number }}
+      BRANCH: ${{ matrix.pr.branch }}
+      SHA: ${{ matrix.pr.sha }}
+      MODEL: deepseek/deepseek-flash
+    steps:
+      # Without credentials: the harness runs commands, and only the last
+      # step may push.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.pr.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      - name: Install the harness
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Describe the conflicts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          {
+            # From main: the branch can predate the prompt.
+            git show origin/main:.github/update-prs.md
+            gh pr view "$NUMBER" --json title,body \
+              --jq '"\n## Pull request: \(.title)\n\n\(.body)\n"'
+            printf '\n## Conflicting files\n\n```\n'
+            # Exits with 1 when there are conflicts, and prints a tree first.
+            { git merge-tree --write-tree --name-only --no-messages origin/main HEAD || true; } | tail -n +2
+            printf '```\n\n## Commits on the branch\n\n```\n'
+            git log --oneline origin/main..HEAD
+            printf '```\n\n## What the pull request changes\n\n```\n'
+            git diff --stat origin/main...HEAD
+            printf '```\n'
+          } > "$RUNNER_TEMP/prompt.md"
+
+      - name: Resolve with the harness
+        shell: bash
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          CHEALT_SYNC_URL: ${{ vars.CHEALT_SYNC_URL }}
+          CHEALT_SYNC_TOKEN: ${{ secrets.CHEALT_SYNC_TOKEN }}
+        run: >-
+          bun run harness
+          --store "$RUNNER_TEMP/harness"
+          --model "$MODEL"
+          --output "$RUNNER_TEMP/report.md"
+          < "$RUNNER_TEMP/prompt.md"
+
+      - name: Check and push the rebased branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.AI_ACTIONS_TOKEN }}
+        run: |
+          fail() {
+            echo "::error::#$NUMBER: $1 Nothing was pushed."
+            cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY" || true
+            exit 1
+          }
+          if [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; then
+            fail "The rebase isn't finished."
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit --quiet -m "Resolve the conflicts with main"
+          fi
+          git merge-base --is-ancestor origin/main HEAD || fail "The branch isn't rebased onto main."
+          [ -z "$(git rev-list --merges origin/main..HEAD)" ] || fail "The branch has merge commits."
+          if git diff --quiet origin/main HEAD; then fail "None of its changes are left."; fi
+          if git grep -nE '^(<<<<<<<|>>>>>>>) '; then fail "Conflict markers are left."; fi
+
+          git push --force-with-lease="refs/heads/$BRANCH:$SHA" \
+            "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" \
+            "HEAD:refs/heads/$BRANCH" || fail "Its branch moved on, or the push was refused."
+          {
+            printf '### Conflicts with main resolved\n\n'
+            cat "$RUNNER_TEMP/report.md"
+            printf '\n\n<sub>Rebased by chealt-harness (%s) with .github/update-prs.md.</sub>\n' "$MODEL"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$NUMBER" --body-file "$RUNNER_TEMP/comment.md"

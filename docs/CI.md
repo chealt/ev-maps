@@ -215,7 +215,14 @@ draft, or turn auto-merge off on the pull request. Pull requests from forks
 are left out.
 
 `main` requires branches to be up to date, and auto-merge doesn't update
-them: rebase a pull request that has fallen behind.
+them, so `update-prs.yml` does: after every push to `main` (or by hand) it
+rebases the open pull requests to `main` that are behind, except drafts and
+forks. When the rebase conflicts, the chealt harness resolves it with
+`.github/update-prs.md`, and comments what it did. If it can't, the job
+fails and the branch stays as it was.
 
-It merges with the `AI_ACTIONS_TOKEN` secret, because a merge made with
-`GITHUB_TOKEN` doesn't start the workflows that run on `main`.
+A rebase is a new push: the checks run again, and changed screenshots need a
+new approval. Pull your branch before you continue on it.
+
+Both workflows use the `AI_ACTIONS_TOKEN` secret, because merges and pushes
+made with `GITHUB_TOKEN` don't start other workflows.
