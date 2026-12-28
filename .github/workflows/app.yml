@@ -374,6 +374,9 @@ jobs:
           git worktree add "$RUNNER_TEMP/base" "$BASE"
           (cd "$RUNNER_TEMP/base" && bun install --frozen-lockfile)
           cd "$RUNNER_TEMP/base/packages/app"
+          # main's Playwright may need another browser than the pull request's
+          # (an upgrade); it's already there, and skipped, when they match.
+          bunx playwright install chromium
           args=(--workers=4 --update-snapshots=all --pass-with-no-tests)
           if [ "$SHARDS" = "same" ]; then
             args+=(--shard=${{ matrix.shard }}/${{ strategy.job-total }})
