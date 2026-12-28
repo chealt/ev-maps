@@ -110,17 +110,6 @@ const submitReport = async (request, env, userId, user, now = Date.now()) => {
   if (!charger) {
     return json({ error: "Charger not found" }, 404);
   }
-  const { count } = await env.DB.prepare(
-    "SELECT COUNT(*) AS count FROM charger_reports WHERE user_id = ? AND status = 'pending'"
-  )
-    .bind(userId)
-    .first();
-  if (count >= MAX_OPEN_REPORTS) {
-    return json(
-      { error: `At most ${MAX_OPEN_REPORTS} reports awaiting review`, limit: MAX_OPEN_REPORTS },
-      409
-    );
-  }
   const { deviceLocation } = payload;
   const receiptPhotos = payload.receiptPhotos ?? [];
   const distanceM = Math.round(distanceMeters(deviceLocation, charger));
@@ -136,11 +125,16 @@ const submitReport = async (request, env, userId, user, now = Date.now()) => {
     usage,
     now
   );
+  // Reserves one of the account's pending slots in the same statement, so
+  // concurrent requests can't go past the cap.
   const report = await env.DB.prepare(
     `INSERT INTO charger_reports
        (user_id, user_email, charger_id, charger_name, availability, price, device_lat,
         device_lng, device_accuracy, distance_m, trust_score, trust_factors, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?) RETURNING id`
+     SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?
+     WHERE (SELECT COUNT(*) FROM charger_reports
+            WHERE user_id = ? AND status = 'pending') < ?
+     RETURNING id`
   )
     .bind(
       userId,
@@ -155,9 +149,17 @@ const submitReport = async (request, env, userId, user, now = Date.now()) => {
       distanceM,
       trust.score,
       JSON.stringify(trust.factors),
-      now
+      now,
+      userId,
+      MAX_OPEN_REPORTS
     )
     .first();
+  if (!report) {
+    return json(
+      { error: `At most ${MAX_OPEN_REPORTS} reports awaiting review`, limit: MAX_OPEN_REPORTS },
+      409
+    );
+  }
   const photos = [
     ...payload.chargerPhotos.map((data) => ({ kind: "charger", data })),
     ...receiptPhotos.map((data) => ({ kind: "receipt", data })),
