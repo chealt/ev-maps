@@ -771,8 +771,10 @@ jobs:
         with:
           bun-version-file: package.json
 
+      # By path: a bare "scripts" is a filter that also matches the packages'
+      # scripts folders, whose tests need the dependencies this job skips.
       - name: Test the release notes script
-        run: bun test scripts
+        run: bun test ./scripts/release-notes.test.js
 
       - name: Create the release
         env:
