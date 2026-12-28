@@ -103,9 +103,12 @@
         "packages/app/src/components/place-input/**",
         "packages/app/src/components/place-search/**",
         "packages/app/src/components/google-map/route.js",
+        "packages/app/src/components/google-map/route.test.js",
         "packages/app/src/components/google-map/route-cache.js",
         "packages/app/src/components/google-map/route-history.js",
+        "packages/app/src/components/google-map/route-history.test.js",
         "packages/app/src/components/google-map/route-url.js",
+        "packages/app/src/components/google-map/route-url.test.js",
         "packages/app/src/lib/duration.js",
         "packages/app/src/lib/duration.test.js",
         "packages/app/src/i18n/*/map.js"
