@@ -9,9 +9,9 @@ import { loadSourceMetadata, saveSourceMetadata } from "../source-metadata.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const STALE_AFTER_MS = 7 * 24 * HOUR_MS;
-// A run takes about an hour; without a newer manifest by then, it failed
-// or never started.
-const RETRY_AFTER_MS = 4 * HOUR_MS;
+// A run may take up to six hours (its timeout in osm-cells.yml); without a
+// newer manifest after that, it failed or never started.
+const RETRY_AFTER_MS = 7 * HOUR_MS;
 // Dispatches in a row without a newer manifest before each further one is
 // an admin error.
 const REPORT_AFTER_MISSES = 2;

@@ -28,7 +28,7 @@ GitHub API, with the `OSM_WORKFLOW_TOKEN` secret (see
 [Deployment](../DEPLOYMENT.md)). GitHub's `schedule` trigger is
 unreliable, so the Cloudflare cron owns the scheduling and the GitHub
 runner the processing. The last dispatch is kept in D1's
-`source_metadata`; when the manifest still isn't newer four hours after
+`source_metadata`; when the manifest still isn't newer seven hours after
 a dispatch, the run failed or never started, and it dispatches again. From
 the second miss in a row, each dispatch is also an admin error. Without
 the bucket or the token, nothing is dispatched.
