@@ -17,7 +17,12 @@
 // Each page is loaded in a browser, so its scripts compile too; requests
 // leaving the server (Google Maps, the API, which the tests fake) are
 // stopped, as nothing here needs their answers.
+//
+// Only shards running a @performance test need the warming: the others'
+// tests wait for the page they open (Playwright's timeout), and compiling
+// lazily costs a few seconds instead of the whole warm-up in every shard.
 
+import { spawnSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 
 // Every page of src/pages, once each: the language and the dynamic segments
@@ -72,7 +77,38 @@ const ttfb = (page) =>
     return Math.round(navigation?.responseStart ?? 0);
   });
 
+// Playwright's JSON report lists a spec's tags without the leading "@".
+const hasPerformanceTest = (suites) =>
+  suites.some(
+    (suite) =>
+      suite.specs?.some((spec) =>
+        spec.tags?.some((tag) => tag === "performance" || tag === "@performance")
+      ) || hasPerformanceTest(suite.suites ?? [])
+  );
+
+// Whether this shard's selected tests include a @performance test: lists
+// them with the same arguments (--grep, --shard, ...), without starting the
+// server. Warming anyway is the safe default, so a listing error can't hide
+// the performance tests' warming.
+const hasSelectedPerformanceTest = (config) => {
+  const list = spawnSync(config.argv[0], [...config.argv.slice(1), "--list", "--reporter=json"], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
+  if (list.status !== 0) {
+    return true;
+  }
+  try {
+    return hasPerformanceTest(JSON.parse(list.stdout).suites ?? []);
+  } catch {
+    return true;
+  }
+};
+
 const globalSetup = async (config) => {
+  if (!hasSelectedPerformanceTest(config)) {
+    return;
+  }
   const { baseURL } = config.projects[0].use;
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -117,6 +153,6 @@ const globalSetup = async (config) => {
   await browser.close();
 };
 
-export { WARM_TTFB, slowPages };
+export { WARM_TTFB, hasPerformanceTest, slowPages };
 
 export default globalSetup;

@@ -60,8 +60,9 @@ poor, uploaded in `reports/{id}/performance/` and linked from a
 "App / Performance report" commit status (failure if any P75 is poor). The tests
 run against the development server with the APIs faked, warmed up first
 (`packages/e2e/global-setup.js` loads every page until each answers from
-its compiled cache, so no test measures Vite compiling one), so the numbers
-are for comparing runs; the
+its compiled cache, so no test measures Vite compiling one; shards with no
+`@performance` test skip that warming and compile their pages lazily), so
+the numbers are for comparing runs; the
 admin area's performance page has production's.
 
 To measure another test's page, tag it:
