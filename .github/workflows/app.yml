@@ -279,6 +279,8 @@ jobs:
         with:
           name: ev-maps-dist
           path: packages/app/dist
+          # The deploy needs it: a build that writes elsewhere must fail here.
+          if-no-files-found: error
 
   # The Playwright tests, split into shards that run in parallel. Each
   # uploads a blob report; the Test job merges them into one HTML report.
