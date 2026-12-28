@@ -36,7 +36,7 @@ const charger = (sourceId, lat, lng) => ({
 });
 
 describe("amenities listJobs", () => {
-  test("lists busy cells before sparse ones, and re-prioritizes queued jobs", async () => {
+  test("lists busy region cells before sparse ones, drops outside-region jobs, and re-prioritizes queued jobs", async () => {
     const env = { DB: db() };
     await upsertChargers(
       env.DB,
@@ -45,22 +45,29 @@ describe("amenities listJobs", () => {
         ...Array.from({ length: 100 }, (_, index) =>
           charger(`busy-${index}`, 47 + (index % 10) / 100, 19 + Math.floor(index / 10) / 100)
         ),
-        // A sparse cell around Ulaanbaatar.
+        // A sparse cell in the region.
         ...Array.from({ length: 10 }, (_, index) =>
-          charger(`sparse-${index}`, 47.9 - index / 100, 106.9)
+          charger(`sparse-${index}`, 47.9 - index / 100, 30.9)
         ),
-        // A quiet cell in the Gobi: a single charger.
-        charger("quiet-1", 43.5, 100.5),
+        // A quiet cell in the region: a single charger.
+        charger("quiet-1", 43.5, 15.5),
+        // Outside REGION (e.g. the rest of the world's Open Charge Map
+        // chargers): the OSM extracts have no cell file for it.
+        charger("outside-1", 34.5, -84.5),
       ],
       NOW
     );
+    // A job queued before the filter for an outside-region cell.
+    await env.DB.prepare("INSERT INTO import_jobs (source, area, priority) VALUES (?, ?, ?)")
+      .bind(SOURCE, "34,-84", 5)
+      .run();
 
     const jobs = await listJobs(env);
     // The cells come in whatever order the grouping answers.
     expect(jobs.toSorted((a, b) => a.area.localeCompare(b.area))).toEqual([
-      { source: SOURCE, area: "43,100", priority: 5 },
-      { source: SOURCE, area: "47,106", priority: 4 },
+      { source: SOURCE, area: "43,15", priority: 5 },
       { source: SOURCE, area: "47,19", priority: 3 },
+      { source: SOURCE, area: "47,30", priority: 4 },
     ]);
 
     // The runner queues the listed jobs (import/index.js ensureJobs).
@@ -89,9 +96,9 @@ describe("amenities listJobs", () => {
       .bind(SOURCE)
       .all();
     expect(priorities.results).toEqual([
-      { area: "43,100", priority: 5, cursor: null },
-      { area: "47,106", priority: 4, cursor: null },
+      { area: "43,15", priority: 5, cursor: null },
       { area: "47,19", priority: 3, cursor: "underway" },
+      { area: "47,30", priority: 4, cursor: null },
     ]);
   });
 });
