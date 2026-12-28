@@ -59,4 +59,30 @@ describe("the app workflow's jobs", () => {
     });
     expect(missing).toEqual([]);
   });
+
+  // Playwright's --shard is 1-based and needs every number from 1 to the
+  // total: a matrix like [1, 3, 5] would run two thirds of the tests twice
+  // and the rest never. The baselines' markers (scripts/visual-baseline.js)
+  // count on each shard uploading.
+  test("split the tests into shards numbered 1..N", () => {
+    const shards = jobs["test-shard"].strategy.matrix.shard;
+    expect(shards).toEqual(Array.from({ length: shards.length }, (_, index) => index + 1));
+  });
+
+  // Each shard reads the total from its job, so changing the matrix above
+  // changes the slice it runs too.
+  test("run each shard of the job's total, not a fixed number", () => {
+    const job = JSON.stringify(jobs["test-shard"]);
+    expect(job).toContain("--shard=${{ matrix.shard }}/${{ strategy.job-total }}");
+    expect(job).not.toMatch(/--shard=\$\{\{ matrix\.shard \}\}\/\d/);
+  });
+
+  // docs/CI.md had a stale shard count when the matrix changed (#334), and
+  // it's where a reader learns how many shards run.
+  test("say in docs/CI.md how many shards run", async () => {
+    const shards = jobs["test-shard"].strategy.matrix.shard.length;
+    const docs = await Bun.file(new URL("../../../docs/CI.md", import.meta.url)).text();
+    expect(docs).toContain(`run in ${shards} shards in parallel`);
+    expect(docs).toContain(`--shard=1/${shards}`);
+  });
 });
