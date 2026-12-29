@@ -1,0 +1,33 @@
+# Continues chealt-harness sessions on demand: the chealt cloud starts this
+# workflow with a job id. Setup: https://harness.chealt.com/docs/runners
+# Secrets: CHEALT_SYNC_TOKEN (the runner's token) and your model provider's
+# API key. Variable (optional): CHEALT_SYNC_URL, for a self-hosted cloud.
+name: chealt continue
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Filled in by the chealt cloud when you continue a session
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chealt-continue-${{ inputs.job_id }}
+
+jobs:
+  continue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: chealt/pi/actions/continue@main
+        with:
+          job-id: ${{ inputs.job_id }}
+          sync-token: ${{ secrets.CHEALT_SYNC_TOKEN }}
+          sync-url: ${{ vars.CHEALT_SYNC_URL }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
