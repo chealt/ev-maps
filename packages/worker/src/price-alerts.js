@@ -94,28 +94,28 @@ const saveAlert = async (request, env, userId, id, now) => {
   if (!CHANNELS.includes(channel) || (channel === "push" && !canPush(env))) {
     return json({ error: "Invalid channel" }, 400);
   }
-  const [limit, { count }] = await Promise.all([
-    limitOf(env, userId, now),
-    env.DB.prepare(
-      "SELECT COUNT(DISTINCT charger_id) AS count FROM price_alerts WHERE user_id = ? AND charger_id != ?"
-    )
-      .bind(userId, id)
-      .first(),
-  ]);
-  if (limit !== null && count >= limit) {
+  const limit = await limitOf(env, userId, now);
+  // Reserves one of the account's slots in the same statement, so concurrent
+  // requests can't go past the cap. A null limit (admins) allows any number.
+  const saved = await env.DB.prepare(
+    `INSERT INTO price_alerts (user_id, charger_id, channel, charger_name, lang, created_at)
+     SELECT ?, ?, ?, ?, ?, ?
+     WHERE ? IS NULL OR (SELECT COUNT(DISTINCT charger_id) FROM price_alerts
+                         WHERE user_id = ? AND charger_id != ?) < ?
+     ON CONFLICT (user_id, charger_id, channel) DO UPDATE SET
+       charger_name = excluded.charger_name, lang = excluded.lang
+     RETURNING charger_id`
+  )
+    .bind(userId, id, channel, name, lang, now, limit, userId, id, limit)
+    .first();
+  if (!saved) {
     return json({ error: `At most ${limit} price alerts`, limit }, 409);
   }
-  await env.DB.batch([
-    env.DB.prepare(
-      "DELETE FROM price_alerts WHERE user_id = ? AND charger_id = ? AND channel != ?"
-    ).bind(userId, id, channel),
-    env.DB.prepare(
-      `INSERT INTO price_alerts (user_id, charger_id, channel, charger_name, lang, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, charger_id, channel) DO UPDATE SET
-         charger_name = excluded.charger_name, lang = excluded.lang`
-    ).bind(userId, id, channel, name, lang, now),
-  ]);
+  await env.DB.prepare(
+    "DELETE FROM price_alerts WHERE user_id = ? AND charger_id = ? AND channel != ?"
+  )
+    .bind(userId, id, channel)
+    .run();
   return json({ saved: id, limit });
 };
 

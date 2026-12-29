@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { testD1 } from "./test-d1.js";
-import { listAdminPriceAlerts, priceAlertsResponse } from "./price-alerts.js";
+import { FREE_LIMIT, listAdminPriceAlerts, priceAlertsResponse } from "./price-alerts.js";
 
 const HOUR_MS = 60 * 60 * 1000;
 const HOUR = Date.UTC(2026, 10, 25, 12);
@@ -31,6 +31,34 @@ const monthlySponsor = (env, userId) =>
     )
     .run(`p-${userId}`, userId);
 
+// A D1 wrapper that yields before each statement, so concurrent requests
+// interleave the way they can in Cloudflare Workers.
+const slowDb = (db) => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const slowStatement = (statement) => ({
+    bind: (...values) => slowStatement(statement.bind(...values)),
+    all: async () => {
+      await wait();
+      return statement.all();
+    },
+    first: async () => {
+      await wait();
+      return statement.first();
+    },
+    run: async () => {
+      await wait();
+      return statement.run();
+    },
+  });
+  return {
+    prepare: (sql) => slowStatement(db.prepare(sql)),
+    batch: async (statements) => {
+      await wait();
+      return db.batch(statements);
+    },
+  };
+};
+
 const call = (env, method, path, body, userId = "u-ada") =>
   priceAlertsResponse(
     new Request(`https://ev.test${path}`, {
@@ -57,6 +85,21 @@ describe("price alerts API", () => {
     });
     await call(env, "DELETE", "/api/price-alerts/eipa:1");
     expect((await (await call(env, "GET", "/api/price-alerts")).json()).alerts).toEqual([]);
+  });
+
+  test("the cap holds when requests are sent at once", async () => {
+    const env = environment();
+    const slowEnv = { ...env, DB: slowDb(env.DB) };
+    const responses = await Promise.all([
+      call(slowEnv, "PUT", "/api/price-alerts/eipa:1", {}),
+      call(slowEnv, "PUT", "/api/price-alerts/eipa:2", {}),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(
+      env.DB.sqlite
+        .query("SELECT COUNT(*) AS count FROM price_alerts WHERE user_id = 'u-ada'")
+        .get().count
+    ).toBe(FREE_LIMIT);
   });
 
   test("allows one alert, or ten for monthly sponsors", async () => {
