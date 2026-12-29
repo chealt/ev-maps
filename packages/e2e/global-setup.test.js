@@ -3,7 +3,7 @@
 // which can leave the pages warmed before it cold again, so a load that
 // waited for the server means the setup warms once more.
 import { describe, expect, test } from "bun:test";
-import { WARM_TTFB, hasPerformanceTest, slowPages } from "./global-setup.js";
+import { WARM_TTFB, hasPerformanceTest, slowPages, warmHeaders } from "./global-setup.js";
 
 describe("warming the pages", () => {
   test("counts a page that waited for the server as not warmed", () => {
@@ -20,6 +20,15 @@ describe("warming the pages", () => {
   test("finds every page warm when they answered from their cache", () => {
     expect(slowPages([{ path: "/", ms: 120 }])).toEqual([]);
     expect(slowPages([])).toEqual([]);
+  });
+
+  test("loads the admin errors page with data so its data view is warmed", () => {
+    const headers = warmHeaders("/en/admin/errors/");
+    expect(Object.keys(headers)).toEqual(["x-ev-maps-page-data"]);
+    const { data } = JSON.parse(headers["x-ev-maps-page-data"]);
+    expect(data.groups.length).toBeGreaterThan(0);
+    expect(data.facets.sources.length).toBeGreaterThan(0);
+    expect(warmHeaders("/en/")).toBeNull();
   });
 });
 
