@@ -16,7 +16,10 @@
 //
 // Each page is loaded in a browser, so its scripts compile too; requests
 // leaving the server (Google Maps, the API, which the tests fake) are
-// stopped, as nothing here needs their answers.
+// stopped, as nothing here needs their answers. Admin pages are also loaded
+// with page data when their @performance test uses it: without data they
+// render only their "couldn't be loaded" state, leaving the tables, filters
+// and formatting of the data view cold for the first test that opens it.
 //
 // Only shards running a @performance test need the warming: the others'
 // tests wait for the page they open (Playwright's timeout), and compiling
@@ -24,6 +27,50 @@
 
 import { spawnSync } from "node:child_process";
 import { chromium } from "@playwright/test";
+
+// The page data the tests pass in the x-ev-maps-page-data header (the app's
+// TEST_DATA_HEADER, src/lib/page-data.js) for a page whose data view the
+// warming must reach.
+const PAGE_DATA = {
+  "/en/admin/errors/": {
+    data: {
+      groups: [
+        {
+          fingerprint: "00000000",
+          source: "page",
+          name: "TypeError",
+          message: "Error number 0",
+          url: "https://ev.chealt.com/en/",
+          context: null,
+          browser: "Chrome",
+          os: "Windows",
+          country: "HU",
+          count: 1,
+          users: 1,
+          first_seen: Date.UTC(2026, 10, 2, 9, 30),
+          last_seen: Date.UTC(2026, 10, 2, 9, 30),
+        },
+      ],
+      page: 1,
+      pages: 1,
+      total: 1,
+      sort: "last_seen",
+      filters: {},
+      facets: {
+        sources: ["page"],
+        countries: ["HU"],
+        browsers: ["Chrome"],
+        oss: ["Windows"],
+      },
+    },
+  },
+};
+
+// The extra headers to load a page with during warming, if any.
+const warmHeaders = (path) => {
+  const pageData = PAGE_DATA[path];
+  return pageData ? { "x-ev-maps-page-data": JSON.stringify(pageData) } : null;
+};
 
 // Every page of src/pages, once each: the language and the dynamic segments
 // (a country, a section, a charger's id) don't change the modules, so /en
@@ -114,9 +161,13 @@ const globalSetup = async (config) => {
   const page = await browser.newPage();
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
-    return url.origin === new URL(baseURL).origin && !url.pathname.startsWith("/api/")
-      ? route.continue()
-      : route.abort();
+    if (url.origin !== new URL(baseURL).origin || url.pathname.startsWith("/api/")) {
+      return route.abort();
+    }
+    const headers = warmHeaders(url.pathname);
+    return headers
+      ? route.continue({ headers: { ...route.request().headers(), ...headers } })
+      : route.continue();
   });
   let slow = [];
   for (let pass = 1; pass <= PASSES; pass++) {
@@ -153,6 +204,6 @@ const globalSetup = async (config) => {
   await browser.close();
 };
 
-export { WARM_TTFB, hasPerformanceTest, slowPages };
+export { WARM_TTFB, hasPerformanceTest, slowPages, warmHeaders };
 
 export default globalSetup;
