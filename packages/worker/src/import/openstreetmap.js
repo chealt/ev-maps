@@ -96,6 +96,10 @@ const readJson = async (bucket, key) => {
   return object.json();
 };
 
+// Whether the bucket has the manifest that lists the cells. Without it no
+// cell can be read, so the import skips both OSM sources for the run.
+const hasManifest = async (bucket) => Boolean(bucket && (await bucket.head(MANIFEST_KEY)));
+
 // The OSM data's time, in ms: an ISO timestamp or a number.
 const dataTime = (manifest) => {
   const time =
@@ -152,4 +156,15 @@ const runStep = async (env, job) => {
   return { done: true };
 };
 
-export { cellKey, dataTime, LICENSE, listJobs, MANIFEST_KEY, readJson, REGION, runStep, SOURCE };
+export {
+  cellKey,
+  dataTime,
+  hasManifest,
+  LICENSE,
+  listJobs,
+  MANIFEST_KEY,
+  readJson,
+  REGION,
+  runStep,
+  SOURCE,
+};

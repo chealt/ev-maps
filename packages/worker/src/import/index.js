@@ -69,9 +69,26 @@ const runImport = async (
   { budgetMs = RUN_BUDGET_MS, sources = SOURCES, pauseMs = PAUSE_BETWEEN_STEPS_MS } = {}
 ) => {
   const deadline = Date.now() + budgetMs;
-  const run = { skipped: new Set(), sources, pauseMs };
+  // Without the manifest every cell would fail with the same error, so check
+  // it once and skip the OSM sources for the run; the other sources still
+  // run, and the cells' jobs stay queued until the bucket is populated.
+  let activeSources = sources;
+  const hasOsmSources = Object.values(sources).some(
+    (source) => source === openStreetMap || source === amenities
+  );
+  if (hasOsmSources && !(await openStreetMap.hasManifest(env.OSM))) {
+    await recordWorkerError(env, new Error(`OSM file missing: ${openStreetMap.MANIFEST_KEY}`), {
+      context: "import: OSM manifest missing",
+    });
+    activeSources = Object.fromEntries(
+      Object.entries(sources).filter(
+        ([, source]) => source !== openStreetMap && source !== amenities
+      )
+    );
+  }
+  const run = { skipped: new Set(), sources: activeSources, pauseMs };
   try {
-    await ensureJobs(env, sources);
+    await ensureJobs(env, activeSources);
   } catch (error) {
     console.error("Import: listing jobs failed:", error);
     await recordWorkerError(env, error, { context: "import: listing jobs" });
@@ -80,8 +97,10 @@ const runImport = async (
   // The places' share first, then everything (the charger imports, and the
   // places again if time is left): each phase stops when nothing is due.
   const placesDeadline = Math.min(deadline, Date.now() + budgetMs * PLACES_SHARE);
-  await runJobs(env, run, placesDeadline, [amenities.SOURCE]);
-  await runJobs(env, run, deadline, Object.keys(sources));
+  if (activeSources[amenities.SOURCE]) {
+    await runJobs(env, run, placesDeadline, [amenities.SOURCE]);
+  }
+  await runJobs(env, run, deadline, Object.keys(activeSources));
 };
 
 // Runs due jobs of the given sources until the deadline or until none is
