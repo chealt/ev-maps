@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { testD1 } from "../test-d1.js";
+import * as amenities from "./amenities.js";
 import { runImport } from "./index.js";
+import * as openStreetMap from "./openstreetmap.js";
 
 const importDb = () => {
   const db = testD1("../migrations/0001_chargers.sql");
@@ -68,6 +70,43 @@ describe("runImport", () => {
     // Most of the budget, not just its 75%.
     expect(chargers.worked).toHaveLength(30);
     expect(Date.now() - START).toBe(300);
+  });
+
+  test("skips the OSM sources and records one error when the manifest is missing", async () => {
+    const other = source("other", { areas: ["DE"], priority: 1, stepMs: 10 });
+    const errors = [];
+    const env = {
+      DB: importDb(),
+      ADMIN_DB: {
+        prepare: () => ({ bind: (...values) => ({ run: async () => errors.push(values) }) }),
+      },
+      OSM: { head: async () => null },
+    };
+    // Queued OSM cells must not be touched while the bucket has no manifest.
+    await env.DB.prepare("INSERT INTO import_jobs (source, area, priority) VALUES (?, ?, ?)")
+      .bind(openStreetMap.SOURCE, "47,19", 1)
+      .run();
+    await env.DB.prepare("INSERT INTO import_jobs (source, area, priority) VALUES (?, ?, ?)")
+      .bind(amenities.SOURCE, "47,19", 3)
+      .run();
+
+    await runImport(env, {
+      budgetMs: 100,
+      sources: { other, osm: openStreetMap, amenities },
+      pauseMs: 0,
+    });
+
+    expect(other.worked).toEqual(["DE"]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0][3]).toBe("OSM file missing: manifest.json");
+    expect(errors[0][7]).toBe("import: OSM manifest missing");
+    const jobs = await env.DB.prepare(
+      "SELECT source, area, error, finished_at FROM import_jobs WHERE source != 'other' ORDER BY source, area"
+    ).all();
+    expect(jobs.results).toEqual([
+      { source: amenities.SOURCE, area: "47,19", error: null, finished_at: null },
+      { source: openStreetMap.SOURCE, area: "47,19", error: null, finished_at: null },
+    ]);
   });
 
   test("keeps the places to their share while charger jobs are due", async () => {
