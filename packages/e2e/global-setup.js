@@ -28,6 +28,15 @@
 import { spawnSync } from "node:child_process";
 import { chromium } from "@playwright/test";
 
+// The usage page's days, as the tests fake them: 30 days up to a fixed day,
+// so the warming renders the same chart and tables as the performance test.
+const USAGE_DAYS = Array.from({ length: 30 }, (_, index) =>
+  new Date(Date.UTC(2026, 9, 25 + index)).toISOString().slice(0, 10)
+);
+const USAGE_BY_DAY = Object.fromEntries(USAGE_DAYS.map((day) => [day, 0]));
+USAGE_BY_DAY["2026-11-22"] = 10;
+USAGE_BY_DAY["2026-11-23"] = 40;
+
 // The page data the tests pass in the x-ev-maps-page-data header (the app's
 // TEST_DATA_HEADER, src/lib/page-data.js) for a page whose data view the
 // warming must reach.
@@ -62,6 +71,34 @@ const PAGE_DATA = {
         browsers: ["Chrome"],
         oss: ["Windows"],
       },
+    },
+  },
+  "/en/admin/usage/": {
+    data: {
+      period: 30,
+      days: USAGE_DAYS,
+      events: {
+        page_view: {
+          total: 50,
+          byDay: USAGE_BY_DAY,
+          byDimension: { "hu:country": 30, "en:home": 20 },
+        },
+        visitor_country: {
+          total: 50,
+          byDay: USAGE_BY_DAY,
+          byDimension: { HU: 45, PL: 5 },
+        },
+        sign_in: { total: 3, byDay: USAGE_BY_DAY, byDimension: {} },
+        sign_in_started: {
+          total: 4,
+          byDay: USAGE_BY_DAY,
+          byDimension: { passkey: 3, google: 1 },
+        },
+      },
+      top: [
+        { id: "ocm:1", name: "Downtown Supercharger", count: 2 },
+        { id: "eipa:2", name: null, count: 1 },
+      ],
     },
   },
 };

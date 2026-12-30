@@ -30,6 +30,16 @@ describe("warming the pages", () => {
     expect(data.facets.sources.length).toBeGreaterThan(0);
     expect(warmHeaders("/en/")).toBeNull();
   });
+
+  test("loads the admin usage page with data so its chart and tables are warmed", () => {
+    const headers = warmHeaders("/en/admin/usage/");
+    expect(Object.keys(headers)).toEqual(["x-ev-maps-page-data"]);
+    const { data } = JSON.parse(headers["x-ev-maps-page-data"]);
+    expect(data.days).toHaveLength(30);
+    expect(Object.keys(data.events)).toContain("page_view");
+    expect(data.events.page_view.byDimension["hu:country"]).toBeGreaterThan(0);
+    expect(data.top.length).toBeGreaterThan(0);
+  });
 });
 
 describe("deciding whether a shard needs the warming", () => {
