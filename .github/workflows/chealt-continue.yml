@@ -23,11 +23,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - uses: chealt/pi/actions/continue@main
+      - uses: chealt/pi/actions/continue@bce8b64eb2ac51fdf60e45c55b5dfdb4de97ab2d # v0.8.6
         with:
           job-id: ${{ inputs.job_id }}
           sync-token: ${{ secrets.CHEALT_SYNC_TOKEN }}
           sync-url: ${{ vars.CHEALT_SYNC_URL }}
+          version: 1.35.2
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}

@@ -67,6 +67,12 @@ describe("the repository's workflows", () => {
     expect(workflow).toContain(`${HARNESS}\n`);
     expect(workflow).not.toContain("npm install -g");
   });
+
+  test("pin the harness CLI version in the chealt continue workflow", () => {
+    const workflow = readFileSync(new URL("chealt-continue.yml", directory), "utf8");
+    expect(workflow).toMatch(/^\s+version: \d+\.\d+\.\d+$/m);
+    expect(workflow).not.toMatch(/version: ["']?latest/);
+  });
 });
 
 describe("cronOf", () => {
