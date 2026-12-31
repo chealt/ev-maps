@@ -71,9 +71,18 @@ export default defineConfig({
         "@country-chargers": resolve(process.env.EV_MAPS_CHARGERS_DIR ?? "data/chargers"),
       },
     },
-    // The API runs in the Worker, which `bun run dev` starts on port 8787.
-    // The tests fake the API and run no Worker (EV_MAPS_NO_API_PROXY): calls
-    // they don't fake get a 404 instead of failing in the proxy.
-    server: process.env.EV_MAPS_NO_API_PROXY ? {} : { proxy: { "/api": "http://localhost:8787" } },
+    server: {
+      // The API runs in the Worker, which `bun run dev` starts on port 8787.
+      // The tests fake the API and run no Worker (EV_MAPS_NO_API_PROXY): calls
+      // they don't fake get a 404 instead of failing in the proxy.
+      ...(process.env.EV_MAPS_NO_API_PROXY ? {} : { proxy: { "/api": "http://localhost:8787" } }),
+      watch: {
+        // The @ui tests write main's visual baselines here during a run.
+        // Watching them makes the dev server handle every new screenshot
+        // (HMR and invalidating Astro's component metadata) while the
+        // @performance tests measure page loads.
+        ignored: ["**/visual-baseline/**"],
+      },
+    },
   },
 });
