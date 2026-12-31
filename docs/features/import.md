@@ -17,9 +17,12 @@ filters them with `osmium` to chargers and the
 them into a `manifest.json` (the OSM data's `timestamp`, the cells and their
 counts) and one `cells/<south>,<west>.json` per cell, with its `chargers`
 (OSM JSON elements: `type`, `id`, `tags`, and a location or center) and
-`places`. A missing manifest or cell file is an import error, so the cell
-keeps its chargers; a cell whose data is older than its last import is
-skipped.
+`places`. Each import run checks `manifest.json` once: when it is missing,
+the `osm` and `amenities` sources are skipped for that run, with one Worker
+error recorded and their queued jobs left untouched until the bucket is
+populated. With the manifest present, a missing cell file is an error for
+that cell alone, so the cell keeps its chargers; a cell whose data is older
+than its last import is skipped.
 
 The same cron keeps the bucket fresh (`src/import/osm-extract.js`): when
 `manifest.json` was uploaded over a week ago (or is missing), it starts
