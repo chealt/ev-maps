@@ -26,7 +26,7 @@
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.6.0",
     "@biomejs/biome": "^2.6.12",
-    "@chealt/harness-cli": "1.21.1",
+    "@chealt/harness-cli": "1.32.0",
     "concurrently": "^10.1.0",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
