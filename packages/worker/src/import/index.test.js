@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+import { upsertChargers } from "../db.js";
 import { testD1 } from "../test-d1.js";
 import * as amenities from "./amenities.js";
 import { runImport } from "./index.js";
 import * as openStreetMap from "./openstreetmap.js";
 
 const importDb = () => {
-  const db = testD1("../migrations/0001_chargers.sql");
+  const db = testD1(
+    "../migrations/0001_chargers.sql",
+    "../migrations/0003_live_status.sql",
+    "../migrations/0006_charger_amenities.sql"
+  );
   return { ...db, batch: async (statements) => Promise.all(statements.map((s) => s.all())) };
 };
 
@@ -75,12 +80,18 @@ describe("runImport", () => {
   test("skips the OSM sources and records one error when the manifest is missing", async () => {
     const other = source("other", { areas: ["DE"], priority: 1, stepMs: 10 });
     const errors = [];
+    let manifestChecks = 0;
     const env = {
       DB: importDb(),
       ADMIN_DB: {
         prepare: () => ({ bind: (...values) => ({ run: async () => errors.push(values) }) }),
       },
-      OSM: { head: async () => null },
+      OSM: {
+        head: async () => {
+          manifestChecks += 1;
+          return null;
+        },
+      },
     };
     // Queued OSM cells must not be touched while the bucket has no manifest.
     await env.DB.prepare("INSERT INTO import_jobs (source, area, priority) VALUES (?, ?, ?)")
@@ -96,6 +107,7 @@ describe("runImport", () => {
       pauseMs: 0,
     });
 
+    expect(manifestChecks).toBe(1);
     expect(other.worked).toEqual(["DE"]);
     expect(errors).toHaveLength(1);
     expect(errors[0][3]).toBe("OSM file missing: manifest.json");
@@ -107,6 +119,59 @@ describe("runImport", () => {
       { source: amenities.SOURCE, area: "47,19", error: null, finished_at: null },
       { source: openStreetMap.SOURCE, area: "47,19", error: null, finished_at: null },
     ]);
+  });
+
+  test("keeps failing only the cell whose file is missing when the manifest exists", async () => {
+    const errors = [];
+    let manifestChecks = 0;
+    const env = {
+      DB: importDb(),
+      ADMIN_DB: {
+        prepare: () => ({ bind: (...values) => ({ run: async () => errors.push(values) }) }),
+      },
+      OSM: {
+        head: async () => {
+          manifestChecks += 1;
+          return { key: openStreetMap.MANIFEST_KEY };
+        },
+        get: async (key) =>
+          key === openStreetMap.MANIFEST_KEY
+            ? { json: async () => ({ timestamp: new Date(START).toISOString(), cells: ["47,19"] }) }
+            : null,
+      },
+    };
+    await upsertChargers(
+      env.DB,
+      [
+        {
+          source: "ocm",
+          sourceId: "1",
+          country: "HU",
+          name: "Charger",
+          lat: 47.1,
+          lng: 19.1,
+          connectors: [],
+        },
+      ],
+      START
+    );
+
+    await runImport(env, { budgetMs: 100, sources: { amenities }, pauseMs: 0 });
+
+    expect(manifestChecks).toBe(1);
+    expect(errors).toHaveLength(1);
+    expect(errors[0][3]).toBe("OSM file missing: cells/47,19.json");
+    expect(errors[0][7]).toBe("import amenities 47,19");
+    const job = await env.DB.prepare(
+      "SELECT error, finished_at, cursor FROM import_jobs WHERE source = ? AND area = ?"
+    )
+      .bind(amenities.SOURCE, "47,19")
+      .first();
+    expect(job).toEqual({
+      error: "OSM file missing: cells/47,19.json",
+      finished_at: null,
+      cursor: null,
+    });
   });
 
   test("keeps the places to their share while charger jobs are due", async () => {
