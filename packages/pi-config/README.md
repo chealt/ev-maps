@@ -7,7 +7,7 @@ in this project once you trust it (pi asks on the first start here).
 ## Extensions
 
 - **model-fallback** (`extensions/model-fallback`): a virtual model,
-  `fallback/auto`, the project's default. It sends each request to the first
+  `fallback/auto`. It sends each request to the first
   model of the chain in `model-fallback.json` and moves down the chain when
   one hits a rate or usage limit, retrying a limited model after its
   cooldown. When every model is limited, it says so and stops. `/fallback`
