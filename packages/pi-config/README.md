@@ -13,10 +13,9 @@ in this project once you trust it (pi asks on the first start here).
   cooldown. When every model is limited, it says so and stops. `/fallback`
   shows the chain and cooldowns, `/fallback reset` clears them.
 
-The chain is the repository's: Opus 5.6 from Anthropic, then DeepSeek Flash
-from DeepSeek. Both connect directly to the provider, not through a gateway.
-Authenticate both: `/login anthropic`, and `/login deepseek` or the
-`DEEPSEEK_API_KEY` environment variable.
+The chain is the repository's: DeepSeek Flash from DeepSeek. It connects
+directly to the provider, not through a gateway. Authenticate with
+`/login deepseek` or the `DEEPSEEK_API_KEY` environment variable.
 `~/.pi/agent/model-fallback.json` overrides it field by field on your
 machine, e.g. to swap one link's provider. Credentials stay in
 `~/.pi/agent/auth.json`, never here.
