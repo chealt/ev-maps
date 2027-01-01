@@ -24,14 +24,15 @@ const metersBetween = (a, b) => {
 };
 
 // The distance from the start to each point of the route.
-const cumulativeMeters = (path) =>
-  path.reduce(
-    (distances, point, index) => [
-      ...distances,
-      index === 0 ? 0 : distances[index - 1] + metersBetween(path[index - 1], point),
-    ],
-    []
-  );
+const cumulativeMeters = (path) => {
+  const distances = [];
+  for (let index = 0; index < path.length; index++) {
+    distances.push(
+      index === 0 ? 0 : distances[index - 1] + metersBetween(path[index - 1], path[index])
+    );
+  }
+  return distances;
+};
 
 // The bounding box of `points`, grown by `meters` on every side.
 const grownBounds = (points, meters) => {
@@ -105,4 +106,4 @@ const nearestOnRoute = (path, cumulative, point, chunks) => {
   return best;
 };
 
-export { cumulativeMeters, nearestOnRoute, routeChunks };
+export { CHUNK_METERS, cumulativeMeters, nearestOnRoute, routeChunks };

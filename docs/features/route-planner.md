@@ -10,8 +10,10 @@ icons, and chosen for From or To from the saved-place chips under each field
 Google's Routes library plans the route, and the Worker's
 `POST /api/chargers/route` returns the chargers within 5 km of it, in order
 along the route: it splits the route into chunks of about 20 km, queries the
-R*Tree for each chunk's box in one D1 batch, and measures each charger's
-distance to the route (`packages/worker/src/route.js`). The map then shows
+R*Tree for each chunk's box in batches, stopping once it has enough chargers
+for a full answer, and measures each charger's distance to the route
+(`packages/worker/src/route.js`). Routes longer than 5,000 km are refused, so
+one request can't trigger an unbounded number of queries. The map then shows
 the route and its chargers, with the same power filters, until the route is
 cleared. Under To, the planner shows the route's whole distance and
 driving time (Google's `distanceMeters` and `durationMillis`, e.g. "Route:

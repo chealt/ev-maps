@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { upsertChargers } from "./db.js";
-import { chargersAlongRoute } from "./route-chargers.js";
+import {
+  MAX_CHARGERS,
+  MAX_CHARGERS_PER_CHUNK,
+  chargersAlongRoute,
+  routeChargersResponse,
+} from "./route-chargers.js";
 import { cumulativeMeters } from "./route.js";
 import { testD1 } from "./test-d1.js";
 
@@ -60,5 +65,61 @@ describe("chargersAlongRoute", () => {
     const db = chargersDb();
     await upsertChargers(db, [charger("1", 0.2, 0.2)], SEEN_AT);
     expect((await chargersAlongRoute(db, { path, corridorMeters: 5000 })).chargers).toEqual([]);
+  });
+});
+
+describe("route limits", () => {
+  test("refuses a route longer than the maximum", async () => {
+    const response = await routeChargersResponse(
+      new Request("https://ev.chealt.com/api/chargers/route", {
+        method: "POST",
+        body: JSON.stringify({
+          path: [
+            [0, 0],
+            [0, 60],
+          ],
+          corridorKm: 5,
+        }),
+      }),
+      { DB: null }
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "path must be at most 5000 km long" });
+  });
+
+  test("stops querying once it has a full answer instead of reading every chunk", async () => {
+    const batches = [];
+    let nextRid = 0;
+    const statement = { bind: () => statement };
+    const fakeDb = {
+      prepare: () => statement,
+      batch: async (statements) => {
+        batches.push(statements.length);
+        return statements.map(() => {
+          const rows = Array.from({ length: MAX_CHARGERS_PER_CHUNK }, () => {
+            const rid = nextRid++;
+            return {
+              rid,
+              source: "ocm",
+              source_id: String(rid),
+              name: `Charger ${rid}`,
+              lat: 0,
+              lng: 0,
+              connectors: "[]",
+            };
+          });
+          return { results: rows };
+        });
+      },
+    };
+    const longPath = Array.from({ length: 10 }, (_, index) => ({ lat: 0, lng: index / 10 }));
+
+    const result = await chargersAlongRoute(fakeDb, { path: longPath, corridorMeters: 5000 });
+
+    // Ten points ~100 km apart make five chunks; the first batch of four
+    // already has more than MAX_CHARGERS rows, so the fifth isn't queried.
+    expect(batches).toEqual([4]);
+    expect(result.full).toBe(true);
+    expect(result.chargers).toHaveLength(MAX_CHARGERS);
   });
 });
