@@ -18,6 +18,7 @@
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base } from "@playwright/test";
+import { gateFor } from "./gate.js";
 import { THRESHOLDS, measureWebVitals } from "./web-vitals.js";
 
 const PERFORMANCE_TAG = "@performance";
@@ -149,7 +150,31 @@ const captureUi = async (page, testInfo, caption) => {
 
 const isUiEvidence = ({ name }) => name === "ui" || name.startsWith("ui: ");
 
+let sharedCount = 0;
+
 const test = base.extend({
+  // @performance tests load their page alone on the dev server; the other
+  // tests share it with each other (src/gate.js). Setup before the page's
+  // fixtures and teardown after them, so the lock covers the page's axe check
+  // and screenshot/video cleanup too.
+  _gate: [
+    async ({ headless: _headless }, use, testInfo) => {
+      const gate = gateFor(testInfo.config);
+      if (!gate) {
+        await use();
+        return;
+      }
+      const release = testInfo.tags.includes(PERFORMANCE_TAG)
+        ? await gate.enterExclusive()
+        : await gate.enterShared(`${process.pid}-${++sharedCount}`);
+      try {
+        await use();
+      } finally {
+        release();
+      }
+    },
+    { auto: true },
+  ],
   page: async ({ page }, use, testInfo) => {
     await use(page);
     // Only pages the test got to, and only when it passed: a failed test

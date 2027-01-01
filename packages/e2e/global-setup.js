@@ -26,7 +26,10 @@
 // lazily costs a few seconds instead of the whole warm-up in every shard.
 
 import { spawnSync } from "node:child_process";
+import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { chromium } from "@playwright/test";
+import { gateDir } from "./src/gate.js";
 
 // The usage page's days, as the tests fake them: 30 days up to a fixed day,
 // so the warming renders the same chart and tables as the performance test.
@@ -190,9 +193,15 @@ const hasSelectedPerformanceTest = (config) => {
 };
 
 const globalSetup = async (config) => {
+  const gate = gateDir(config);
+  rmSync(gate, { recursive: true, force: true });
   if (!hasSelectedPerformanceTest(config)) {
     return;
   }
+  // Lets the page fixture hold the other tests back while a @performance test
+  // loads its page: the dev server serves one render at a time, and the other
+  // workers' axe runs and screenshots starve it (src/gate.js).
+  mkdirSync(join(gate, "active"), { recursive: true });
   const { baseURL } = config.projects[0].use;
   const browser = await chromium.launch();
   const page = await browser.newPage();
@@ -239,6 +248,7 @@ const globalSetup = async (config) => {
     console.warn(`Still cold after ${PASSES} passes: ${slow.join(", ")}`);
   }
   await browser.close();
+  return () => rmSync(gate, { recursive: true, force: true });
 };
 
 export { WARM_TTFB, hasPerformanceTest, slowPages, warmHeaders };
