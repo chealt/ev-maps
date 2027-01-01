@@ -94,7 +94,7 @@ describe("configErrors", () => {
 
   test("allows models through DeepSeek only", () => {
     expect(configErrors("upgrade-packages", { ...config, provider: "deepseek" })).toEqual([]);
-    expect(configErrors("upgrade-packages", { ...config, provider: "anthropic" })).toEqual([
+    expect(configErrors("upgrade-packages", { ...config, provider: "openai" })).toEqual([
       'upgrade-packages: models are used through DeepSeek only; remove "provider"',
     ]);
   });

@@ -1,10 +1,7 @@
 {
   "provider": "fallback",
   "id": "auto",
-  "name": "Anthropic: Opus 5.6 → DeepSeek: Flash",
-  "chain": [
-    { "provider": "anthropic", "model": "claude-opus-5-6" },
-    { "provider": "deepseek", "model": "deepseek-flash" }
-  ],
+  "name": "DeepSeek: Flash",
+  "chain": [{ "provider": "deepseek", "model": "deepseek-flash" }],
   "cooldownMinutes": 30
 }
