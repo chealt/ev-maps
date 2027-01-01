@@ -7,7 +7,7 @@
       "devDependencies": {
         "@astrojs/compiler-rs": "^0.6.0",
         "@biomejs/biome": "^2.6.12",
-        "@chealt/harness-cli": "1.32.0",
+        "@chealt/harness-cli": "1.32.1",
         "concurrently": "^10.1.0",
         "oxfmt": "^0.84.0",
         "oxlint": "^1.99.0",
@@ -309,11 +309,11 @@
 
     "@capsizecss/unpack": ["@capsizecss/unpack@4.0.1", "", { "dependencies": { "fontkitten": "^1.0.3" } }, "sha512-CuNiSqg7+e1cO/GjffyMOm5Tt2jUF9CWHHnvQ/UkqvtkGfHdgwEC0wpmq7fkN3gxwpRnrAN0WzO3vREKmNolMQ=="],
 
-    "@chealt/harness-cli": ["@chealt/harness-cli@1.32.0", "", { "dependencies": { "@chealt/harness-core": "^1.6.2", "@chealt/harness-server": "1.5.0", "@chealt/harness-store": "1.5.0", "@chealt/harness-sync": "1.18.0", "@earendil-works/pi-coding-agent": "1.10.0", "@earendil-works/pi-tui": "1.10.0" }, "bin": { "chealt-harness": "src/cli.js" } }, "sha512-OriXjv/VfsbkIx6UKKUeZIXg6LurR38TGITepFHZCRg+ecOYOn5htPgDUZv7zoMc2XeYK8UnIjcW4tIrsj3COw=="],
+    "@chealt/harness-cli": ["@chealt/harness-cli@1.32.1", "", { "dependencies": { "@chealt/harness-core": "^1.6.3", "@chealt/harness-server": "1.5.1", "@chealt/harness-store": "1.5.0", "@chealt/harness-sync": "1.18.0", "@earendil-works/pi-coding-agent": "1.10.0", "@earendil-works/pi-tui": "1.10.0" }, "bin": { "chealt-harness": "src/cli.js" } }, "sha512-C7J/jw0/czmt10ICjo/uYJZjNBnAUQsB984CJrHIE3KU47b0ybTE0w/MjM23dyjhKv9lF46e4qZyzJfkRmjXmw=="],
 
-    "@chealt/harness-core": ["@chealt/harness-core@1.6.2", "", { "dependencies": { "@chealt/harness-store": "^1.5.0", "@earendil-works/pi-coding-agent": "1.10.0" } }, "sha512-5hXQJJxjpLCfmuDOp99QDjggP8auWGpAPYk9Ecc0luq+g6whGdRSkXl54ZMtAeFeUB6yS2tyXaZ0MIRkk/QDCQ=="],
+    "@chealt/harness-core": ["@chealt/harness-core@1.6.3", "", { "dependencies": { "@chealt/harness-store": "^1.5.0", "@earendil-works/pi-coding-agent": "1.10.0" } }, "sha512-isO3vrp4akM6Nq/M2GMKAV0G7ZhdccMxln1lJTb8JnYQi7ZA1pJbbecAB3c7DcSRsuK0r5z5SF+eGmmEdk1W3w=="],
 
-    "@chealt/harness-server": ["@chealt/harness-server@1.5.0", "", { "dependencies": { "@chealt/harness-core": "1.6.2", "@chealt/harness-store": "^1.5.0", "@earendil-works/pi-coding-agent": "1.10.0" }, "bin": { "chealt-harness-server": "src/cli.js" } }, "sha512-n7xET7NT8hCcS7Yc0opbEr0zMWXD09RRSm2kXJILswPfQ2tCg+OAr24b2kVIoEiPUFEhmt1oHRVm448IrPGaqQ=="],
+    "@chealt/harness-server": ["@chealt/harness-server@1.5.1", "", { "dependencies": { "@chealt/harness-core": "1.6.3", "@chealt/harness-store": "^1.5.0", "@earendil-works/pi-coding-agent": "1.10.0" }, "bin": { "chealt-harness-server": "src/cli.js" } }, "sha512-RqxVjRgFBpI0NgepTWj6tDLJJJFTg7A388Y2o/n17qvYfGjX+kiCjkRuA5fmVFU+2TLNvMG88XELVPAaCyMHlg=="],
 
     "@chealt/harness-store": ["@chealt/harness-store@1.5.0", "", {}, "sha512-IqelsbG7xNadZMHPpHrwjMhNyWcj8tgdj9QnqyuUyRorPfMdH8QsfaEk0TF21V+H0S7/tdHJXWZLcqwEWC6Gyw=="],
 
