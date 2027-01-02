@@ -80,6 +80,9 @@ test.describe("admin", () => {
       await page.goto("/en/admin/");
       await page.getByRole("link", { name: "Chargers", exact: true }).click();
       await page.getByRole("link", { name: "Reported changes" }).click();
+      // The page's script runs before its load event and makes the status
+      // filter act; clicked before it, it does nothing.
+      await page.waitForLoadState("load");
 
       await expect(page.getByRole("heading", { level: 2, name: "Reported changes" })).toBeVisible();
       await expect(page.getByText("1 reported change")).toBeVisible();
@@ -104,7 +107,14 @@ test.describe("admin", () => {
       ).toBeVisible();
       await captureUi(page, testInfo, "admin reviewing a reported change");
 
+      // Approving reloads the page, whose script runs before its load event
+      // and makes the status filter act. Wait for that reload's load event,
+      // not the page's load state: waitForLoadState can return before the
+      // reload's script runs, since the page the click started from already
+      // loaded.
+      const reloaded = page.waitForEvent("load");
       await report.getByRole("button", { name: "Approve" }).click();
+      await reloaded;
       await expect(page.getByText("No reported changes found.")).toBeVisible();
 
       await page
