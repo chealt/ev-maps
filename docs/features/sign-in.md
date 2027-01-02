@@ -22,7 +22,9 @@ signed out.
 
 An account may keep at most 20 passkeys, each named with at most 100
 characters: the registration and rename endpoints are signed in but otherwise
-uncapped, and each passkey is a row in D1, so the Worker refuses more.
+uncapped, and each passkey is a row in D1, so the Worker refuses more. A
+database trigger on `passkey` enforces the same cap when concurrent
+registrations pass the Worker's check before either inserts.
 
 The sign-in endpoints also bound what they store in D1: an auth request body
 is at most 16 KB, a verification row's value at most 8 KB, a user's name at
