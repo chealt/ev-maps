@@ -79,7 +79,7 @@ const passkeyOptions = (auth, cookie) =>
 
 const freshAuth = async (extraEnv = {}, baseURL = BASE_URL) => {
   const sqlite = new Database(":memory:");
-  for (const name of ["0002_auth.sql", "0007_passkeys.sql"]) {
+  for (const name of ["0002_auth.sql", "0007_passkeys.sql", "0021_passkey_limit.sql"]) {
     sqlite.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), "utf8"));
   }
   // better-auth takes a bun:sqlite database directly (its BunSqliteDialect).
@@ -120,7 +120,11 @@ describe("passkey limits", () => {
   });
   // The migrations' tables, with `count` passkeys of the test account.
   const db = (count) => {
-    const database = testD1("../migrations/0002_auth.sql", "../migrations/0007_passkeys.sql");
+    const database = testD1(
+      "../migrations/0002_auth.sql",
+      "../migrations/0007_passkeys.sql",
+      "../migrations/0021_passkey_limit.sql"
+    );
     database.sqlite
       .query(
         `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt)
@@ -218,6 +222,36 @@ describe("passkey limits", () => {
         auth()
       )
     ).toBeNull();
+  });
+
+  test("the database enforces the cap when concurrent registrations pass the check together", async () => {
+    const database = db(MAX_PASSKEYS - 1);
+    const authApi = auth();
+    // Both requests check before either inserts, as concurrent ones can.
+    for (const name of ["Phone", "Laptop"]) {
+      expect(
+        await passkeyRefused(
+          request("/api/auth/passkey/verify-registration", { name, response: {} }),
+          { DB: database },
+          authApi
+        )
+      ).toBeNull();
+    }
+    const insert = (id) =>
+      database
+        .prepare(
+          `INSERT INTO "passkey" (id, userId, publicKey, credentialID, counter, deviceType, backedUp)
+           VALUES (?, 'user-1', 'key', ?, 0, 'singleDevice', 0)`
+        )
+        .bind(id, `credential-${id}`)
+        .run();
+    const results = await Promise.allSettled([insert("race-1"), insert("race-2")]);
+    expect(results.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(
+      database.sqlite
+        .query(`SELECT COUNT(*) AS count FROM "passkey" WHERE "userId" = 'user-1'`)
+        .get().count
+    ).toBe(MAX_PASSKEYS);
   });
 
   test("leaves signed-out requests to Better Auth", async () => {

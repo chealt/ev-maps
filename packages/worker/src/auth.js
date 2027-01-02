@@ -261,7 +261,9 @@ const passkeyBodyOf = async (request) => {
 // Better Auth takes the passkey's name as it comes (verify-registration and
 // update-passkey) and lets an account add any number of passkeys; both
 // endpoints are only signed in. Without a limit, a signed-in client could
-// keep adding rows with a name of almost any size to the main database.
+// keep adding rows with a name of almost any size to the main database. The
+// database trigger of migrations/0021_passkey_limit.sql makes the cap hold
+// when concurrent registrations pass this check before either inserts.
 // `auth` is the request's Better Auth instance.
 const passkeyRefused = async (request, env, auth) => {
   const pathname = new URL(request.url).pathname;
